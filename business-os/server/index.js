@@ -149,11 +149,24 @@ app.get('/', (req, res) => {
   res.send('<h1>Affiliate Launchpad</h1><p><a href="/login">Go to App</a></p>');
 });
 
-// Personal lead page: /r/<token> → landing-page/ready/index.html
+// Personal lead page: /r/<token>
+// The page ships inside server/assets so it is present whichever folder Railway
+// deploys from (business-os/ as root does not include ../landing-page).
+const readyPageCandidates = [
+  path.join(__dirname, 'assets', 'ready', 'index.html'),
+  path.join(landingDir, 'ready', 'index.html'),
+];
 app.get('/r/:token', (req, res) => {
-  const readyPage = path.join(landingDir, 'ready', 'index.html');
-  if (fs.existsSync(readyPage)) return res.sendFile(readyPage);
+  const readyPage = readyPageCandidates.find((p) => fs.existsSync(p));
+  if (readyPage) return res.sendFile(readyPage);
   res.status(404).send('Not found');
+});
+
+// Favicon for the lead page when neither the React build nor the landing page provides one
+app.get('/favicon.svg', (req, res, next) => {
+  const icon = path.join(__dirname, 'assets', 'favicon.svg');
+  if (fs.existsSync(icon)) return res.sendFile(icon);
+  next();
 });
 
 // All CRM routes → React app
