@@ -61,7 +61,11 @@
     padding: 9px 13px; border-radius: 999px; border: 1.5px solid rgba(61,240,162,0.55);
     color: var(--green); font-weight: 700; font-size: 14px; white-space: nowrap;
   }
-  .calmenu { display: flex; gap: 10px; margin-top: 12px; }
+  .calmenu { display: flex; gap: 10px; margin-top: 10px; }
+  .wallet {
+    display: block; margin-top: 14px; padding: 14px; border-radius: 12px; text-align: center; text-decoration: none;
+    background: #000; color: #fff; font-weight: 700; font-size: 16px; border: 1px solid rgba(255,255,255,0.35);
+  }
   .calmenu a {
     flex: 1; text-align: center; text-decoration: none; padding: 11px 8px; border-radius: 12px;
     border: 1px solid var(--line); font-weight: 600; font-size: 15px;
@@ -148,9 +152,13 @@
         </div>
         <button class="ghost" id="calBtn" type="button">+ Calendar</button>
       </div>
-      <div class="calmenu" id="calMenu" hidden>
-        <a id="calGoogle" target="_blank" rel="noopener">Google Calendar</a>
-        <a id="calApple">Apple / Outlook</a>
+      <a class="wallet" id="walletBtn" hidden><span aria-hidden="true"></span> Add to Apple Wallet</a>
+      <div id="calMenu" hidden>
+        <p class="note" id="calHint">Reminders are set for 1 day, 1 hour and 10 minutes before. Didn't open? Try:</p>
+        <div class="calmenu">
+          <a id="calGoogle" target="_blank" rel="noopener">Google Calendar</a>
+          <a id="calApple">Apple / Outlook</a>
+        </div>
       </div>
     </section>
 
@@ -246,6 +254,8 @@
       $('calGoogle').href = 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' +
         encodeURIComponent('Your ' + c.brand + ' call') + '&dates=' + g(call) + '/' + g(end);
       $('calApple').href = api + '/calendar.ics';
+      $('walletBtn').hidden = !(c.wallet && isApple);
+      $('walletBtn').href = appleUrl(api + '/pass.pkpass');
     } else {
       headline(name, 'pick a time for', 'your call', '');
       $('sub').textContent = 'Tap a time below and you\'re booked. It takes about 20 seconds.';
@@ -349,8 +359,27 @@
 
   function markDone() { $('doneBtn').classList.add('sent'); $('doneBtn').textContent = '✅ Now send DONE in our chat'; }
 
-  $('calBtn').onclick = function () { $('calMenu').hidden = !$('calMenu').hidden; };
+  // One tap → the phone's own calendar. iPhone/Mac open the calendar file
+  // (reminders included); Android opens Google Calendar with the event filled in.
+  var ua = navigator.userAgent || '';
+  var isAndroid = /Android/i.test(ua);
+  var isApple = /iPhone|iPad|iPod|Macintosh/i.test(ua);
+  var inApp = /Instagram|FBAN|FBAV|FB_IAB|TikTok|musical_ly/i.test(ua);
+  // In-app browsers on iPhone can't open calendar or Wallet files; hand off to Safari.
+  function appleUrl(path) {
+    return (inApp && /iPhone|iPad|iPod/i.test(ua)) ? 'x-safari-https://' + location.host + path : path;
+  }
+  $('calBtn').onclick = function () {
+    if (isAndroid) { track('calendar'); location.href = $('calGoogle').href; }
+    else if (isApple) { track('calendar'); location.href = appleUrl(api + '/calendar.ics'); }
+    $('calHint').textContent = isAndroid
+      ? 'Google Calendar adds your usual reminders. Didn\'t open? Try:'
+      : isApple ? 'Reminders are set for 1 day, 1 hour and 10 minutes before. Didn\'t open? Try:'
+      : 'Choose your calendar:';
+    $('calMenu').hidden = false;
+  };
   $('calGoogle').onclick = $('calApple').onclick = function () { track('calendar'); };
+  $('walletBtn').onclick = function () { track('calendar'); };
   $('doneBtn').onclick = function (e) {
     track('done'); markDone();
     if (state && state.config.dm_url) this.href = state.config.dm_url; else e.preventDefault();

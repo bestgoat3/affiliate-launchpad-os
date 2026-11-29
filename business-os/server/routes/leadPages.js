@@ -5,13 +5,15 @@
  *
  *  GET  /api/p/:token              — what the page shows (first name + call time only)
  *  GET  /api/p/:token/slots        — open booking times (Calendly API, when configured)
- *  GET  /api/p/:token/calendar.ics — calendar file for the booked call
+ *  GET  /api/p/:token/calendar.ics — calendar file for the booked call (with reminders)
+ *  GET  /api/p/:token/pass.pkpass  — Apple Wallet pass for the booked call (when configured)
  *  POST /api/p/:token/track        — page activity → ready score on the lead
  */
 
 const express = require('express');
 const { db }  = require('../db/database');
-const { readyScore } = require('../utils/leadPages');
+const { readyScore, pageUrl } = require('../utils/leadPages');
+const { walletConfigured, buildCallPass } = require('../utils/walletPass');
 
 const router = express.Router();
 
@@ -48,6 +50,7 @@ router.get('/:token', (req, res) => {
       deadline:      process.env.PRECALL_DEADLINE || null,
       call_minutes:  CALL_MINUTES(),
       call_location: process.env.PRECALL_CALL_LOCATION || null,
+      wallet:        walletConfigured(),
     },
   });
 });
@@ -102,21 +105,59 @@ router.get('/:token/calendar.ics', (req, res) => {
   if (isNaN(start)) return res.status(404).send('Not found');
   const end   = new Date(start.getTime() + CALL_MINUTES() * 60000);
   const fmt   = d => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
-  const brand = (process.env.PRECALL_BRAND || 'Affiliate Launchpad').replace(/[,;\\\r\n]/g, ' ');
+  const esc   = v => String(v).replace(/\\/g, '\\\\').replace(/([,;])/g, '\\$1').replace(/\r?\n/g, '\\n');
+  const brand = process.env.PRECALL_BRAND || 'Affiliate Launchpad';
+  const base  = (process.env.PUBLIC_BASE_URL || `${req.protocol}://${req.get('host')}`).replace(/\/+$/, '');
+  const link  = `${base}/r/${page.token}`;
+  const alarm = (trigger, text) => [
+    'BEGIN:VALARM', `TRIGGER:${trigger}`, 'ACTION:DISPLAY', `DESCRIPTION:${esc(text)}`, 'END:VALARM',
+  ];
   const ics = [
-    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Affiliate Launchpad//Lead Page//EN',
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Affiliate Launchpad//Lead Page//EN', 'METHOD:PUBLISH',
     'BEGIN:VEVENT',
     `UID:${page.token}@lead-page`,
     `DTSTAMP:${fmt(new Date())}`,
     `DTSTART:${fmt(start)}`,
     `DTEND:${fmt(end)}`,
-    `SUMMARY:Your ${brand} call`,
-    'BEGIN:VALARM', 'TRIGGER:-PT15M', 'ACTION:DISPLAY', 'DESCRIPTION:Your call starts in 15 minutes', 'END:VALARM',
+    `SUMMARY:${esc(`Your ${brand} call`)}`,
+    `DESCRIPTION:${esc(`Watch the short video before your call: ${link}`)}`,
+    `URL:${link}`,
+    ...(process.env.PRECALL_CALL_LOCATION ? [`LOCATION:${esc(process.env.PRECALL_CALL_LOCATION)}`] : []),
+    ...alarm('-P1D',   'Your call is tomorrow'),
+    ...alarm('-PT1H',  'Your call starts in 1 hour'),
+    ...alarm('-PT10M', 'Your call starts in 10 minutes'),
     'END:VEVENT', 'END:VCALENDAR',
   ].join('\r\n');
   res.set('Content-Type', 'text/calendar; charset=utf-8');
-  res.set('Content-Disposition', 'attachment; filename="your-call.ics"');
+  // inline so iPhone opens its "Add to Calendar" sheet straight away
+  res.set('Content-Disposition', 'inline; filename="your-call.ics"');
+  res.set('Cache-Control', 'no-store');
   res.send(ics);
+});
+
+router.get('/:token/pass.pkpass', (req, res) => {
+  const { page, lead } = load(req.params.token);
+  if (!page || !lead || !lead.call_date || isNaN(new Date(lead.call_date)) || !walletConfigured()) {
+    return res.status(404).send('Not found');
+  }
+  try {
+    const buf = buildCallPass({
+      token:       page.token,
+      firstName:   lead.first_name,
+      callTime:    lead.call_date,
+      callMinutes: CALL_MINUTES(),
+      brand:       process.env.PRECALL_BRAND || 'Affiliate Launchpad',
+      location:    process.env.PRECALL_CALL_LOCATION || null,
+      pageUrl:     pageUrl(page.token),
+    });
+    res.set('Content-Type', 'application/vnd.apple.pkpass');
+    res.set('Content-Disposition', 'inline; filename="your-call.pkpass"');
+    res.set('Cache-Control', 'no-store');
+    res.send(buf);
+  } catch (err) {
+    console.error('[wallet pass]', err.message);
+    res.status(500).send('Could not create pass');
+  }
 });
 
 router.post('/:token/track', (req, res) => {

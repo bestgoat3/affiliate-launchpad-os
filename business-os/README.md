@@ -528,4 +528,7 @@ Every lead gets their own page at `/r/<token>` (page file: `landing-page/ready/i
 - **Setter-booked:** `POST /api/webhooks/lead-page` with header `x-webhook-secret: $SETTER_WEBHOOK_SECRET` and JSON `{ "name", "email", "phone", "call_time" }` returns `page_url`. Leave out `call_time` to get a pick-your-time page.
 - **In the CRM:** the lead's Overview tab shows the link, a copy button and the ready score (opened 10, video up to 50, DONE 20, calendar 10, FAQ 10). Page events also appear in the Activity tab.
 
-Settings are the `PRECALL_*`, `CALENDLY_*`, `PUBLIC_BASE_URL` and `SETTER_WEBHOOK_SECRET` variables in `server/.env.example`.
+- **Add to calendar:** one tap. iPhone and Mac open the calendar file with reminders at 1 day, 1 hour and 10 minutes before; Android opens Google Calendar with the event filled in. Inside the Instagram or Facebook browser on iPhone the tap hands off to Safari.
+- **Apple Wallet:** Apple users see "Add to Apple Wallet" once the `APPLE_*` variables are set (Apple Developer account, Pass Type ID certificate and Apple's WWDR certificate).
+
+Settings are the `PRECALL_*`, `APPLE_*`, `CALENDLY_*`, `PUBLIC_BASE_URL` and `SETTER_WEBHOOK_SECRET` variables in `server/.env.example`.
