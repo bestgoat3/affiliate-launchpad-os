@@ -21,6 +21,7 @@ const resourcesRoutes  = require('./routes/resources');
 const teamRoutes       = require('./routes/team');
 const webhooksRoutes   = require('./routes/webhooks');
 const dialerRoutes     = require('./routes/dialer');
+const leadPagesRoutes  = require('./routes/leadPages');
 
 const app  = express();
 const PORT = process.env.PORT || 3001;
@@ -30,6 +31,13 @@ app.use(helmet({
   crossOriginEmbedderPolicy: false,
   contentSecurityPolicy: false, // Handled by frontend
 }));
+
+// ─── Personal lead pages (public) ─────────────────────────────────────────────
+// Mounted ahead of the CORS allowlist: these pages are opened by leads on
+// whatever domain the site is served from, and expose first name + call time only.
+app.use('/api/p', cors(), express.json({ limit: '2kb' }), rateLimit({
+  windowMs: 60 * 1000, max: 120, standardHeaders: true, legacyHeaders: false,
+}), leadPagesRoutes);
 
 // ─── CORS ─────────────────────────────────────────────────────────────────────
 const allowedOrigins = [
@@ -136,6 +144,13 @@ app.get('/', (req, res) => {
   if (fs.existsSync(landingIndex)) return res.sendFile(landingIndex);
   if (fs.existsSync(crmIndex))     return res.sendFile(crmIndex);
   res.send('<h1>Affiliate Launchpad</h1><p><a href="/login">Go to App</a></p>');
+});
+
+// Personal lead page: /r/<token> → landing-page/ready/index.html
+app.get('/r/:token', (req, res) => {
+  const readyPage = path.join(landingDir, 'ready', 'index.html');
+  if (fs.existsSync(readyPage)) return res.sendFile(readyPage);
+  res.status(404).send('Not found');
 });
 
 // All CRM routes → React app

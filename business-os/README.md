@@ -515,3 +515,17 @@ business-os/
 ---
 
 *Affiliate Launchpad Business OS — Internal Use Only*
+
+---
+
+## Personal Lead Pages
+
+Every lead gets their own page at `/r/<token>` (page file: `landing-page/ready/index.html`).
+
+- **Booked leads** see their name, call time with countdown, add-to-calendar, the prep video and a "Send DONE in our chat" button.
+- **Unbooked leads** see open times as tap-to-book buttons (Calendly API), or a single booking button when the API isn't configured. The page flips to the booked state once the Calendly webhook arrives.
+- **Self-booked:** the Calendly webhook (`POST /api/webhooks/calendly`) creates the page automatically.
+- **Setter-booked:** `POST /api/webhooks/lead-page` with header `x-webhook-secret: $SETTER_WEBHOOK_SECRET` and JSON `{ "name", "email", "phone", "call_time" }` returns `page_url`. Leave out `call_time` to get a pick-your-time page.
+- **In the CRM:** the lead's Overview tab shows the link, a copy button and the ready score (opened 10, video up to 50, DONE 20, calendar 10, FAQ 10). Page events also appear in the Activity tab.
+
+Settings are the `PRECALL_*`, `CALENDLY_*`, `PUBLIC_BASE_URL` and `SETTER_WEBHOOK_SECRET` variables in `server/.env.example`.

@@ -7,6 +7,7 @@ const { requireRoles, requireAdmin, requireStaff } = require('../middleware/role
 const { fireClosedWonWebhook }      = require('../utils/ghl');
 const { notifyNewLead, notifyClosedWon } = require('../utils/notifications');
 const { runStageAutomations }        = require('./webhooks');
+const { ensureLeadPage, pageUrl }    = require('../utils/leadPages');
 
 const router = express.Router();
 
@@ -196,10 +197,13 @@ router.get('/:id', requireStaff, (req, res) => {
     LIMIT 50
   `).all(id);
 
+  const page = ensureLeadPage(id);
+
   return res.json({
     lead:       { ...lead, tags: parseTags(lead.tags) },
     notes,
     activities,
+    page:       page ? { ...page, url: pageUrl(page.token) } : null,
   });
 });
 

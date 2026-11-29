@@ -220,6 +220,40 @@ export default function LeadDetail() {
             ))}
           </div>
 
+          {/* Personal page */}
+          {data.page && (
+            <div className="bg-dark-card border border-dark-border rounded-xl p-5 space-y-3 md:col-span-2">
+              <div className="flex items-center justify-between gap-3">
+                <h3 className="text-white font-semibold text-sm">Personal Page</h3>
+                <span className={`text-sm font-bold ${scoreColor(data.page.ready_score / 10)}`}>
+                  Ready score {data.page.ready_score}/100
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <input
+                  readOnly
+                  value={data.page.url.startsWith('http') ? data.page.url : window.location.origin + data.page.url}
+                  onFocus={(e) => e.target.select()}
+                  className="flex-1 min-w-0 bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm text-gray-300"
+                />
+                <button
+                  onClick={() => navigator.clipboard?.writeText(
+                    data.page.url.startsWith('http') ? data.page.url : window.location.origin + data.page.url
+                  )}
+                  className="px-3 py-2 rounded-lg border border-dark-border text-sm text-white hover:bg-white/5"
+                >
+                  Copy link
+                </button>
+              </div>
+              <p className="text-gray-400 text-xs">
+                {data.page.opened_at ? `Opened ${data.page.open_count}×` : 'Not opened yet'}
+                {' · '}Video {data.page.video_pct}%
+                {' · '}{data.page.done_at ? 'Tapped DONE' : 'DONE not tapped'}
+                {data.page.booked_by ? ` · Booked by ${data.page.booked_by === 'self' ? 'the lead' : 'setter'}` : ''}
+              </p>
+            </div>
+          )}
+
           {/* Qualification */}
           <div className="bg-dark-card border border-dark-border rounded-xl p-5 space-y-3">
             <h3 className="text-white font-semibold text-sm mb-3">Qualification</h3>
