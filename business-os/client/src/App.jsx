@@ -16,6 +16,7 @@ import MyPortal     from './pages/ClientPortal/MyPortal';
 import ResourceLibrary from './pages/Resources/ResourceLibrary';
 import Settings     from './pages/Settings/Settings';
 import DialerPage   from './pages/Dialer/DialerPage';
+import WeeklyReport from './pages/Reports/WeeklyReport';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -106,6 +107,15 @@ export default function App() {
                 element={
                   <RequireRole roles={['admin', 'sales']}>
                     <LeadDetail />
+                  </RequireRole>
+                }
+              />
+
+              <Route
+                path="insights"
+                element={
+                  <RequireRole roles={['admin', 'sales']}>
+                    <WeeklyReport />
                   </RequireRole>
                 }
               />

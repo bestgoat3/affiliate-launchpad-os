@@ -16,6 +16,7 @@ const express = require('express');
 const { db }  = require('../db/database');
 const { notifyNewLead } = require('../utils/notifications');
 const { ensureLeadPage, pageUrl } = require('../utils/leadPages');
+const { saveInsights } = require('../utils/leadInsights');
 
 const router = express.Router();
 
@@ -246,7 +247,8 @@ module.exports = router;
 // Called by the DM setter (or any automation) to get a lead's personal page link.
 // Finds the lead by email or phone, or creates it. With call_time, the lead is
 // marked Booked Call and the page opens in its "you're booked" state; without it,
-// the page shows open times so the lead can book themselves.
+// the page shows open times so the lead can book themselves. An optional
+// `insights` object records what the setter learned (see /lead-insight below).
 router.post('/lead-page', (req, res) => {
   if (!validateSecret(req, res, 'SETTER_WEBHOOK_SECRET')) return;
 
@@ -295,6 +297,8 @@ router.post('/lead-page', (req, res) => {
       runStageAutomations(lead.id, 'Booked Call');
     }
 
+    saveInsights(lead.id, 'setter', b.insights);
+
     const page = ensureLeadPage(lead.id, callTime ? 'setter' : null);
     return res.status(201).json({
       success: true,
@@ -306,6 +310,29 @@ router.post('/lead-page', (req, res) => {
     console.error('[lead-page webhook error]', err);
     return res.status(500).json({ error: 'Failed to create lead page' });
   }
+});
+
+// ─── POST /api/webhooks/lead-insight ──────────────────────────────────────────
+// Called by the DM setter whenever it learns something about a lead.
+// Body: { email | phone | lead_id, insights: { interest_trigger, main_goal,
+// obstacle, situation, objection, quote, note, ...any other key } }
+// The four question keys feed the "who buys" tables; everything else shows up
+// word for word in the weekly report.
+router.post('/lead-insight', (req, res) => {
+  if (!validateSecret(req, res, 'SETTER_WEBHOOK_SECRET')) return;
+
+  const b = req.body || {};
+  const email = b.email ? String(b.email).trim().toLowerCase() : null;
+  const phone = b.phone ? String(b.phone).trim() : null;
+  const lead = (b.lead_id && db.prepare('SELECT id FROM leads WHERE id = ?').get(parseInt(b.lead_id, 10)))
+            || (email && db.prepare('SELECT id FROM leads WHERE email = ?').get(email))
+            || (phone && db.prepare('SELECT id FROM leads WHERE phone = ?').get(phone))
+            || null;
+  if (!lead) return res.status(404).json({ error: 'Lead not found. Create it first with /api/webhooks/lead-page.' });
+
+  const saved = saveInsights(lead.id, b.source === 'closer' ? 'closer' : 'setter', b.insights);
+  if (!saved) return res.status(400).json({ error: 'insights object with at least one value required' });
+  return res.json({ success: true, lead_id: lead.id, saved });
 });
 
 module.exports.runStageAutomations = runStageAutomations;

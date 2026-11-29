@@ -2,7 +2,7 @@ import React, { useContext } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard, KanbanSquare, TrendingUp, Megaphone,
-  Users, BookOpen, Settings, LogOut, Rocket, X, Phone,
+  Users, BookOpen, Settings, LogOut, Rocket, X, Phone, Lightbulb,
 } from 'lucide-react';
 import { AuthContext } from '../../context/AuthContext';
 
@@ -11,6 +11,7 @@ const NAV_ITEMS = [
   { label: 'Pipeline',   icon: KanbanSquare,    to: '/pipeline',   roles: ['admin','sales'] },
   { label: 'Sales',      icon: TrendingUp,      to: '/sales',      roles: ['admin','sales'] },
   { label: 'Marketing',  icon: Megaphone,       to: '/marketing',  roles: ['admin','sales'] },
+  { label: 'Insights',   icon: Lightbulb,       to: '/insights',   roles: ['admin','sales'] },
   { label: 'Dialer',     icon: Phone,           to: '/dialer',     roles: ['admin','sales'] },
   { label: 'Clients',    icon: Users,           to: '/clients',    roles: ['admin','fulfillment'] },
   { label: 'My Portal',  icon: Users,           to: '/portal',     roles: ['client'] },

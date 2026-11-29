@@ -22,6 +22,8 @@ const teamRoutes       = require('./routes/team');
 const webhooksRoutes   = require('./routes/webhooks');
 const dialerRoutes     = require('./routes/dialer');
 const leadPagesRoutes  = require('./routes/leadPages');
+const reportsRoutes    = require('./routes/reports');
+const { startWeeklyReportScheduler } = require('./utils/weeklyReport');
 
 const app  = express();
 const PORT = process.env.PORT || 3001;
@@ -113,6 +115,7 @@ app.use('/api/team',      teamRoutes);
 app.use('/api/settings',  teamRoutes);   // settings share team router
 app.use('/api/webhooks',  webhookLimiter, webhooksRoutes);
 app.use('/api/dialer',    dialerRoutes);
+app.use('/api/reports',   reportsRoutes);
 
 // Dashboard stats (served from sales route under /api/dashboard)
 app.use('/api/dashboard', salesRoutes);
@@ -154,7 +157,7 @@ app.get('/r/:token', (req, res) => {
 });
 
 // All CRM routes → React app
-const crmRoutes = ['/app', '/dashboard', '/login', '/pipeline', '/sales', '/marketing', '/clients', '/dialer', '/portal', '/resources', '/settings'];
+const crmRoutes = ['/app', '/dashboard', '/insights', '/login', '/pipeline', '/sales', '/marketing', '/clients', '/dialer', '/portal', '/resources', '/settings'];
 crmRoutes.forEach(route => {
   const sendCRM = (req, res) => {
     const crmIndex = path.join(clientBuild, 'index.html');
@@ -191,6 +194,7 @@ async function start() {
   try {
     initDb();
     console.log('✅  Database initialized');
+    startWeeklyReportScheduler();
 
     app.listen(PORT, () => {
       console.log('');

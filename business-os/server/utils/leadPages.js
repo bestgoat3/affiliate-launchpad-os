@@ -30,14 +30,15 @@ function pageUrl(token) {
   return `${base}/r/${token}`;
 }
 
-/** 0-100: opened 10, video up to 50, DONE 20, calendar 10, FAQ 10. */
-function readyScore(p) {
+/** 0-100: opened 10, video up to 40, DONE 15, calendar 10, FAQ 5, questions answered 5 each up to 20. */
+function readyScore(p, answers = 0) {
   return Math.min(100,
     (p.opened_at ? 10 : 0) +
-    Math.round((p.video_pct || 0) * 0.5) +
-    (p.done_at ? 20 : 0) +
+    Math.round((p.video_pct || 0) * 0.4) +
+    (p.done_at ? 15 : 0) +
     (p.calendar_added ? 10 : 0) +
-    (p.faq_opens ? 10 : 0));
+    (p.faq_opens ? 5 : 0) +
+    Math.min(answers, 4) * 5);
 }
 
 module.exports = { ensureLeadPage, pageUrl, readyScore };

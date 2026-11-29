@@ -8,12 +8,15 @@
  *  GET  /api/p/:token/calendar.ics — calendar file for the booked call (with reminders)
  *  GET  /api/p/:token/pass.pkpass  — Apple Wallet pass for the booked call (when configured)
  *  POST /api/p/:token/track        — page activity → ready score on the lead
+ *  POST /api/p/:token/answer       — the lead's answers to the quick questions
  */
 
 const express = require('express');
 const { db }  = require('../db/database');
 const { readyScore, pageUrl } = require('../utils/leadPages');
 const { walletConfigured, buildCallPass } = require('../utils/walletPass');
+const { saveInsights } = require('../utils/leadInsights');
+const { questions, freeText } = require('../config/leadQuestions');
 
 const router = express.Router();
 
@@ -24,6 +27,15 @@ function load(token) {
   if (!page) return {};
   const lead = db.prepare('SELECT * FROM leads WHERE id = ?').get(page.lead_id);
   return { page, lead };
+}
+
+function pageAnswers(leadId) {
+  return db.prepare("SELECT field, value FROM lead_insights WHERE lead_id = ? AND source = 'page'").all(leadId);
+}
+
+function answeredCount(leadId) {
+  const keys = questions.map(q => q.key);
+  return pageAnswers(leadId).filter(r => keys.includes(r.field)).length;
 }
 
 function logActivity(leadId, type, description) {
@@ -42,6 +54,9 @@ router.get('/:token', (req, res) => {
     first_name: lead.first_name,
     call_time:  lead.call_date || null,
     done:       !!page.done_at,
+    questions,
+    free_text:  freeText,
+    answers:    Object.fromEntries(pageAnswers(lead.id).map(r => [r.field, r.value])),
     config: {
       brand:         process.env.PRECALL_BRAND || 'Affiliate Launchpad',
       video_url:     process.env.PRECALL_VIDEO_URL || null,
@@ -194,7 +209,7 @@ router.post('/:token/track', (req, res) => {
     return res.status(400).json({ error: 'Unknown event' });
   }
 
-  p.ready_score = readyScore(p);
+  p.ready_score = readyScore(p, answeredCount(lead.id));
   db.prepare(`
     UPDATE lead_pages
     SET opened_at = ?, open_count = ?, video_pct = ?, video_plays = ?, done_at = ?,
@@ -203,6 +218,25 @@ router.post('/:token/track', (req, res) => {
   `).run(p.opened_at, p.open_count, p.video_pct, p.video_plays, p.done_at,
          p.calendar_added, p.faq_opens, p.ready_score, p.token);
 
+  res.json({ ok: true });
+});
+
+router.post('/:token/answer', (req, res) => {
+  const { page, lead } = load(req.params.token);
+  if (!page || !lead) return res.status(404).json({ error: 'Page not found' });
+
+  const key   = String(req.body?.key || '');
+  const value = String(req.body?.value || '').trim().slice(0, 500);
+  const q = questions.find(x => x.key === key);
+  const ok = q ? q.options.includes(value) : (key === freeText.key && value.length > 0);
+  if (!ok) return res.status(400).json({ error: 'Unknown question or answer' });
+
+  const first = pageAnswers(lead.id).length === 0;
+  saveInsights(lead.id, 'page', { [key]: value });
+  if (first) logActivity(lead.id, 'questions_answered', 'Started answering the pre-call questions');
+
+  db.prepare("UPDATE lead_pages SET ready_score = ?, updated_at = datetime('now') WHERE token = ?")
+    .run(readyScore(page, answeredCount(lead.id)), page.token);
   res.json({ ok: true });
 });
 

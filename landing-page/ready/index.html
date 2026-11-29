@@ -103,6 +103,15 @@
   }
   .cover small { font-size: 15px; color: #d9d5e8; }
 
+  .qs h2 { font-size: 17px; }
+  .qlabel { display: block; font-weight: 600; font-size: 15px; margin: 18px 0 9px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { padding: 10px 14px; border-radius: 999px; border: 1.5px solid var(--line); font-size: 15px; font-weight: 600; text-align: left; }
+  .chip.on { border-color: var(--green); background: rgba(61,240,162,0.14); color: var(--green); }
+  .qs textarea {
+    width: 100%; border-radius: 12px; border: 1.5px solid var(--line); background: rgba(0,0,0,0.25);
+    color: var(--text); font: inherit; font-size: 16px; padding: 12px; resize: vertical;
+  }
   .faq details { border-top: 1px solid var(--line); padding: 13px 0; }
   .faq details:first-of-type { border-top: none; margin-top: 8px; }
   .faq summary { font-weight: 600; font-size: 16px; cursor: pointer; list-style: none; display: flex; justify-content: space-between; gap: 10px; }
@@ -179,6 +188,17 @@
         <button class="play" id="playBtn" type="button">▶️ Play video</button>
         <small>Sound on · watch the whole thing</small>
       </div>
+    </section>
+
+    <!-- Quick questions (booked leads) -->
+    <section class="card qs" id="qCard" hidden>
+      <h2>Make this call about you</h2>
+      <p class="note" style="margin-top:2px">A few quick taps so we show up prepared for you.</p>
+      <div id="qList"></div>
+      <label class="qlabel" id="wishLabel" for="wish"></label>
+      <textarea id="wish" rows="3" maxlength="500" placeholder="Type here (optional)"></textarea>
+      <button class="ghost" id="wishBtn" type="button" style="margin-top:10px">Send</button>
+      <span class="note" id="wishSaved" hidden style="margin-left:10px">Got it, thank you.</span>
     </section>
 
     <section class="card faq" id="faq">
@@ -267,6 +287,9 @@
       ? 'On ' + c.call_location + '. The details are in your booking confirmation.'
       : 'The details are in your booking confirmation.';
 
+    $('qCard').hidden = !booked || !(state.questions || []).length;
+    if (booked && !questionsReady) setupQuestions();
+
     if (state.done) markDone();
     if (hasVideo && !videoReady) setupVideo(c.video_url);
     countdowns();
@@ -354,6 +377,43 @@
       v.addEventListener('play', function () { $('cover').hidden = true; track('video_play'); });
       v.addEventListener('timeupdate', function () { if (v.duration) progress(v.currentTime / v.duration * 100); });
       v.addEventListener('ended', function () { progress(100); });
+    }
+  }
+
+  // ── Quick questions ───────────────────────────────────────────────────────
+  var questionsReady = false;
+  function answer(key, value) {
+    fetch(api + '/answer', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true,
+      body: JSON.stringify({ key: key, value: value })
+    }).catch(function () {});
+  }
+  function setupQuestions() {
+    questionsReady = true;
+    var list = $('qList'), answers = state.answers || {};
+    (state.questions || []).forEach(function (q) {
+      var l = document.createElement('div'); l.className = 'qlabel'; l.textContent = q.label; list.appendChild(l);
+      var wrap = document.createElement('div'); wrap.className = 'chips'; list.appendChild(wrap);
+      q.options.forEach(function (opt) {
+        var b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = opt;
+        if (answers[q.key] === opt) b.classList.add('on');
+        b.setAttribute('aria-pressed', answers[q.key] === opt ? 'true' : 'false');
+        b.onclick = function () {
+          Array.prototype.forEach.call(wrap.children, function (c) { c.classList.remove('on'); c.setAttribute('aria-pressed', 'false'); });
+          b.classList.add('on'); b.setAttribute('aria-pressed', 'true');
+          answer(q.key, opt);
+        };
+        wrap.appendChild(b);
+      });
+    });
+    var ft = state.free_text;
+    if (ft) {
+      $('wishLabel').textContent = ft.label;
+      $('wish').value = answers[ft.key] || '';
+      $('wishBtn').onclick = function () {
+        var v = $('wish').value.trim(); if (!v) return;
+        answer(ft.key, v); $('wishSaved').hidden = false;
+      };
     }
   }
 

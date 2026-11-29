@@ -8,6 +8,7 @@ const { fireClosedWonWebhook }      = require('../utils/ghl');
 const { notifyNewLead, notifyClosedWon } = require('../utils/notifications');
 const { runStageAutomations }        = require('./webhooks');
 const { ensureLeadPage, pageUrl }    = require('../utils/leadPages');
+const { saveInsights, getInsights }  = require('../utils/leadInsights');
 
 const router = express.Router();
 
@@ -204,6 +205,7 @@ router.get('/:id', requireStaff, (req, res) => {
     notes,
     activities,
     page:       page ? { ...page, url: pageUrl(page.token) } : null,
+    insights:   getInsights(id),
   });
 });
 
@@ -387,6 +389,20 @@ router.post('/:id/notes', requireStaff, (req, res) => {
   `).get(result.lastInsertRowid);
 
   return res.status(201).json({ note });
+});
+
+// ─── POST /api/leads/:id/insights ─────────────────────────────────────────────
+// What the closer learned on the call: { insights: { real_need: '...', objection: '...' } }
+router.post('/:id/insights', requireStaff, (req, res) => {
+  const id = parseInt(req.params.id, 10);
+  const lead = db.prepare('SELECT id, assigned_rep_id FROM leads WHERE id = ?').get(id);
+  if (!lead) return res.status(404).json({ error: 'Lead not found' });
+  if (req.user.role === 'sales' && lead.assigned_rep_id !== req.user.id) {
+    return res.status(403).json({ error: 'Access denied' });
+  }
+  const saved = saveInsights(id, 'closer', req.body?.insights);
+  if (!saved) return res.status(400).json({ error: 'insights object with at least one value required' });
+  return res.json({ success: true, insights: getInsights(id) });
 });
 
 // ─── POST /api/leads/:id/move ─────────────────────────────────────────────────
