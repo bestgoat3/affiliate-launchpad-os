@@ -25,9 +25,17 @@ function ensureLeadPage(leadId, bookedBy) {
   return page;
 }
 
-function pageUrl(token) {
-  const base = (process.env.PUBLIC_BASE_URL || '').replace(/\/+$/, '');
-  return `${base}/r/${token}`;
+/** Site address for links: PUBLIC_BASE_URL, else the address the request came in on. */
+function baseUrl(req) {
+  if (process.env.PUBLIC_BASE_URL) return process.env.PUBLIC_BASE_URL.replace(/\/+$/, '');
+  if (!req) return '';
+  const proto = String(req.headers['x-forwarded-proto'] || req.protocol || 'https').split(',')[0].trim();
+  const host  = String(req.headers['x-forwarded-host'] || req.get('host') || '').split(',')[0].trim();
+  return host ? `${proto}://${host}` : '';
+}
+
+function pageUrl(token, req) {
+  return `${baseUrl(req)}/r/${token}`;
 }
 
 /** 0-100: opened 10, video up to 40, DONE 15, calendar 10, FAQ 5, questions answered 5 each up to 20. */
@@ -41,4 +49,4 @@ function readyScore(p, answers = 0) {
     Math.min(answers, 4) * 5);
 }
 
-module.exports = { ensureLeadPage, pageUrl, readyScore };
+module.exports = { ensureLeadPage, pageUrl, baseUrl, readyScore };

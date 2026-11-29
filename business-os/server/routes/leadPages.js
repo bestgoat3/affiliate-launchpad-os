@@ -13,7 +13,7 @@
 
 const express = require('express');
 const { db }  = require('../db/database');
-const { readyScore, pageUrl } = require('../utils/leadPages');
+const { readyScore, pageUrl, baseUrl } = require('../utils/leadPages');
 const { walletConfigured, buildCallPass } = require('../utils/walletPass');
 const { saveInsights } = require('../utils/leadInsights');
 const { questions, freeText } = require('../config/leadQuestions');
@@ -82,7 +82,8 @@ router.get('/:token/slots', async (req, res) => {
   prefill.set('utm_content', page.token);
   const withPrefill = (url) => url + (url.includes('?') ? '&' : '?') + prefill.toString();
 
-  const fallback = process.env.CALENDLY_URL ? withPrefill(process.env.CALENDLY_URL) : null;
+  // Same booking link the main landing page uses, unless CALENDLY_URL overrides it
+  const fallback = withPrefill(process.env.CALENDLY_URL || 'https://calendly.com/goatecommgmt/book');
   const apiToken  = process.env.CALENDLY_TOKEN;
   const eventType = process.env.CALENDLY_EVENT_TYPE_URI;
   if (!apiToken || !eventType) return res.json({ slots: [], fallback_url: fallback });
@@ -122,8 +123,7 @@ router.get('/:token/calendar.ics', (req, res) => {
   const fmt   = d => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
   const esc   = v => String(v).replace(/\\/g, '\\\\').replace(/([,;])/g, '\\$1').replace(/\r?\n/g, '\\n');
   const brand = process.env.PRECALL_BRAND || 'Affiliate Launchpad';
-  const base  = (process.env.PUBLIC_BASE_URL || `${req.protocol}://${req.get('host')}`).replace(/\/+$/, '');
-  const link  = `${base}/r/${page.token}`;
+  const link  = `${baseUrl(req)}/r/${page.token}`;
   const alarm = (trigger, text) => [
     'BEGIN:VALARM', `TRIGGER:${trigger}`, 'ACTION:DISPLAY', `DESCRIPTION:${esc(text)}`, 'END:VALARM',
   ];
@@ -163,7 +163,7 @@ router.get('/:token/pass.pkpass', (req, res) => {
       callMinutes: CALL_MINUTES(),
       brand:       process.env.PRECALL_BRAND || 'Affiliate Launchpad',
       location:    process.env.PRECALL_CALL_LOCATION || null,
-      pageUrl:     pageUrl(page.token),
+      pageUrl:     pageUrl(page.token, req),
     });
     res.set('Content-Type', 'application/vnd.apple.pkpass');
     res.set('Content-Disposition', 'inline; filename="your-call.pkpass"');

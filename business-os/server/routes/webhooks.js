@@ -304,7 +304,7 @@ router.post('/lead-page', (req, res) => {
       success: true,
       lead_id: lead.id,
       booked: !!(callTime || lead.call_date),
-      page_url: pageUrl(page.token),
+      page_url: pageUrl(page.token, req),
     });
   } catch (err) {
     console.error('[lead-page webhook error]', err);
