@@ -51,10 +51,18 @@ export const leadsApi = {
   move: (id, stage) => api.put(`/leads/${id}/move`, { stage }),
   delete: (id) => api.delete(`/leads/${id}`),
   addNote: (id, content) => api.post(`/leads/${id}/notes`, { content }),
+  addInsights: (id, insights) => api.post(`/leads/${id}/insights`, { insights }),
   getNotes: (id) => api.get(`/leads/${id}/notes`),
   getActivity: (id) => api.get(`/leads/${id}/activity`),
   logCall: (id, data) => api.post(`/leads/${id}/calls`, data),
   scheduleFollowUp: (id, data) => api.post(`/leads/${id}/followups`, data),
+};
+
+// Weekly lead report
+export const reportsApi = {
+  weekly: () => api.get('/reports/weekly'),
+  history: () => api.get('/reports/weekly/history'),
+  sendNow: () => api.post('/reports/weekly/send'),
 };
 
 // Sales endpoints

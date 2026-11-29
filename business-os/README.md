@@ -515,3 +515,32 @@ business-os/
 ---
 
 *Affiliate Launchpad Business OS — Internal Use Only*
+
+---
+
+## Personal Lead Pages
+
+Every lead gets their own page at `/r/<token>` (page file: `landing-page/ready/index.html`).
+
+- **Booked leads** see their name, call time with countdown, add-to-calendar, the prep video and a "Send DONE in our chat" button.
+- **Unbooked leads** see open times as tap-to-book buttons (Calendly API), or a single booking button when the API isn't configured. The page flips to the booked state once the Calendly webhook arrives.
+- **Self-booked:** the Calendly webhook (`POST /api/webhooks/calendly`) creates the page automatically.
+- **Setter-booked:** `POST /api/webhooks/lead-page` with header `x-webhook-secret: $SETTER_WEBHOOK_SECRET` and JSON `{ "name", "email", "phone", "call_time" }` returns `page_url`. Leave out `call_time` to get a pick-your-time page.
+- **In the CRM:** the lead's Overview tab shows the link, a copy button and the ready score (opened 10, video up to 40, DONE 15, calendar 10, FAQ 5, questions answered 5 each up to 20). Page events also appear in the Activity tab.
+
+- **Add to calendar:** one tap. iPhone and Mac open the calendar file with reminders at 1 day, 1 hour and 10 minutes before; Android opens Google Calendar with the event filled in. Inside the Instagram or Facebook browser on iPhone the tap hands off to Safari.
+- **Apple Wallet:** Apple users see "Add to Apple Wallet" once the `APPLE_*` variables are set (Apple Developer account, Pass Type ID certificate and Apple's WWDR certificate).
+
+Settings are the `PRECALL_*`, `APPLE_*`, `CALENDLY_*`, `PUBLIC_BASE_URL` and `SETTER_WEBHOOK_SECRET` variables in `server/.env.example`.
+
+---
+
+## Lead Insights and the Weekly Report
+
+What each lead wants, needs, and what got them interested is stored per lead and rolled up every week.
+
+- **From the lead:** booked leads answer four tap questions and one open question on their personal page. Wording and options live in `server/config/leadQuestions.js`.
+- **From the DM setter:** `POST /api/webhooks/lead-insight` with header `x-webhook-secret: $SETTER_WEBHOOK_SECRET` and JSON `{ "email" or "phone" or "lead_id", "insights": { "interest_trigger", "main_goal", "obstacle", "situation", "objection", "quote", "note", ... } }`. The same `insights` object can be sent with `/api/webhooks/lead-page`.
+- **From the closer:** the "What They Told Us" card on the lead's Overview tab.
+- **Weekly report:** built and emailed to `NOTIFY_EMAIL` every Sunday at 9 PM (`REPORT_TZ`, `REPORT_DAY`, `REPORT_HOUR`), and stored. The **Insights** page in the CRM shows the live last-7-days view and past reports, with a "Send now" button for admins. Email needs the `SMTP_*` settings.
+- **"Closed" and "Calls completed"** come from moving leads between pipeline stages, so the who-buys tables are only as good as the pipeline is kept up to date.

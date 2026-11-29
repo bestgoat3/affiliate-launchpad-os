@@ -220,6 +220,75 @@ export default function LeadDetail() {
             ))}
           </div>
 
+          {/* Personal page */}
+          {data.page && (
+            <div className="bg-dark-card border border-dark-border rounded-xl p-5 space-y-3 md:col-span-2">
+              <div className="flex items-center justify-between gap-3">
+                <h3 className="text-white font-semibold text-sm">Personal Page</h3>
+                <span className={`text-sm font-bold ${scoreColor(data.page.ready_score / 10)}`}>
+                  Ready score {data.page.ready_score}/100
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <input
+                  readOnly
+                  value={data.page.url.startsWith('http') ? data.page.url : window.location.origin + data.page.url}
+                  onFocus={(e) => e.target.select()}
+                  className="flex-1 min-w-0 bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm text-gray-300"
+                />
+                <button
+                  onClick={() => navigator.clipboard?.writeText(
+                    data.page.url.startsWith('http') ? data.page.url : window.location.origin + data.page.url
+                  )}
+                  className="px-3 py-2 rounded-lg border border-dark-border text-sm text-white hover:bg-white/5"
+                >
+                  Copy link
+                </button>
+              </div>
+              <p className="text-gray-400 text-xs">
+                {data.page.opened_at ? `Opened ${data.page.open_count}×` : 'Not opened yet'}
+                {' · '}Video {data.page.video_pct}%
+                {' · '}{data.page.done_at ? 'Tapped DONE' : 'DONE not tapped'}
+                {data.page.booked_by ? ` · Booked by ${data.page.booked_by === 'self' ? 'the lead' : 'setter'}` : ''}
+              </p>
+            </div>
+          )}
+
+          {/* What we know about this lead */}
+          <div className="bg-dark-card border border-dark-border rounded-xl p-5 space-y-3 md:col-span-2">
+            <h3 className="text-white font-semibold text-sm">What They Told Us</h3>
+            {(data.insights || []).length === 0 && (
+              <p className="text-gray-500 text-sm">Nothing yet. Answers from their page, DMs and the call show up here.</p>
+            )}
+            {(data.insights || []).map((i) => (
+              <div key={`${i.source}-${i.field}`} className="flex items-start gap-3">
+                <span className="text-gray-500 text-xs w-36 flex-shrink-0 capitalize">{i.field.replace(/_/g, ' ')}</span>
+                <span className="text-white text-sm flex-1">{i.value}</span>
+                <span className="text-gray-500 text-xs flex-shrink-0">{i.source}</span>
+              </div>
+            ))}
+            <form
+              className="flex items-center gap-2 pt-1"
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const v = e.target.elements.realNeed.value.trim();
+                if (!v) return;
+                await leadsApi.addInsights(id, { real_need: v });
+                e.target.reset();
+                qc.invalidateQueries({ queryKey: ['lead', id] });
+              }}
+            >
+              <input
+                name="realNeed"
+                placeholder="After the call: what do they really need?"
+                className="flex-1 min-w-0 bg-dark-bg border border-dark-border rounded-lg px-3 py-2 text-sm text-gray-200"
+              />
+              <button type="submit" className="px-3 py-2 rounded-lg border border-dark-border text-sm text-white hover:bg-white/5">
+                Save
+              </button>
+            </form>
+          </div>
+
           {/* Qualification */}
           <div className="bg-dark-card border border-dark-border rounded-xl p-5 space-y-3">
             <h3 className="text-white font-semibold text-sm mb-3">Qualification</h3>

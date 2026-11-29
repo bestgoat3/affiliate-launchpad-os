@@ -21,6 +21,9 @@ const resourcesRoutes  = require('./routes/resources');
 const teamRoutes       = require('./routes/team');
 const webhooksRoutes   = require('./routes/webhooks');
 const dialerRoutes     = require('./routes/dialer');
+const leadPagesRoutes  = require('./routes/leadPages');
+const reportsRoutes    = require('./routes/reports');
+const { startWeeklyReportScheduler } = require('./utils/weeklyReport');
 
 const app  = express();
 const PORT = process.env.PORT || 3001;
@@ -30,6 +33,13 @@ app.use(helmet({
   crossOriginEmbedderPolicy: false,
   contentSecurityPolicy: false, // Handled by frontend
 }));
+
+// ─── Personal lead pages (public) ─────────────────────────────────────────────
+// Mounted ahead of the CORS allowlist: these pages are opened by leads on
+// whatever domain the site is served from, and expose first name + call time only.
+app.use('/api/p', cors(), express.json({ limit: '2kb' }), rateLimit({
+  windowMs: 60 * 1000, max: 120, standardHeaders: true, legacyHeaders: false,
+}), leadPagesRoutes);
 
 // ─── CORS ─────────────────────────────────────────────────────────────────────
 const allowedOrigins = [
@@ -105,6 +115,7 @@ app.use('/api/team',      teamRoutes);
 app.use('/api/settings',  teamRoutes);   // settings share team router
 app.use('/api/webhooks',  webhookLimiter, webhooksRoutes);
 app.use('/api/dialer',    dialerRoutes);
+app.use('/api/reports',   reportsRoutes);
 
 // Dashboard stats (served from sales route under /api/dashboard)
 app.use('/api/dashboard', salesRoutes);
@@ -138,8 +149,15 @@ app.get('/', (req, res) => {
   res.send('<h1>Affiliate Launchpad</h1><p><a href="/login">Go to App</a></p>');
 });
 
+// Personal lead page: /r/<token> → landing-page/ready/index.html
+app.get('/r/:token', (req, res) => {
+  const readyPage = path.join(landingDir, 'ready', 'index.html');
+  if (fs.existsSync(readyPage)) return res.sendFile(readyPage);
+  res.status(404).send('Not found');
+});
+
 // All CRM routes → React app
-const crmRoutes = ['/app', '/dashboard', '/login', '/pipeline', '/sales', '/marketing', '/clients', '/dialer', '/portal', '/resources', '/settings'];
+const crmRoutes = ['/app', '/dashboard', '/insights', '/login', '/pipeline', '/sales', '/marketing', '/clients', '/dialer', '/portal', '/resources', '/settings'];
 crmRoutes.forEach(route => {
   const sendCRM = (req, res) => {
     const crmIndex = path.join(clientBuild, 'index.html');
@@ -176,6 +194,7 @@ async function start() {
   try {
     initDb();
     console.log('✅  Database initialized');
+    startWeeklyReportScheduler();
 
     app.listen(PORT, () => {
       console.log('');

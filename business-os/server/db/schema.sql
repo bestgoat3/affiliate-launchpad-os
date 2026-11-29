@@ -239,3 +239,50 @@ CREATE TABLE IF NOT EXISTS call_logs (
 CREATE INDEX IF NOT EXISTS idx_call_logs_lead   ON call_logs(lead_id);
 CREATE INDEX IF NOT EXISTS idx_call_logs_user   ON call_logs(user_id);
 CREATE INDEX IF NOT EXISTS idx_call_logs_called ON call_logs(called_at);
+
+-- ─────────────────────────────────────────────────────────────
+-- LEAD PAGES (personal pre-call page per lead, served at /r/:token)
+-- ─────────────────────────────────────────────────────────────
+CREATE TABLE IF NOT EXISTS lead_pages (
+  token          TEXT    PRIMARY KEY,
+  lead_id        INTEGER NOT NULL UNIQUE REFERENCES leads(id) ON DELETE CASCADE,
+  booked_by      TEXT,
+  opened_at      TEXT,
+  open_count     INTEGER NOT NULL DEFAULT 0,
+  video_pct      INTEGER NOT NULL DEFAULT 0,
+  video_plays    INTEGER NOT NULL DEFAULT 0,
+  done_at        TEXT,
+  calendar_added INTEGER NOT NULL DEFAULT 0,
+  faq_opens      INTEGER NOT NULL DEFAULT 0,
+  ready_score    INTEGER NOT NULL DEFAULT 0,
+  created_at     TEXT    NOT NULL DEFAULT (datetime('now')),
+  updated_at     TEXT    NOT NULL DEFAULT (datetime('now'))
+);
+
+-- ─────────────────────────────────────────────────────────────
+-- LEAD INSIGHTS (what each lead wants, needs, and what got them interested)
+-- source: 'page' (their own answers), 'setter' (learned in DMs), 'closer' (from the call)
+-- ─────────────────────────────────────────────────────────────
+CREATE TABLE IF NOT EXISTS lead_insights (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  lead_id    INTEGER NOT NULL REFERENCES leads(id) ON DELETE CASCADE,
+  source     TEXT    NOT NULL,
+  field      TEXT    NOT NULL,
+  value      TEXT    NOT NULL,
+  created_at TEXT    NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT    NOT NULL DEFAULT (datetime('now')),
+  UNIQUE(lead_id, source, field)
+);
+
+CREATE INDEX IF NOT EXISTS idx_lead_insights_field ON lead_insights(field, value);
+
+-- ─────────────────────────────────────────────────────────────
+-- WEEKLY REPORTS (stored copy of each Sunday report)
+-- ─────────────────────────────────────────────────────────────
+CREATE TABLE IF NOT EXISTS weekly_reports (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  period_end TEXT    NOT NULL,
+  report     TEXT    NOT NULL,
+  emailed    INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT    NOT NULL DEFAULT (datetime('now'))
+);

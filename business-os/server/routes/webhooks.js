@@ -15,6 +15,8 @@
 const express = require('express');
 const { db }  = require('../db/database');
 const { notifyNewLead } = require('../utils/notifications');
+const { ensureLeadPage, pageUrl } = require('../utils/leadPages');
+const { saveInsights } = require('../utils/leadInsights');
 
 const router = express.Router();
 
@@ -125,6 +127,7 @@ router.post('/calendly', (req, res) => {
         `).run(lead.id, `Call booked via Calendly for ${callTime || 'unknown time'}`);
 
         runStageAutomations(lead.id, 'Booked Call');
+        ensureLeadPage(lead.id, 'self');
         console.log(`[Calendly] Lead ${lead.id} (${email}) moved to Booked Call`);
       } else {
         // Create new lead
@@ -145,6 +148,7 @@ router.post('/calendly', (req, res) => {
         `).run(result.lastInsertRowid, `Call booked via Calendly for ${callTime || 'unknown time'}`);
 
         runStageAutomations(result.lastInsertRowid, 'Booked Call');
+        ensureLeadPage(result.lastInsertRowid, 'self');
         console.log(`[Calendly] New lead created for ${email} with Booked Call`);
       }
     }
@@ -239,4 +243,96 @@ router.post('/youform', (req, res) => {
 });
 
 module.exports = router;
+// ─── POST /api/webhooks/lead-page ─────────────────────────────────────────────
+// Called by the DM setter (or any automation) to get a lead's personal page link.
+// Finds the lead by email or phone, or creates it. With call_time, the lead is
+// marked Booked Call and the page opens in its "you're booked" state; without it,
+// the page shows open times so the lead can book themselves. An optional
+// `insights` object records what the setter learned (see /lead-insight below).
+router.post('/lead-page', (req, res) => {
+  if (!validateSecret(req, res, 'SETTER_WEBHOOK_SECRET')) return;
+
+  const b = req.body || {};
+  const fullName  = String(b.name || '').trim();
+  const firstName = String(b.first_name || fullName.split(/\s+/)[0] || '').trim();
+  const lastName  = String(b.last_name || fullName.split(/\s+/).slice(1).join(' ') || '').trim();
+  const email     = b.email ? String(b.email).trim().toLowerCase() : null;
+  const phone     = b.phone ? String(b.phone).trim() : null;
+  const source    = b.source ? String(b.source).trim() : 'DM Setter';
+
+  if (!firstName) return res.status(400).json({ error: 'first_name (or name) required' });
+
+  let callTime = null;
+  if (b.call_time) {
+    const d = new Date(b.call_time);
+    if (isNaN(d)) return res.status(400).json({ error: 'call_time must be an ISO date-time with a time zone offset' });
+    callTime = d.toISOString();
+  }
+
+  try {
+    let lead = (email && db.prepare('SELECT * FROM leads WHERE email = ?').get(email))
+            || (phone && db.prepare('SELECT * FROM leads WHERE phone = ?').get(phone))
+            || null;
+
+    if (!lead) {
+      const result = db.prepare(`
+        INSERT INTO leads (first_name, last_name, email, phone, source, stage, lead_score, tags)
+        VALUES (?, ?, ?, ?, ?, 'New Lead', 0, '[]')
+      `).run(firstName, lastName, email, phone, source);
+      lead = db.prepare('SELECT * FROM leads WHERE id = ?').get(result.lastInsertRowid);
+      db.prepare(`
+        INSERT INTO lead_activities (lead_id, user_id, activity_type, description)
+        VALUES (?, NULL, 'lead_created', ?)
+      `).run(lead.id, `Lead created via ${source}`);
+    }
+
+    if (callTime) {
+      db.prepare(`
+        UPDATE leads SET stage = 'Booked Call', call_date = ?, updated_at = datetime('now') WHERE id = ?
+      `).run(callTime, lead.id);
+      db.prepare(`
+        INSERT INTO lead_activities (lead_id, user_id, activity_type, description)
+        VALUES (?, NULL, 'call_booked', ?)
+      `).run(lead.id, `Call booked by setter for ${callTime}`);
+      runStageAutomations(lead.id, 'Booked Call');
+    }
+
+    saveInsights(lead.id, 'setter', b.insights);
+
+    const page = ensureLeadPage(lead.id, callTime ? 'setter' : null);
+    return res.status(201).json({
+      success: true,
+      lead_id: lead.id,
+      booked: !!(callTime || lead.call_date),
+      page_url: pageUrl(page.token, req),
+    });
+  } catch (err) {
+    console.error('[lead-page webhook error]', err);
+    return res.status(500).json({ error: 'Failed to create lead page' });
+  }
+});
+
+// ─── POST /api/webhooks/lead-insight ──────────────────────────────────────────
+// Called by the DM setter whenever it learns something about a lead.
+// Body: { email | phone | lead_id, insights: { interest_trigger, main_goal,
+// obstacle, situation, objection, quote, note, ...any other key } }
+// The four question keys feed the "who buys" tables; everything else shows up
+// word for word in the weekly report.
+router.post('/lead-insight', (req, res) => {
+  if (!validateSecret(req, res, 'SETTER_WEBHOOK_SECRET')) return;
+
+  const b = req.body || {};
+  const email = b.email ? String(b.email).trim().toLowerCase() : null;
+  const phone = b.phone ? String(b.phone).trim() : null;
+  const lead = (b.lead_id && db.prepare('SELECT id FROM leads WHERE id = ?').get(parseInt(b.lead_id, 10)))
+            || (email && db.prepare('SELECT id FROM leads WHERE email = ?').get(email))
+            || (phone && db.prepare('SELECT id FROM leads WHERE phone = ?').get(phone))
+            || null;
+  if (!lead) return res.status(404).json({ error: 'Lead not found. Create it first with /api/webhooks/lead-page.' });
+
+  const saved = saveInsights(lead.id, b.source === 'closer' ? 'closer' : 'setter', b.insights);
+  if (!saved) return res.status(400).json({ error: 'insights object with at least one value required' });
+  return res.json({ success: true, lead_id: lead.id, saved });
+});
+
 module.exports.runStageAutomations = runStageAutomations;
