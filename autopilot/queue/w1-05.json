@@ -1,0 +1,38 @@
+{
+  "id": "w1-05",
+  "theme": "paper",
+  "format": "slides",
+  "hook_type": "comparison",
+  "hook": "Big bank checking vs online checking. Three differences.",
+  "slides": [
+    {
+      "title": "Big bank checking vs online checking. Three differences."
+    },
+    {
+      "title": "1. Opening",
+      "body": "Many big banks screen your history. Some online accounts have no credit check to open."
+    },
+    {
+      "title": "2. Monthly cost",
+      "body": "Often $5 to $15 unless you hold a balance, against no monthly fee."
+    },
+    {
+      "title": "3. Payday",
+      "body": "On the pay date, against up to two days early with direct deposit, depending on your employer."
+    },
+    {
+      "title": "Comment \"COMPARE\" and I'll send you the link",
+      "body": "Check the account's own terms before you apply.",
+      "foot": "#ad I earn a commission if you sign up."
+    }
+  ],
+  "cta_keyword": "COMPARE",
+  "caption": "#ad I earn a commission if you sign up.\n\nThree differences between big bank checking and online checking. Fees and features vary, so read the terms.\n\nComment \"COMPARE\" and I'll DM you the link.",
+  "dm_text": "Here's the link you asked for: {{LINK}}\n\n#ad I earn a commission if you sign up. Read the account terms before you apply.",
+  "claims_to_verify": [
+    "no credit check to open",
+    "no monthly fees",
+    "early direct deposit timing",
+    "no minimum balance"
+  ]
+}

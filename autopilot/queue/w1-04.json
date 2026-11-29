@@ -1,0 +1,38 @@
+{
+  "id": "w1-04",
+  "theme": "ink",
+  "format": "slides",
+  "hook_type": "contrarian",
+  "hook": "Stop trying to fix your credit before you open a bank account.",
+  "slides": [
+    {
+      "title": "Stop trying to fix your credit before you open a bank account."
+    },
+    {
+      "title": "Checking accounts are not credit",
+      "body": "Some have no credit check to open, so your score is not the obstacle."
+    },
+    {
+      "title": "Get the account first",
+      "body": "Direct deposit and on-time bills are easier to manage with a working account."
+    },
+    {
+      "title": "Then work on the score",
+      "body": "One step at a time, in the order that removes the most friction."
+    },
+    {
+      "title": "Comment \"START\" and I'll send you the link",
+      "body": "Check the account's own terms before you apply.",
+      "foot": "#ad I earn a commission if you sign up."
+    }
+  ],
+  "cta_keyword": "START",
+  "caption": "#ad I earn a commission if you sign up.\n\nYou can open a checking account before your credit is where you want it. Some have no credit check to open.\n\nComment \"START\" and I'll DM you the link.",
+  "dm_text": "Here's the link you asked for: {{LINK}}\n\n#ad I earn a commission if you sign up. Read the account terms before you apply.",
+  "claims_to_verify": [
+    "no credit check to open",
+    "no monthly fees",
+    "early direct deposit timing",
+    "no minimum balance"
+  ]
+}

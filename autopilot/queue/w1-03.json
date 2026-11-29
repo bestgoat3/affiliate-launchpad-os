@@ -1,0 +1,38 @@
+{
+  "id": "w1-03",
+  "theme": "cobalt",
+  "format": "slides",
+  "hook_type": "curiosity",
+  "hook": "Payday is Friday. Some people get the same paycheck on Wednesday.",
+  "slides": [
+    {
+      "title": "Payday is Friday. Some people get the same paycheck on Wednesday."
+    },
+    {
+      "title": "It is not a loan or an advance",
+      "body": "Some accounts release direct deposit when the employer's file arrives, not on the pay date."
+    },
+    {
+      "title": "That can be up to two days earlier",
+      "body": "Timing depends on when your employer sends the payroll file."
+    },
+    {
+      "title": "You need direct deposit set up",
+      "body": "The early timing only applies to deposits from payroll or benefits."
+    },
+    {
+      "title": "Comment \"EARLY\" and I'll send you the link",
+      "body": "Check the account's own terms before you apply.",
+      "foot": "#ad I earn a commission if you sign up."
+    }
+  ],
+  "cta_keyword": "EARLY",
+  "caption": "#ad I earn a commission if you sign up.\n\nEarly direct deposit is your own paycheck, sooner. Timing depends on your employer's payroll file.\n\nComment \"EARLY\" and I'll DM you the link.",
+  "dm_text": "Here's the link you asked for: {{LINK}}\n\n#ad I earn a commission if you sign up. Read the account terms before you apply.",
+  "claims_to_verify": [
+    "no credit check to open",
+    "no monthly fees",
+    "early direct deposit timing",
+    "no minimum balance"
+  ]
+}

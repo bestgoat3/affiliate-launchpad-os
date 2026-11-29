@@ -1,0 +1,38 @@
+{
+  "id": "w1-01",
+  "theme": "ink",
+  "format": "slides",
+  "hook_type": "mistake",
+  "hook": "The bank said no because of your credit. You asked the wrong bank.",
+  "slides": [
+    {
+      "title": "The bank said no because of your credit. You asked the wrong bank."
+    },
+    {
+      "title": "Most big banks run a report before they open an account",
+      "body": "A past overdraft or a low score can get you declined for plain checking."
+    },
+    {
+      "title": "Some accounts skip that step",
+      "body": "There is no credit check to open one. You apply online in a few minutes."
+    },
+    {
+      "title": "What to look for",
+      "body": "No monthly fee. No minimum balance. A real debit card."
+    },
+    {
+      "title": "Comment \"BANK\" and I'll send you the link",
+      "body": "Check the account's own terms before you apply.",
+      "foot": "#ad I earn a commission if you sign up."
+    }
+  ],
+  "cta_keyword": "BANK",
+  "caption": "#ad I earn a commission if you sign up.\n\nGetting declined for a checking account is more common than people admit. Some accounts have no credit check to open.\n\nComment \"BANK\" and I'll DM you the link.",
+  "dm_text": "Here's the link you asked for: {{LINK}}\n\n#ad I earn a commission if you sign up. Read the account terms before you apply.",
+  "claims_to_verify": [
+    "no credit check to open",
+    "no monthly fees",
+    "early direct deposit timing",
+    "no minimum balance"
+  ]
+}

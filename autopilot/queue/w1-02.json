@@ -1,0 +1,38 @@
+{
+  "id": "w1-02",
+  "theme": "paper",
+  "format": "slides",
+  "hook_type": "number",
+  "hook": "$144 a year. That is what a $12 monthly bank fee costs you.",
+  "slides": [
+    {
+      "title": "$144 a year. That is what a $12 monthly bank fee costs you."
+    },
+    {
+      "title": "Monthly maintenance fees add up quietly",
+      "body": "Many accounts charge one unless you keep a minimum balance."
+    },
+    {
+      "title": "You do not have to pay it",
+      "body": "Several online accounts have no monthly fee and no minimum balance."
+    },
+    {
+      "title": "Do this tonight",
+      "body": "Open your last statement and search for the word \"fee\"."
+    },
+    {
+      "title": "Comment \"FEES\" and I'll send you the link",
+      "body": "Check the account's own terms before you apply.",
+      "foot": "#ad I earn a commission if you sign up."
+    }
+  ],
+  "cta_keyword": "FEES",
+  "caption": "#ad I earn a commission if you sign up.\n\nCheck your statement for monthly fees tonight. If you find one, there are accounts with no monthly fee.\n\nComment \"FEES\" and I'll DM you the link.",
+  "dm_text": "Here's the link you asked for: {{LINK}}\n\n#ad I earn a commission if you sign up. Read the account terms before you apply.",
+  "claims_to_verify": [
+    "no credit check to open",
+    "no monthly fees",
+    "early direct deposit timing",
+    "no minimum balance"
+  ]
+}

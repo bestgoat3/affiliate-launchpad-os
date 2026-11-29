@@ -1,0 +1,15 @@
+{
+  "disclosure_markers": ["#ad", "i earn a commission", "affiliate link", "i get paid if you sign up"],
+  "banned": [
+    { "pattern": "guarantee", "why": "No approval, funding or payout can be guaranteed." },
+    { "pattern": "\\binstant(ly)?\\b", "why": "The FTC's Brigit case turned on 'instant' claims." },
+    { "pattern": "will (fund|approve|lend)", "why": "Promises an outcome the offer does not control." },
+    { "pattern": "free money", "why": "Misleading earnings claim." },
+    { "pattern": "everyone (is|gets) approved", "why": "Approval claim." },
+    { "pattern": "no credit check(?! to (open|apply))", "why": "Only usable as 'no credit check to open/apply'." },
+    { "pattern": "up to \\$\\d[\\d,]*(?![^.]*(eligib|qualif|terms))", "why": "'Up to $X' needs its eligibility qualifier in the same sentence." },
+    { "pattern": "\\b(loan|funding) (for|with) bad credit", "why": "The offer is a checking account, not credit." },
+    { "pattern": "\\b(risk[- ]free|get rich|passive income)\\b", "why": "Unsupportable claim." }
+  ],
+  "limits": { "max_slides": 7, "max_title_chars": 70, "max_body_chars": 140, "max_caption_chars": 2200 }
+}

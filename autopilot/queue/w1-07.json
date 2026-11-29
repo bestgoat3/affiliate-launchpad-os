@@ -1,0 +1,38 @@
+{
+  "id": "w1-07",
+  "theme": "ink",
+  "format": "slides",
+  "hook_type": "curiosity",
+  "hook": "Denied for a bank account? Here is what they checked.",
+  "slides": [
+    {
+      "title": "Denied for a bank account? Here is what they checked."
+    },
+    {
+      "title": "It was probably not your credit score",
+      "body": "Banks often use a separate report of past account problems."
+    },
+    {
+      "title": "Old overdrafts can stay on it for years",
+      "body": "That is why a decline can come as a surprise."
+    },
+    {
+      "title": "Not every account uses that screen",
+      "body": "Some have no credit check to open and are built for a fresh start."
+    },
+    {
+      "title": "Comment \"FRESH\" and I'll send you the link",
+      "body": "Check the account's own terms before you apply.",
+      "foot": "#ad I earn a commission if you sign up."
+    }
+  ],
+  "cta_keyword": "FRESH",
+  "caption": "#ad I earn a commission if you sign up.\n\nIf a bank declined you, ask which report they used. Some accounts have no credit check to open.\n\nComment \"FRESH\" and I'll DM you the link.",
+  "dm_text": "Here's the link you asked for: {{LINK}}\n\n#ad I earn a commission if you sign up. Read the account terms before you apply.",
+  "claims_to_verify": [
+    "no credit check to open",
+    "no monthly fees",
+    "early direct deposit timing",
+    "no minimum balance"
+  ]
+}
