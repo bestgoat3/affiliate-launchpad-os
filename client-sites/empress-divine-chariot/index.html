@@ -19,6 +19,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="preload" as="image" href="assets/img/empress-golden-nest.webp">
 <link rel="stylesheet" href="assets/css/style.css">
+<link rel="stylesheet" href="assets/css/future.css">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -43,6 +44,7 @@
 </script>
 </head>
 <body>
+<div class="portal" aria-hidden="true"><span class="ring"></span><img src="assets/img/logo-mark.svg" alt=""></div>
 <a class="skip-link" href="#main">Skip to content</a>
 <div class="progress-bar" aria-hidden="true"></div>
 
@@ -118,11 +120,14 @@
 <!-- HERO -->
 <section class="hero bg-cosmic on-dark" id="top">
   <div class="hero-bg"><img src="assets/img/empress-golden-nest.webp" alt="Beyanka Brewer in a flowing golden gown seated in a woven nest among Bali palms" width="1100" height="1600" fetchpriority="high"></div>
-  <div class="stars" aria-hidden="true"></div>
+  <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+  <canvas class="starfield" aria-hidden="true"></canvas>
+  <div class="sacred-geo" aria-hidden="true"><svg viewBox="0 0 200 200" fill="none" stroke="currentColor" stroke-width=".5"><circle cx="100" cy="100" r="96"/><circle cx="100" cy="100" r="64"/><circle cx="132.0" cy="100.0" r="32"/><circle cx="116.0" cy="127.7" r="32"/><circle cx="84.0" cy="127.7" r="32"/><circle cx="68.0" cy="100.0" r="32"/><circle cx="84.0" cy="72.3" r="32"/><circle cx="116.0" cy="72.3" r="32"/><circle cx="100" cy="100" r="32"/><path d="M100 4 183 148H17Z"/><path d="M100 196 17 52h166Z"/></svg></div>
   <div class="container hero-grid">
     <div>
-      <span class="eyebrow reveal">Chicago · Virtual · Sacred Retreats Abroad</span>
-      <h1 class="reveal" data-delay="1">Awaken the <span class="gold-text script">Empress</span> within.</h1>
+      <div class="live-panel reveal"><span class="live-dot"></span><span>Booking now · next opening <b data-next-open>this week</b></span><span class="sep"></span><span data-moon-svg="22" class="moon-mini"></span><span><b data-moon-name>Moon</b> tonight</span></div>
+      <span class="eyebrow reveal" style="display:flex">Chicago · Virtual · Sacred Retreats Abroad</span>
+      <h1 data-split>Awaken the <span class="gold-text script">Empress</span> within.</h1>
       <p class="lead reveal" data-delay="2">You feel it, don't you? That quiet knowing that you were made for more. Intuitive readings, soul-aligned guidance and sacred experiences, guided by <strong style="color:var(--gold-100)">Beyanka Brewer</strong>, known as Bebe D Chariot, to help you see clearly, heal deeply and lead boldly.</p>
       <div class="btn-row reveal" data-delay="3">
         <a class="btn btn-gold btn-lg" href="#offerings" data-book="reading">Book Your Reading · $150 <svg class="arrow"><use href="#i-arrow"/></svg></a>
@@ -153,7 +158,7 @@
   <div class="container split">
     <div>
       <span class="chapter reveal">Chapter I · The Calling</span>
-      <h2 class="reveal">Something in you is <em class="script">ready</em> to rise.</h2>
+      <h2 data-split>Something in you is <em class="script">ready</em> to rise.</h2>
       <p class="lead reveal" style="margin:18px 0 30px">Tap whatever feels true right now. There are no wrong answers, only the honest ones.</p>
       <div id="mirror">
         <div class="mirror-list">
@@ -177,26 +182,29 @@
 </section>
 
 <!-- II. THE PATH -->
+<div class="glow-line" aria-hidden="true"></div>
 <section class="section bg-cosmic on-dark" id="path">
   <div class="stars" aria-hidden="true"></div>
+  <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
   <div class="container" style="position:relative">
     <div class="section-head center">
       <span class="chapter reveal">Chapter II · The Path</span>
-      <h2 class="reveal">Three pillars. <span class="gold-text">One awakened life.</span></h2>
+      <h2 data-split>Three pillars. <span class="gold-text">One awakened life.</span></h2>
       <p class="lead reveal">Empress Divine Chariot is where spiritual growth meets creative expression and purposeful leadership. Real transformation touches all three.</p>
     </div>
     <div class="grid grid-3">
-      <article class="pillar reveal"><span class="num">I</span><span class="icon-circle"><svg><use href="#i-eye"/></svg></span><h3>Spiritual Awakening</h3><p>Intuitive insight and sacred practice to reconnect you with your true self and the guidance already within you.</p><ul><li>Intuitive spiritual readings</li><li>Holy water &amp; purification rituals</li><li>Tailored herbal &amp; spiritual creations</li></ul></article>
-      <article class="pillar reveal" data-delay="1"><span class="num">II</span><span class="icon-circle"><svg><use href="#i-brush"/></svg></span><h3>Creative Expression</h3><p>Sacred arts, music and soulful experiences that let your spirit speak in its own language.</p><ul><li>Custom music for life's moments</li><li>Sacred arts experiences</li><li>Soulful chef catering</li></ul></article>
-      <article class="pillar reveal" data-delay="2"><span class="num">III</span><span class="icon-circle"><svg><use href="#i-crown"/></svg></span><h3>Transformational Leadership</h3><p>Step into your role. Lead with spirit, serve with purpose, and help carry a global awakening forward.</p><ul><li>Appointed leadership roles</li><li>Community activation</li><li>Retreats &amp; events that elevate</li></ul></article>
+      <article data-tilt="7" class="pillar holo reveal"><span class="num">I</span><span class="icon-circle"><svg><use href="#i-eye"/></svg></span><h3>Spiritual Awakening</h3><p>Intuitive insight and sacred practice to reconnect you with your true self and the guidance already within you.</p><ul><li>Intuitive spiritual readings</li><li>Holy water &amp; purification rituals</li><li>Tailored herbal &amp; spiritual creations</li></ul></article>
+      <article data-tilt="7" class="pillar holo reveal" data-delay="1"><span class="num">II</span><span class="icon-circle"><svg><use href="#i-brush"/></svg></span><h3>Creative Expression</h3><p>Sacred arts, music and soulful experiences that let your spirit speak in its own language.</p><ul><li>Custom music for life's moments</li><li>Sacred arts experiences</li><li>Soulful chef catering</li></ul></article>
+      <article data-tilt="7" class="pillar holo reveal" data-delay="2"><span class="num">III</span><span class="icon-circle"><svg><use href="#i-crown"/></svg></span><h3>Transformational Leadership</h3><p>Step into your role. Lead with spirit, serve with purpose, and help carry a global awakening forward.</p><ul><li>Appointed leadership roles</li><li>Community activation</li><li>Retreats &amp; events that elevate</li></ul></article>
     </div>
   </div>
 </section>
 
 <!-- III. ORACLE -->
 <section class="section bg-cosmic on-dark" id="oracle" style="padding-top:0">
+  <div class="sacred-geo reverse" aria-hidden="true"><svg viewBox="0 0 200 200" fill="none" stroke="currentColor" stroke-width=".5"><circle cx="100" cy="100" r="96"/><circle cx="100" cy="100" r="64"/><circle cx="132.0" cy="100.0" r="32"/><circle cx="116.0" cy="127.7" r="32"/><circle cx="84.0" cy="127.7" r="32"/><circle cx="68.0" cy="100.0" r="32"/><circle cx="84.0" cy="72.3" r="32"/><circle cx="116.0" cy="72.3" r="32"/><circle cx="100" cy="100" r="32"/><path d="M100 4 183 148H17Z"/><path d="M100 196 17 52h166Z"/></svg></div>
   <div class="container oracle">
-    <div class="deck reveal">
+    <div class="deck reveal" data-tilt="10">
       <div class="deck-shadow"></div><div class="deck-shadow two"></div>
       <div class="oracle-card" id="oracleCard" role="button" tabindex="0" aria-label="Tap to draw today's oracle card">
         <div class="oc-face oc-back"><img src="assets/img/logo-mark.svg" alt=""><span class="tap">Tap to reveal</span></div>
@@ -217,13 +225,49 @@
         <p class="btn-note" style="margin-top:22px">Want the full picture? A personal reading goes 10× deeper. <a class="link-arrow" href="#offerings" data-book="reading">Book a reading</a></p>
       </div>
     </div>
+
+  </div>
+  <div class="container">
+    <div class="console">
+      <article class="panel reveal" data-tilt="5">
+        <span class="scan" aria-hidden="true"></span>
+        <div class="panel-label">Lunar Live<span class="tag"><span class="live-dot"></span>Live tonight</span></div>
+        <div class="moon-wrap"><div class="moon" data-moon-svg="96"></div><div class="moon-stats"><span>Illumination</span><b data-moon-illum>—</b><span>Next full moon</span><b data-moon-full>—</b></div></div>
+        <h3 data-moon-name>Moon phase</h3>
+        <p data-moon-msg></p>
+      </article>
+      <article class="panel reveal" data-delay="1" data-tilt="5">
+        <span class="scan" aria-hidden="true" style="animation-delay:-2s"></span>
+        <div class="panel-label">Life Path Decoder<span class="tag">Numerology</span></div>
+        <h3>What's your soul number?</h3>
+        <p>Enter your birth date to reveal the energy you came here to embody.</p>
+        <form class="lp-form" id="lpForm" novalidate>
+          <label class="sr-only" for="lpDate">Birth date</label>
+          <input class="input" id="lpDate" type="date" min="1900-01-01" max="2025-12-31" required>
+          <button class="btn btn-gold" type="submit">Decode</button>
+        </form>
+        <div class="lp-result" id="lpResult" aria-live="polite">
+          <div class="row"><span class="big-num gold-text" data-lp-num></span><h4 data-lp-title></h4></div>
+          <p data-lp-text></p>
+          <a class="link-arrow" href="#offerings" data-book="reading">Go deeper in a reading <svg width="16" height="16"><use href="#i-arrow"/></svg></a>
+        </div>
+      </article>
+      <article class="panel reveal" data-delay="2" data-tilt="5">
+        <span class="scan" aria-hidden="true" style="animation-delay:-4s"></span>
+        <div class="panel-label">Universal Day<span class="tag" data-ud-date></span></div>
+        <div class="ud-grid"><span class="big-num gold-text" data-ud-num>—</span></div>
+        <div class="ud-keyword" data-ud-word></div>
+        <p>Today's collective vibration. Align your actions with it and watch how the day flows.</p>
+        <div class="meter"><i data-ud-meter></i></div>
+      </article>
+    </div>
   </div>
 </section>
 
 <!-- IV. THE EMPRESS -->
 <section class="section" id="empress">
   <div class="container founder">
-    <div class="founder-visual reveal">
+    <div class="founder-visual reveal" data-tilt="6">
       <div class="arch"><img src="assets/img/bali-holy-water-offering.webp" alt="Beyanka Brewer smiling while holding a Balinese flower offering in a holy spring" loading="lazy" width="1066" height="1600"></div>
       <div class="sig-badge"><span class="script">Bebe D Chariot</span><small>Founder &amp; Executive Director</small></div>
     </div>
@@ -252,7 +296,7 @@
   <div class="container">
     <div class="section-head center">
       <span class="chapter reveal">Chapter V · The Offerings</span>
-      <h2 class="reveal">Choose how you'd like to <em class="script">begin.</em></h2>
+      <h2 data-split>Choose how you'd like to <em class="script">begin.</em></h2>
       <p class="lead reveal">Clear, honest pricing. Pick a session and choose your time in under 60 seconds.</p>
     </div>
     <div class="offer-tabs reveal" role="tablist" aria-label="Filter offerings">
@@ -262,7 +306,7 @@
       <button class="offer-tab" role="tab" aria-selected="false" data-filter="celebrate">Events &amp; celebrations</button>
     </div>
     <div class="offer-grid">
-      <article class="offer featured reveal" data-cat="guidance">
+      <article data-tilt="5" class="offer holo featured reveal" data-cat="guidance">
         <span class="badge">Most loved</span>
         <span class="cat">Guidance</span><h3>Spiritual Reading</h3>
         <p>Intuitive readings designed to offer insight, healing and deeper understanding of your life path: love, purpose, timing and next steps.</p>
@@ -270,55 +314,55 @@
         <div class="meta"><span><svg><use href="#i-clock"/></svg>60 min</span><span><svg><use href="#i-video"/></svg>Virtual or in person</span></div>
         <a class="btn btn-gold btn-block" href="#offerings" data-book="reading">Book my reading <svg class="arrow"><use href="#i-arrow"/></svg></a>
       </article>
-      <article class="offer reveal" data-delay="1" data-cat="guidance">
+      <article data-tilt="5" class="offer holo reveal" data-delay="1" data-cat="guidance">
         <span class="cat">Guidance</span><h3>1:1 Consultation</h3>
         <p>Personalized one-on-one sessions providing strategic and spiritual guidance for clarity, alignment and growth in life, business or leadership.</p>
         <div class="price"><b>$220</b><span>/ hour</span></div>
         <div class="meta"><span><svg><use href="#i-clock"/></svg>60 min</span><span><svg><use href="#i-video"/></svg>Virtual or in person</span></div>
         <a class="btn btn-block" href="#offerings" data-book="consult">Book a consultation</a>
       </article>
-      <article class="offer reveal" data-delay="2" data-cat="guidance">
+      <article data-tilt="5" class="offer holo reveal" data-delay="2" data-cat="guidance">
         <span class="cat">Guidance</span><h3>In-Person Meet &amp; Greet</h3>
         <p>Sit with the Empress face-to-face in Chicago. An intimate, grounded session to connect, ask questions and receive guidance in person.</p>
         <div class="price"><b>$220</b><span>session</span></div>
         <div class="meta"><span><svg><use href="#i-pin"/></svg>Chicago, IL</span></div>
         <a class="btn btn-block" href="#offerings" data-book="meet">Request a meet &amp; greet</a>
       </article>
-      <article class="offer reveal" data-cat="custom">
+      <article data-tilt="5" class="offer holo reveal" data-cat="custom">
         <span class="cat">Custom creations</span><h3>Herbal &amp; Specialty Work</h3>
         <p>Tailored spiritual and herbal creations crafted to support your unique needs and intentions, made by hand just for you.</p>
         <div class="price"><b>$500–1,500</b><span>custom</span></div>
         <div class="meta"><span><svg><use href="#i-leaf"/></svg>Consult included</span></div>
         <a class="btn btn-outline btn-block" href="#offerings" data-book="herbal">Request custom work</a>
       </article>
-      <article class="offer reveal" data-delay="1" data-cat="celebrate">
+      <article data-tilt="5" class="offer holo reveal" data-delay="1" data-cat="celebrate">
         <span class="cat">Events &amp; celebrations</span><h3>Custom Music</h3>
         <p>Personalized musical compositions for funerals, birthdays and special occasions that honor life's most meaningful moments.</p>
         <div class="price"><b>$1,500</b><span>per piece</span></div>
         <div class="meta"><span><svg><use href="#i-music"/></svg>Original composition</span></div>
         <a class="btn btn-outline btn-block" href="#offerings" data-book="music">Request a quote</a>
       </article>
-      <article class="offer reveal" data-delay="2" data-cat="celebrate">
+      <article data-tilt="5" class="offer holo reveal" data-delay="2" data-cat="celebrate">
         <span class="cat">Events &amp; celebrations</span><h3>Event Hosting</h3>
         <p>Transformational event experiences curated to inspire, engage and elevate collective energy, from intimate circles to full celebrations.</p>
         <div class="price"><b>$2,000</b><span>per event</span></div>
         <div class="meta"><span><svg><use href="#i-users"/></svg>Fully curated</span></div>
         <a class="btn btn-outline btn-block" href="#offerings" data-book="event">Plan my event</a>
       </article>
-      <article class="offer reveal" data-cat="celebrate">
+      <article data-tilt="5" class="offer holo reveal" data-cat="celebrate">
         <span class="cat">Events &amp; celebrations</span><h3>Chef Catering</h3>
         <p>Curated catering experiences combining quality cuisine with intentional, soulful presentation, nourishment for body and spirit.</p>
         <div class="price"><b>$1,000</b><span>from</span></div>
         <div class="meta"><span><svg><use href="#i-star"/></svg>Menu designed with you</span></div>
         <a class="btn btn-outline btn-block" href="#offerings" data-book="catering">Request catering</a>
       </article>
-      <article class="offer reveal" data-delay="1" data-cat="celebrate" style="background:var(--plum-900);color:var(--ivory);border-color:transparent">
+      <article data-tilt="5" class="offer holo reveal" data-delay="1" data-cat="celebrate" style="background:var(--plum-900);color:var(--ivory);border-color:transparent">
         <span class="cat" style="color:var(--gold-300)">Signature experience</span><h3>Sacred Retreats</h3>
         <p style="color:rgba(251,246,238,.78)">Travel, purification and sisterhood in some of the world's most sacred places. Our first Bali retreat is complete, and the next is forming now.</p>
         <div class="price"><b style="color:var(--gold-100)">Waitlist</b><span style="color:rgba(251,246,238,.6)">limited seats</span></div>
         <a class="btn btn-gold btn-block" href="#retreat">See the Bali retreat <svg class="arrow"><use href="#i-arrow"/></svg></a>
       </article>
-      <article class="offer reveal" data-delay="2" data-cat="guidance" style="justify-content:center;text-align:center;align-items:center;border-style:dashed">
+      <article data-tilt="5" class="offer holo reveal" data-delay="2" data-cat="guidance" style="justify-content:center;text-align:center;align-items:center;border-style:dashed">
         <span class="icon-circle" style="margin-bottom:14px"><svg><use href="#i-star"/></svg></span>
         <h3>Not sure where to start?</h3>
         <p style="flex:0;margin-bottom:20px">Answer 4 quick questions and we'll match you with the offering your spirit is asking for.</p>
@@ -332,11 +376,12 @@
 <!-- VI. RETREAT -->
 <section class="section bg-cosmic on-dark" id="retreat">
   <div class="stars" aria-hidden="true"></div>
+  <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
   <div class="container" style="position:relative">
     <div class="retreat-grid">
       <div>
         <span class="chapter reveal">Chapter VI · Sacred Retreats</span>
-        <h2 class="reveal">Bali. <span class="gold-text">Holy water. Sisterhood.</span></h2>
+        <h2 data-split>Bali. <span class="gold-text">Holy water. Sisterhood.</span></h2>
         <p class="lead reveal" style="margin:18px 0 22px">This year, Beyanka led her first Sacred Retreat to Bali, Indonesia. Together we were cleansed beneath the sacred springs of a Balinese water temple, laid offerings, honored local tradition in ceremonial dress, laughed through jungle waterfalls, and came home as family.</p>
         <ul class="list-check reveal" role="list" style="color:rgba(251,246,238,.86);margin-bottom:8px">
           <li><svg><use href="#i-check"/></svg>Holy spring purification ritual at a sacred water temple</li>
@@ -396,8 +441,8 @@
       </div>
     </div>
     <div class="experience-visual reveal" data-delay="1">
-      <div class="arch"><img src="assets/img/celebration-heart-arch.webp" alt="Beyanka and loved ones dressed in white beneath a glowing heart arch on the beach at night" loading="lazy"></div>
-      <div class="arch"><img src="assets/img/bali-boat-embrace.webp" alt="Beyanka embraced on a carved boat overlooking the Bali jungle" loading="lazy" style="object-position:35% center"></div>
+      <div class="arch" data-parallax=".05"><img src="assets/img/celebration-heart-arch.webp" alt="Beyanka and loved ones dressed in white beneath a glowing heart arch on the beach at night" loading="lazy"></div>
+      <div class="arch" data-parallax="-.05"><img src="assets/img/bali-boat-embrace.webp" alt="Beyanka embraced on a carved boat overlooking the Bali jungle" loading="lazy" style="object-position:35% center"></div>
     </div>
   </div>
 </section>
@@ -436,19 +481,20 @@
 <!-- VII. THE CIRCLE -->
 <section class="section bg-cosmic on-dark" id="circle">
   <div class="stars" aria-hidden="true"></div>
+  <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
   <div class="container" style="position:relative">
     <div class="section-head center">
       <span class="chapter reveal">Chapter VII · Join the Circle</span>
-      <h2 class="reveal">A collective built on <span class="gold-text">purpose, not positions.</span></h2>
+      <h2 data-split>A collective built on <span class="gold-text">purpose, not positions.</span></h2>
       <p class="lead reveal">We don't hire employees. We appoint aligned leaders, independent contractors and creative collaborators, each with a clearly defined role, a formal Appointment Letter, and the freedom to serve in their gifts.</p>
     </div>
     <div class="grid grid-3">
-      <article class="role reveal"><span class="icon-circle"><svg><use href="#i-eye"/></svg></span><h3>Director of Spiritual Programming</h3><p>Shape and lead the readings, rituals and spiritual curriculum that guide our community.</p><div class="tags"><span>Leadership</span><span>Spiritual</span></div></article>
-      <article class="role reveal" data-delay="1"><span class="icon-circle"><svg><use href="#i-brush"/></svg></span><h3>Creative Director of Sacred Arts</h3><p>Bring music, visual art and sacred expression to life across every experience we host.</p><div class="tags"><span>Creative</span><span>Arts</span></div></article>
-      <article class="role reveal" data-delay="2"><span class="icon-circle"><svg><use href="#i-star"/></svg></span><h3>Head of Events &amp; Experiences</h3><p>Produce retreats, activations and celebrations that leave people transformed.</p><div class="tags"><span>Events</span><span>Retreats</span></div></article>
-      <article class="role reveal"><span class="icon-circle"><svg><use href="#i-users"/></svg></span><h3>Community Activation Leader</h3><p>Welcome new members, nurture connection and grow our Chicago and global circle.</p><div class="tags"><span>Community</span><span>Outreach</span></div></article>
-      <article class="role reveal" data-delay="1"><span class="icon-circle"><svg><use href="#i-crown"/></svg></span><h3>Partnerships &amp; Collaborations Director</h3><p>Build aligned partnerships with brands, venues and organizations that share our mission.</p><div class="tags"><span>Strategy</span><span>Partnerships</span></div></article>
-      <article class="role reveal" data-delay="2" style="border-color:rgba(201,162,75,.5);background:rgba(201,162,75,.08)"><h3>Apply to serve</h3><p>Positions are purpose-driven and may be volunteer, stipend or contract-based depending on scope and commitment.</p><a class="btn btn-gold" href="#apply">Apply to the Circle <svg class="arrow"><use href="#i-arrow"/></svg></a></article>
+      <article data-tilt="6" class="role holo reveal"><span class="icon-circle"><svg><use href="#i-eye"/></svg></span><h3>Director of Spiritual Programming</h3><p>Shape and lead the readings, rituals and spiritual curriculum that guide our community.</p><div class="tags"><span>Leadership</span><span>Spiritual</span></div></article>
+      <article data-tilt="6" class="role holo reveal" data-delay="1"><span class="icon-circle"><svg><use href="#i-brush"/></svg></span><h3>Creative Director of Sacred Arts</h3><p>Bring music, visual art and sacred expression to life across every experience we host.</p><div class="tags"><span>Creative</span><span>Arts</span></div></article>
+      <article data-tilt="6" class="role holo reveal" data-delay="2"><span class="icon-circle"><svg><use href="#i-star"/></svg></span><h3>Head of Events &amp; Experiences</h3><p>Produce retreats, activations and celebrations that leave people transformed.</p><div class="tags"><span>Events</span><span>Retreats</span></div></article>
+      <article data-tilt="6" class="role holo reveal"><span class="icon-circle"><svg><use href="#i-users"/></svg></span><h3>Community Activation Leader</h3><p>Welcome new members, nurture connection and grow our Chicago and global circle.</p><div class="tags"><span>Community</span><span>Outreach</span></div></article>
+      <article data-tilt="6" class="role holo reveal" data-delay="1"><span class="icon-circle"><svg><use href="#i-crown"/></svg></span><h3>Partnerships &amp; Collaborations Director</h3><p>Build aligned partnerships with brands, venues and organizations that share our mission.</p><div class="tags"><span>Strategy</span><span>Partnerships</span></div></article>
+      <article data-tilt="6" class="role holo reveal" data-delay="2" style="border-color:rgba(201,162,75,.5);background:rgba(201,162,75,.08)"><h3>Apply to serve</h3><p>Positions are purpose-driven and may be volunteer, stipend or contract-based depending on scope and commitment.</p><a class="btn btn-gold" href="#apply">Apply to the Circle <svg class="arrow"><use href="#i-arrow"/></svg></a></article>
     </div>
 
     <div class="split" id="apply" style="margin-top:clamp(56px,8vw,96px);align-items:start">
@@ -509,15 +555,15 @@
       <h2 class="reveal">Follow the journey</h2>
     </div>
     <div class="grid grid-3">
-      <a class="world-card reveal" href="https://brewjanation.skipsites.com/" target="_blank" rel="noopener">
+      <a data-tilt="5" class="world-card holo reveal" href="https://brewjanation.skipsites.com/" target="_blank" rel="noopener">
         <div class="wc-img"><img src="assets/img/divine-chariot-brewja.webp" alt="Divine Chariot Brewja: readings, spiritual guidance, travel and music" loading="lazy"></div>
         <div class="wc-body"><span class="cat eyebrow">Readings · Travel · Music</span><h3>Divine Chariot Brewja</h3><p>Brewja Nation, Beyanka's home for readings, spiritual guidance, travel and music.</p><span class="link-arrow">Visit Brewja Nation <svg width="16" height="16"><use href="#i-arrow"/></svg></span></div>
       </a>
-      <a class="world-card reveal" data-delay="1" href="https://www.aliveshoes.com/be-me-4" target="_blank" rel="noopener">
+      <a data-tilt="5" class="world-card holo reveal" data-delay="1" href="https://www.aliveshoes.com/be-me-4" target="_blank" rel="noopener">
         <div class="wc-img" style="background:linear-gradient(135deg,var(--plum-800),var(--rose))"><span style="font-family:var(--font-display);font-size:64px;color:var(--gold-100);font-style:italic">Be Me</span></div>
         <div class="wc-body"><span class="cat eyebrow">Shop the collection</span><h3>“Be Me” Footwear</h3><p>Walk in your truth. A custom shoe collection from the Empress, made to remind you to be unapologetically you.</p><span class="link-arrow">Shop Be Me <svg width="16" height="16"><use href="#i-arrow"/></svg></span></div>
       </a>
-      <div class="world-card reveal" data-delay="2">
+      <div data-tilt="5" class="world-card holo reveal" data-delay="2">
         <div class="wc-img"><img src="assets/img/empress-red-gown.webp" alt="Beyanka in a flowing red gown by a lake" loading="lazy" style="object-position:center 30%"></div>
         <div class="wc-body"><span class="cat eyebrow">Daily inspiration</span><h3>Join the movement online</h3><p>Messages, readings, retreat moments and behind-the-scenes, every week.</p>
           <div class="socials light" style="margin-top:6px">
@@ -559,7 +605,7 @@
       <div class="stars" aria-hidden="true"></div>
       <div style="position:relative">
         <div class="divider-ornament"><svg width="18" height="18"><use href="#i-star"/></svg></div>
-        <h2>The chariot is ready. <span class="gold-text">Your seat is waiting.</span></h2>
+        <h2 data-split>The chariot is ready. <span class="gold-text">Your seat is waiting.</span></h2>
         <p class="lead">You didn't scroll this far by accident. Whatever brought you here, a question, a longing, a nudge, honor it. Your awakening starts with one session.</p>
         <div class="btn-row">
           <a class="btn btn-gold btn-lg" href="#offerings" data-book="reading">Book My Reading · $150 <svg class="arrow"><use href="#i-arrow"/></svg></a>
@@ -770,5 +816,6 @@
 
 <script src="assets/js/config.js"></script>
 <script src="assets/js/main.js"></script>
+<script src="assets/js/future.js"></script>
 </body>
 </html>
