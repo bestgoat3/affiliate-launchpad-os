@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NYC New Year's Trip</title>
+<style>
+:root{
+  --bg:#faf8f4; --card:#ffffff; --ink:#1d1d1f; --muted:#5f6368; --line:#e6e1d8;
+  --gold:#a07c2c; --ok:#1f7a4a; --okbg:#e7f4ec; --bad:#b42318; --badbg:#fdecea;
+  --warn:#8a5a00; --warnbg:#fff4dc; --accent:#0b3d5c;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#121212; --card:#1c1c1e; --ink:#f2f2f2; --muted:#a8a8ad; --line:#333;
+    --gold:#d8b25a; --ok:#5fd394; --okbg:#173a27; --bad:#ff7b70; --badbg:#3d1714;
+    --warn:#ffc65c; --warnbg:#3a2c0d; --accent:#8cc8ef;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#121212; --card:#1c1c1e; --ink:#f2f2f2; --muted:#a8a8ad; --line:#333;
+  --gold:#d8b25a; --ok:#5fd394; --okbg:#173a27; --bad:#ff7b70; --badbg:#3d1714;
+  --warn:#ffc65c; --warnbg:#3a2c0d; --accent:#8cc8ef;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+.wrap{max-width:980px;margin:0 auto;padding:20px 16px 60px}
+h1{font-family:Georgia,"Times New Roman",serif;font-size:2rem;margin:.2em 0}
+h2{font-family:Georgia,"Times New Roman",serif;font-size:1.5rem;margin:2.2em 0 .6em;padding-bottom:.3em;border-bottom:2px solid var(--gold)}
+h3{margin:1.4em 0 .4em;font-size:1.1rem}
+a{color:var(--accent)}
+.sub{color:var(--muted);margin:0}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+nav a{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:5px 12px;text-decoration:none;font-size:.9rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:12px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.tag{display:inline-block;font-size:.75rem;font-weight:600;padding:2px 8px;border-radius:999px;margin-right:4px;vertical-align:middle}
+.est{background:var(--warnbg);color:var(--warn)}
+.conf{background:var(--okbg);color:var(--ok)}
+.no{background:var(--badbg);color:var(--bad)}
+.over{color:var(--bad);font-weight:700}
+.under{color:var(--ok);font-weight:700}
+.alert{border-left:4px solid var(--bad);background:var(--badbg)}
+.tip{border-left:4px solid var(--gold)}
+.good{border-left:4px solid var(--ok);background:var(--okbg)}
+.tbl{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:10px 0}
+table{border-collapse:collapse;width:100%;min-width:560px;background:var(--card);font-size:.92rem}
+th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:var(--bg);font-weight:600}
+td.n,th.n{text-align:right;white-space:nowrap}
+tr.total td{font-weight:700;border-top:2px solid var(--ink)}
+.rank{font-size:.8rem;font-weight:700;color:var(--gold);text-transform:uppercase;letter-spacing:.05em}
+.day{border-left:4px solid var(--accent)}
+.time{font-weight:700;display:inline-block;min-width:4.6em}
+ul.plain{padding-left:1.1em} ul.plain li{margin:.25em 0}
+.check li{list-style:none;margin:.5em 0} .check{padding-left:0}
+.check li::before{content:"☐ ";color:var(--gold);font-weight:700}
+small,.small{color:var(--muted);font-size:.85rem}
+.big{font-size:1.6rem;font-weight:700}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<p class="sub">Prepared Nov 30, 2026 · 2 adults + 1 child (age 2)</p>
+<h1>NYC New Year's Eve: Dec 30, 2026 – Jan 2, 2027</h1>
+<p class="sub">Chicago (the Loop) → New York · 3 nights · budget $3,000–$4,000 all-in</p>
+
+<nav>
+  <a href="#summary">Summary</a><a href="#flights">Flights</a><a href="#hotel">Hotels</a>
+  <a href="#airbnb">Airbnb vs hotel</a><a href="#days">Day by day</a><a href="#food">Restaurants</a>
+  <a href="#budget">Budget</a><a href="#book">Book in order</a><a href="#today">Today vs later</a>
+</nav>
+
+<div class="card alert">
+  <strong>Read this first: about prices.</strong> My research tools could not load live booking pages
+  (Google Flights, Kayak, Booking.com, Hilton.com were blocked from my session). So <strong>every flight and hotel
+  price here is an <span class="tag est">ESTIMATE</span></strong> built from cached fare data, hotel averages and
+  last year's holiday prices. Things marked <span class="tag conf">CONFIRMED</span> come from a 2026 source.
+  Check each price on the booking link before you pay. It takes about 10 minutes.
+</div>
+
+<!-- ================= SUMMARY ================= -->
+<h2 id="summary">Summary</h2>
+
+<div class="card alert">
+  <h3 style="margin-top:0">Straight talk on the budget</h3>
+  <ul class="plain">
+    <li><strong>True "premium economy" does not exist on Chicago–New York.</strong> United Premium Plus and AA Premium Economy fly only on long and widebody routes. On this route you get <em>extra-legroom economy</em> (United Economy Plus, AA Main Cabin Extra, Delta Comfort, Southwest Extra Legroom) or domestic First.</li>
+    <li><strong>Extra-legroom seats plus a luxury downtown suite plus NYE costs about $4,900.</strong> That is about <span class="over">$900 over</span> your $4,000 cap.</li>
+    <li><strong>The best trade-off: spend on the room, not the 2-hour flight.</strong> Book normal Main Cabin seats together with the car seat at the window. Put the money into a suite with a separate living room so you can enjoy the evenings while your toddler sleeps.</li>
+    <li><strong>JetBlue is out.</strong> It ended JFK–O'Hare flights in October 2026, so Even More Space is not an option.</li>
+    <li><strong>A whole-apartment Airbnb in Manhattan for 3 nights is illegal</strong> (NYC Local Law 18). See the <a href="#airbnb">Airbnb section</a> for the legal high-rise options.</li>
+  </ul>
+</div>
+
+<div class="grid">
+  <div class="card good">
+    <div class="rank">My pick if the Conrad is ≤ $450/night</div>
+    <div class="big">≈ $4,090</div>
+    Conrad New York Downtown, Hudson River View Suite (separate living room, river view, cribs).
+    Southwest Midway → LaGuardia, standard seats.
+  </div>
+  <div class="card good">
+    <div class="rank">My pick if the Conrad is pricier</div>
+    <div class="big">≈ $3,850</div>
+    Mint House at 70 Pine: a 2-bedroom apartment-suite in a 1930s Financial District skyscraper, with a kitchen, 9.6/10 reviews and cribs.
+    Southwest Midway → LaGuardia.
+  </div>
+  <div class="card">
+    <div class="rank">Lean luxury</div>
+    <div class="big">≈ $3,290</div>
+    Mint House 1-bedroom suite (bedroom + living room with sofa bed). Same flights. Skip the paid view deck.
+  </div>
+</div>
+
+<!-- ================= FLIGHTS ================= -->
+<h2 id="flights">1. Flights</h2>
+
+<div class="card tip">
+  <strong>Rules for a 2-year-old:</strong> they must have their own paid seat. Bring an FAA-approved car seat and put it in a <strong>window seat</strong>. Car seats are not allowed in exit rows and often not in bulkhead extra-legroom rows. The stroller and car seat fly <strong>free</strong> on every airline below. <strong>Avoid Basic Economy</strong>: you can't pick seats together.
+</div>
+
+<h3>Getting to the airport from the Loop</h3>
+<div class="tbl"><table>
+<tr><th>Airport</th><th>Uber</th><th>Train</th><th>Notes</th></tr>
+<tr><td><strong>Midway (MDW)</strong></td><td>$25–35 · 20–30 min <span class="tag est">EST</span></td><td>CTA Orange Line · 20–25 min · about $2.75 per adult</td><td><strong>Closer and cheaper.</strong> Southwest only.</td></tr>
+<tr><td><strong>O'Hare (ORD)</strong></td><td>$35–65 · 30–60 min, $80+ with surge <span class="tag est">EST</span></td><td>CTA Blue Line · 40–45 min · $5 per adult from O'Hare <span class="tag conf">CTA</span></td><td>More flights and airlines. United's hub.</td></tr>
+</table></div>
+<p class="small">Children under 7 ride CTA free. For a 5–6am departure with a toddler and car seat, Uber is worth it. Bring your own car seat for the car.</p>
+
+<h3>Best nonstop options (outbound before 10am Dec 30 · return after 1pm Jan 2)</h3>
+<p class="small">The flight numbers and times come from 2025–2026 timetables. Airlines can change them, so confirm on the booking page.</p>
+<div class="tbl"><table>
+<tr><th>Option</th><th>Outbound Wed Dec 30</th><th>Return Sat Jan 2</th><th>Extra-legroom product</th><th class="n">Per person RT</th><th class="n">Total for 3</th></tr>
+<tr><td><strong>A. Southwest MDW–LGA</strong><br><small>Cheapest + closest</small></td>
+<td>~8:15am → 11:20am LGA</td><td>WN 3556 ~3:45pm LGA → MDW</td><td>Extra Legroom seat: about $60 per flight (range $18–89)</td>
+<td class="n">$300–450 <span class="tag est">EST</span></td><td class="n">$900–1,350</td></tr>
+<tr><td><strong>B. United ORD–LGA</strong></td>
+<td>UA 1657 · 7:00am → 10:16am</td><td>UA 1504 · 3:20pm → 5:05pm</td><td>Economy Plus: about $40–100 each way</td>
+<td class="n">$350–500 <span class="tag est">EST</span></td><td class="n">$1,050–1,500</td></tr>
+<tr><td><strong>C. Delta ORD–LGA</strong></td>
+<td>DL 2996 · 7:00am → 10:10am<br><small>or DL 2767 · 6:00am → 9:08am</small></td><td>DL 1390 · 4:00pm → 6:03pm<br><small>or DL 2503 · 5:00pm → 7:10pm</small></td><td>Delta Comfort: about $30–75 each way</td>
+<td class="n">$350–500 <span class="tag est">EST</span></td><td class="n">$1,050–1,500</td></tr>
+<tr><td><strong>D. American ORD–LGA</strong><br><small>Hourly "shuttle"</small></td>
+<td>AA 327 · 6:00am → 9:00am (more at :30 each hour)</td><td>AA 3318 · 7:25pm → 9:35pm</td><td>Main Cabin Extra: about $30–90 each way</td>
+<td class="n">$362.50 seen for these exact dates <span class="tag est">CACHED</span></td><td class="n">≈ $1,090</td></tr>
+</table></div>
+
+<h3>The upgrade path (no real premium economy on this route)</h3>
+<div class="tbl"><table>
+<tr><th>Choice</th><th class="n">Extra cost for 3, round trip</th><th>Worth it?</th></tr>
+<tr><td>Main Cabin, seats picked together (car seat at the window)</td><td class="n">$0</td><td>Yes. This is the baseline.</td></tr>
+<tr><td>Extra-legroom seats both ways (Economy Plus / Comfort / MCE / SW Extra Legroom)</td><td class="n">+$250–600 <span class="tag est">EST</span></td><td>Nice, but only for a 2h15m flight. Check car seats are allowed in that row.</td></tr>
+<tr><td>Domestic First (United, AA or Delta)</td><td class="n">+$1,500 or more <span class="tag est">EST</span></td><td class="over">Breaks the budget.</td></tr>
+</table></div>
+
+<h3>Bag fees (first checked bag, each way)</h3>
+<p>United $45 prepaid ($50 at the airport) · American $45 ($50) · Delta $45 · Southwest $45 (no more free bags since 2026). <strong>One shared bag round trip = $90.</strong> The stroller and car seat are free.</p>
+<p class="small">Newark: United is often only $30–80 cheaper there. That is not the $300 you asked for, so skip Newark.</p>
+
+<p><strong>Search links (dates pre-filled where the site allows):</strong><br>
+<a href="https://www.google.com/travel/flights?q=Flights%20from%20MDW%20to%20LGA%20on%202026-12-30%20through%202027-01-02">Google Flights MDW–LGA</a> ·
+<a href="https://www.google.com/travel/flights?q=Flights%20from%20ORD%20to%20LGA%20on%202026-12-30%20through%202027-01-02">Google Flights ORD–LGA</a> ·
+<a href="https://www.southwest.com/">Southwest</a> · <a href="https://www.united.com/">United</a> ·
+<a href="https://www.delta.com/">Delta</a> · <a href="https://www.aa.com/">American</a></p>
+
+<!-- ================= HOTELS ================= -->
+<h2 id="hotel">2. Hotels in Lower Manhattan</h2>
+
+<div class="card tip">
+  <strong>NYC hotel tax:</strong> 14.75% plus $3.50 per room per night. Destination fees are taxed too.
+  <strong>Formula:</strong> (rate + fee) × 3 × 1.1475 + $10.50.
+  <strong>New Year's rules:</strong> many hotels need a 2–3 night minimum, and your 3 nights meet it. The cheapest New Year's rates are usually prepaid and non-refundable. Flexible rates often must be cancelled 7–30 days out instead of 24–72 hours.
+</div>
+
+<div class="card good">
+  <div class="rank">#1 · Best value luxury</div>
+  <h3 style="margin-top:4px">Conrad New York Downtown (Hilton) · Battery Park City</h3>
+  <ul class="plain">
+    <li><strong>Room:</strong> Hudson River View Suite, about 430 sq ft, with a separate living room. Ask for a <strong>high floor facing south-west</strong> and confirm the sofa bed. It can connect to a Deluxe Suite if you want a second bedroom.</li>
+    <li><strong>Rate:</strong> $500–750/night <span class="tag est">EST</span>, so <strong>$1,730–2,590 total with tax</strong>. No destination fee found. Parking is $65/night, but you won't need it.</li>
+    <li><strong>Crib:</strong> yes. <strong>Reviews:</strong> TripAdvisor 4.5 (2026 Travelers' Choice), Orbitz 9.6/10.</li>
+    <li><strong>Perks:</strong> Hilton Honors rates and points. A <strong>points booking</strong> avoids most of the cash cost. It is also in <strong>Amex Fine Hotels + Resorts</strong>: daily breakfast for 2, a $100 credit, a possible upgrade and 4pm checkout, which is worth about $250 on this trip.</li>
+    <li><strong>Why:</strong> it is on the water and quiet on NYE, 5 minutes from the river walk, with an easy Uber to Midtown. You <em>may</em> see the harbor fireworks from a high south-west floor, but that is not confirmed.</li>
+    <li><a href="https://www.hilton.com/en/hotels/nyccici-conrad-new-york-downtown/">Book on Hilton</a> ·
+      <a href="https://www.hilton.com/en/hotels/nyccici-conrad-new-york-downtown/suites/">Suite photos</a> ·
+      <a href="https://www.americanexpress.com/en-us/travel/discover/property/New-York-US/New-York/Conrad-New-York-Downtown">Amex FHR page</a> ·
+      <a href="https://www.tripadvisor.com/Hotel_Review-d208452">Reviews</a></li>
+  </ul>
+</div>
+
+<div class="card">
+  <div class="rank">#2 · Best experience for a family (most space)</div>
+  <h3 style="margin-top:4px">Mint House at 70 Pine (by Kasa) · Financial District</h3>
+  <ul class="plain">
+    <li><strong>Room:</strong> 2-Bedroom Suite (about 1,050 sq ft, sleeps 6) or Deluxe 2-Bedroom (about 1,100 sq ft, king + queen). Full kitchen and living room. It is inside a 66-floor Art Deco tower.</li>
+    <li><strong>Rate:</strong> $350–550/night <span class="tag est">EST</span>, so about <strong>$1,220–1,900 total</strong>. The 1-Bedroom Suite runs about $275–375/night <span class="tag est">EST</span>.</li>
+    <li><strong>Crib:</strong> listed. <strong>Reviews:</strong> Expedia 9.6/10, and the 2-bedroom suite scores 9.8.</li>
+    <li><strong>Trade-off:</strong> it is a high-end apartment-hotel, not full-service luxury. There is no restaurant or spa and no loyalty points. Views depend on the floor, so ask for a high floor.</li>
+    <li><a href="https://kasa.com/properties/mint-house-at-70-pine-by-kasa-new-york-city">Book direct (Kasa)</a> ·
+      <a href="https://www.expedia.com/new-york-hotels-mint-house-at-70-pine.h10389117.hotel-information">Photos + reviews (Expedia)</a></li>
+  </ul>
+</div>
+
+<div class="card">
+  <div class="rank">#3 · Best splurge (only just over budget)</div>
+  <h3 style="margin-top:4px">Conrad: 2 connecting suites, or a Premier Suite (700–750 sq ft)</h3>
+  <ul class="plain">
+    <li>Two connecting suites give you 2 bedrooms, 2 baths and 2 living rooms. That costs about double, $3,400+ <span class="tag est">EST</span>, which <span class="over">breaks the budget</span>.</li>
+    <li>A single Premier Suite is the realistic splurge. Expect about $900+/night <span class="tag est">EST</span>, or about $3,100+, which is <span class="over">over budget</span> unless you use points.</li>
+  </ul>
+</div>
+
+<h3>The rest of your list</h3>
+<div class="tbl"><table>
+<tr><th>Hotel</th><th>Family room option</th><th class="n">Est. nightly</th><th class="n">Est. 3-night total</th><th>Fits?</th><th>Link</th></tr>
+<tr><td>The Wall Street Hotel</td><td>Standard room only. Suites are $1,000+</td><td class="n">$450–700</td><td class="n">$1,560–2,420</td><td>Room yes, but no separate living room</td><td><a href="https://www.mrandmrssmith.com/luxury-hotels/the-wall-street-hotel">Info</a></td></tr>
+<tr><td>The Beekman (Thompson/Hyatt)</td><td>King room + free crib. Suites $1,200+</td><td class="n">$550–850 + $40 fee</td><td class="n">$2,050–3,100</td><td class="over">No</td><td><a href="https://www.hyatt.com/thompson-hotels/en-US/lgath-the-beekman">Hyatt</a></td></tr>
+<tr><td>Smyth Tribeca</td><td>Tribeca Suite is a studio, no separate living room</td><td class="n">$500–800 + $52 fee</td><td class="n">$1,910–2,950</td><td class="over">No (about 4.2★, under your 4.5 bar)</td><td><a href="https://www.priceline.com/hotel-deals/en-us/P3000016152/H14529704/smyth-tribeca.ssp">Info</a></td></tr>
+<tr><td>Four Seasons Downtown</td><td>Oculus Suite (1 bed, 2 bath)</td><td class="n">$1,300–2,250</td><td class="n">$4,500+</td><td class="over">No</td><td><a href="https://www.fourseasons.com/newyorkdowntown/">Four Seasons</a></td></tr>
+<tr><td>Casa Cipriani</td><td>Family suites</td><td class="n">$750–1,000+ (rooms)</td><td class="n">$2,600+</td><td class="over">No</td><td><a href="https://www.mrandmrssmith.com/luxury-hotels/casa-cipriani-new-york">Info</a></td></tr>
+<tr><td>Hotel Barrière Fouquet's</td><td>Suite offer, 2-night minimum</td><td class="n">$950–2,800</td><td class="n">$3,300+</td><td class="over">No</td><td><a href="https://www.hotelsbarriere.com/en/collection-fouquets/new-york/fouquets-new-york.html">Barrière</a></td></tr>
+<tr><td>Warren Street Hotel</td><td>25% off a connecting 2nd room</td><td class="n">$889–950</td><td class="n">$3,100+</td><td class="over">No</td><td><a href="https://www.firmdalehotels.com/hotels/new-york/warren-street-hotel/">Firmdale</a></td></tr>
+<tr><td>The Greenwich Hotel</td><td>Crib policy is unclear</td><td class="n">$1,070–1,350</td><td class="n">$3,700+</td><td class="over">No</td><td><a href="https://www.mrandmrssmith.com/luxury-hotels/the-greenwich-hotel/rooms">Info</a></td></tr>
+</table></div>
+<p class="small">The Ritz-Carlton Battery Park no longer exists. It became the Wagner, which has been closed since 2020. All rates are <span class="tag est">ESTIMATES</span>.</p>
+
+<!-- ================= AIRBNB ================= -->
+<h2 id="airbnb">3. Airbnb high-rise 2-bed/2-bath vs hotel</h2>
+
+<div class="card alert">
+  <strong>The law:</strong> in NYC you cannot rent a whole apartment for under 30 days unless the host lives there <em>and</em> is home. Even then, the limit is 2 guests, and you are 3.
+  The platforms must block unregistered listings. A Manhattan "entire 2BR high-rise" listing for 3 nights is either illegal or likely to be <strong>cancelled close to NYE</strong>. Don't risk it.
+  <a href="https://encyclopedia.lodgify.com/new-york-local-law-18">Law summary</a> · <a href="https://www.nyc.gov/site/specialenforcement/news/new-report-sheds-fresh-light-on-how-local-law-18.page">NYC OSE</a>
+</div>
+
+<div class="tbl"><table>
+<tr><th>Option</th><th>Space</th><th>Views</th><th class="n">Est. 3-night total</th><th>Legal / risk</th><th>Verdict</th></tr>
+<tr><td><strong>Conrad</strong> Hudson River View Suite</td><td>1 bedroom + living room, 1 bath</td><td>Hudson River</td><td class="n">$1,730–2,590</td><td><span class="tag conf">Hotel</span> safe</td><td><strong>Best overall</strong> if ≤ $450–500/night</td></tr>
+<tr><td><strong>Mint House 70 Pine</strong> 2-Bedroom</td><td>2 bedrooms + kitchen, about 1,050–1,100 sq ft (confirm 2 baths)</td><td>Skyscraper, varies by floor</td><td class="n">$1,220–1,900</td><td><span class="tag conf">Licensed hotel</span> safe</td><td><strong>Best "Airbnb-style" pick</strong></td></tr>
+<tr><td><strong>AKA Wall Street</strong> 2BR Penthouse w/ terrace</td><td>About 1,000 sq ft, 2 kings, wraparound terrace</td><td>City views</td><td class="n">Price not found</td><td><span class="tag conf">Licensed hotel</span> safe</td><td>Worth a price check. Likely over budget. <a href="https://www.suiteness.com/suites/us/new-york/aka-wall-street/two-bedroom-penthouse-suite-with-terrace">Details</a></td></tr>
+<tr><td><strong>Jersey City</strong> high-rise Airbnb, 2BR/2BA (Newport / Exchange Place)</td><td>Full apartment</td><td><strong>Best skyline views</strong>, facing Lower Manhattan and the harbor</td><td class="n">$1,300–2,200 <span class="tag est">EST</span><br><small>about $300–500/night + about $150 cleaning + about 14% fee + 16.6% NJ tax</small></td><td><span class="tag no">Risky</span> Needs a city permit. Many big buildings ban short rentals</td><td>Skip for NYE. PATH train is about 10 min to WTC (about $3), but it is a hassle at night with a toddler. <a href="https://www.airbnb.com/rooms/1233239440332965822">Example listing</a></td></tr>
+<tr><td>Manhattan whole-apartment Airbnb</td><td>—</td><td>—</td><td class="n">—</td><td><span class="tag no">Illegal</span> under 30 nights</td><td>Avoid</td></tr>
+</table></div>
+<p><strong>What I'd do:</strong> check the Conrad price first. If a Hudson River View Suite is $450–500/night or less, or you have Hilton points or Amex FHR, book the Conrad. You get the luxury feel, river views and full service. If not, book the <strong>Mint House 2-bedroom</strong>. It gives you 2 real bedrooms and a kitchen for less, legally, in a skyscraper.</p>
+
+<!-- ================= ITINERARY ================= -->
+<h2 id="days">4. Day by day</h2>
+<p class="small">Built around a nap from about 1:30 to 4:00 each day. The plan assumes the Conrad (Battery Park City). From Mint House (FiDi), Ubers are about the same.</p>
+
+<div class="card day">
+<h3 style="margin-top:0">Wed Dec 30 · Arrive + holiday lights</h3>
+<p><span class="time">5:15am</span> Uber to the airport (Midway about $30 / O'Hare about $50).</p>
+<p><span class="time">~10–11am</span> Land at LGA. Uber to the hotel, about $70–85 with a car seat, 40–60 min. Drop the bags.</p>
+<p><span class="time">12:00</span> Easy lunch at Brookfield Place, a 5-minute walk from the Conrad (about $50).</p>
+<p><span class="time">1:30</span> Nap / check in.</p>
+<p><span class="time">4:15</span> Uber to Rockefeller Center (about $35, 30 min). See the <strong>tree</strong> and the Channel Gardens <span class="tag conf">tree up Dec 2 – ~Jan 9</span>.
+Optional: a <strong>rinkside lodge or chalet</strong>, warm and private, from $50 + $25 per person food minimum. <a href="https://www.rockefellercenter.com/magazine/arts-culture/everything-to-know-about-ice-skating-at-the-rink-at-rockefeller-center">Rink info</a>. Skating is from $22 for adults and $12 for kids 5 and under, but it's not great at age 2.</p>
+<p><span class="time">5:00</span> <strong>Saks light show</strong> (free, about every 10 min from 5pm last year) and the Fifth Ave windows, up to Bergdorf's at 58th. <a href="https://secretnyc.co/?p=409032">Saks show info</a></p>
+<p><span class="time">6:00</span> <strong>Dinner: The Sea Grill</strong>, looking onto the rink. Kid-friendly. About $90–130 per adult <span class="tag est">EST</span>. Call 212-332-7606. <a href="https://www.patinagroup.com/holiday-dining-rockefeller-center">Patina holiday dining</a></p>
+<p><span class="time">7:45</span> Uber back (about $35).</p>
+</div>
+
+<div class="card day">
+<h3 style="margin-top:0">Thu Dec 31 · Noon ball drop + quiet midnight</h3>
+<p><span class="time">8:30</span> Breakfast at the hotel (free with Amex FHR).</p>
+<p><span class="time">10:15</span> Uber to the <strong>Children's Museum of Manhattan</strong>, 212 W 83rd St (about $40). <strong>Noon Year's Eve ball drop</strong> with bubbles and confetti. Past years: drops at noon and 1pm, about $18 a person.
+<span class="tag est">2026 NOT YET ANNOUNCED</span> Check <a href="https://cmom.org">cmom.org</a> and buy timed tickets the day they post.</p>
+<p><span class="time">1:00</span> Quick lunch on the Upper West Side, then Uber home.</p>
+<p><span class="time">1:45</span> Nap.</p>
+<p><span class="time">5:00</span> <strong>Early NYE dinner, your "wow."</strong> Option A: <strong>Manhatta</strong>, 60th floor, with views over the whole skyline and harbor. Last year the early seating was 5–6:30pm, 4 courses, $275 per person. Kids' policy unconfirmed, so call. <a href="https://www.manhattarestaurant.com/holidays">Manhatta holidays</a>.
+Option B (family-easy): <strong>Locanda Verde</strong> (Tribeca) or <strong>The Odeon</strong>, about $60–120 per person. Book a 5pm table.</p>
+<p><span class="time">7:30</span> Back to the hotel. Bath, toddler in bed by about 8:30.</p>
+<p><span class="time">11:45</span> <strong>Midnight, the toddler-safe way.</strong> Watch the ball drop on TV in your suite. One parent can step out to the <strong>Battery Park City river walk</strong>, 2–5 minutes away, for the <strong>harbor fireworks</strong> launched near the Statue of Liberty. These are <span class="tag est">not an official city show</span>: likely, weather-dependent, not guaranteed. Free.
+<br><small>The official city shows are Central Park (with the NYRR Midnight Run) and Prospect Park (<span class="tag conf">2026 confirmed</span>, free RSVP). Both are far and cold for a 2-year-old. Most NYE cruises are 21+ or no under-6s. Circle Line's dinner cruise allows all ages, but it ends around 1am.</small></p>
+</div>
+
+<div class="card day">
+<h3 style="margin-top:0">Fri Jan 1 · Slow New Year's Day</h3>
+<p><span class="time">10:00</span> <strong>Brunch at Bubby's Tribeca</strong>, a 10-minute walk. Very kid-friendly, about $35–45 per person. Usually open on Jan 1, so call to confirm: (212) 219-0666. <a href="https://www.opentable.com/r/bubbys-tribeca">OpenTable</a></p>
+<p><span class="time">11:45</span> Uber to the <strong>Central Park Zoo</strong> (about $40). Adults $22.95, under 2 free. Your child is 2 and needs a free timed ticket. Hours 10am–4:30pm. <span class="tag est">Jan 1 opening unconfirmed</span> <a href="https://centralparkzoo.com/ticket-options">Tickets</a></p>
+<p><span class="time">1:15</span> <strong>Central Park Carousel</strong> (about $3, cash, weather-dependent), then stroller nap / Uber back.</p>
+<p><span class="time">4:00</span> <strong>Top of the Rock at sunset</strong> (sunset about 4:40pm). From $49 per adult, under 5 free. Open 8am–midnight through Jan 3 <span class="tag conf">2026 holiday hours</span>. Book a timed ticket. <a href="https://www.rockefellercenter.com/holiday-top-of-the-rock">Tickets</a></p>
+<p><span class="time">6:00</span> Easy dinner: <strong>The Odeon</strong> (Tribeca classic, kid-OK, about $40–60 per person) or room service.</p>
+</div>
+
+<div class="card day">
+<h3 style="margin-top:0">Sat Jan 2 · Brunch, carousel, home</h3>
+<p><span class="time">9:30</span> <strong>Brunch at Brasserie Fouquet's</strong>, 28 Desbrosses St, Tribeca. Saturday brunch runs 7:30am–4pm. About $60–90 per person <span class="tag est">EST</span>. <a href="https://www.hotelsbarriere.com/en/new-york/fouquets-new-york/restaurants-and-bars/brasserie-fouquets.html">Fouquet's</a></p>
+<p><span class="time">11:00</span> <strong>SeaGlass Carousel</strong> at The Battery: glowing fish, perfect for age 2. About $6 a ride. Winter hours are around 11am–6pm on weekends, so confirm. <a href="https://seaglasscarousel.nyc">Info</a></p>
+<p><span class="time">12:00</span> Check out (4pm late checkout if you book Amex FHR).</p>
+<p><span class="time">1:00</span> Uber to LGA (about $75). Fly home: <strong>Southwest about 3:45pm</strong>, or <strong>UA 1504 at 3:20pm</strong> / <strong>DL 1390 at 4:00pm</strong>.</p>
+<p><span class="time">~6pm</span> Uber or train home from Midway / O'Hare.</p>
+</div>
+
+<div class="card tip">
+<strong>Other "wow" ideas (pick at most one):</strong>
+<ul class="plain">
+<li><strong>Private yacht to the Statue of Liberty:</strong> about $525 for a 1–3 person sunset sail, or $295–395/hour with a 2-hour minimum. Many sailboats stop in winter, so ask for a <em>heated motor yacht</em>. <a href="https://www.expedia.com/things-to-do/nyc-statue-of-liberty-sightseeing-tour-on-private-yacht.a47851425.activity-details">Example</a> <span class="tag est">EST</span></li>
+<li><strong>Helicopter: not recommended.</strong> A 2-year-old needs a full-fare seat at about $224–429, plus a $40–50 heliport fee each. It is loud, and they need headsets and photo ID.</li>
+</ul>
+</div>
+
+<!-- ================= RESTAURANTS ================= -->
+<h2 id="food">5. Restaurants at a glance</h2>
+<div class="tbl"><table>
+<tr><th>Place</th><th>When</th><th class="n">Price / person</th><th>Kid-friendly</th><th>Open?</th><th>Book</th></tr>
+<tr><td>The Sea Grill (Rockefeller)</td><td>Dec 30 dinner</td><td class="n">$90–130 <span class="tag est">EST</span></td><td>Yes</td><td>Dec 30 likely</td><td><a href="https://www.patinagroup.com/holiday-dining-rockefeller-center">Patina</a> · 212-332-7606</td></tr>
+<tr><td>Manhatta (FiDi, 60th fl.)</td><td>NYE early seating</td><td class="n">$275 (last year)</td><td>Unconfirmed, call</td><td>NYE yes (2026 menu not out)</td><td><a href="https://www.manhattarestaurant.com/holidays">Manhatta</a> (via Resy)</td></tr>
+<tr><td>Locanda Verde (Tribeca)</td><td>NYE early</td><td class="n">$80–120 <span class="tag est">EST</span></td><td>Yes</td><td>NYE unconfirmed</td><td><a href="https://resy.com/">Resy</a></td></tr>
+<tr><td>The Odeon (Tribeca)</td><td>NYE early / Jan 1</td><td class="n">$40–60</td><td>Yes</td><td>Unconfirmed</td><td><a href="https://resy.com/">Resy</a></td></tr>
+<tr><td>Delmonico's (FiDi)</td><td>NYE early</td><td class="n">$175 (last year)</td><td>OK early</td><td>NYE yes (last year)</td><td><a href="https://www.theinfatuation.com/new-york/guides/new-years-eve-restaurants-nyc">Guide</a></td></tr>
+<tr><td>Tiny's (Tribeca)</td><td>NYE "Early Toast"</td><td class="n">$110 (last year)</td><td>Yes</td><td>NYE yes (last year)</td><td><a href="https://www.theinfatuation.com/new-york/guides/new-years-eve-restaurants-nyc">Guide</a></td></tr>
+<tr><td>Bubby's Tribeca</td><td>Jan 1 brunch</td><td class="n">$35–45</td><td>Very</td><td>Usually, call</td><td><a href="https://www.opentable.com/r/bubbys-tribeca">OpenTable</a></td></tr>
+<tr><td>Balthazar (SoHo)</td><td>Jan 1 or Jan 2 brunch</td><td class="n">$50–70</td><td>Yes</td><td>Unconfirmed</td><td><a href="https://www.opentable.com/r/balthazar">OpenTable</a></td></tr>
+<tr><td>Brasserie Fouquet's</td><td>Jan 2 brunch</td><td class="n">$60–90 <span class="tag est">EST</span></td><td>Yes (hotel brasserie)</td><td>Sat brunch 7:30am–4pm</td><td><a href="https://www.hotelsbarriere.com/en/new-york/fouquets-new-york/restaurants-and-bars/brasserie-fouquets.html">Fouquet's</a></td></tr>
+</table></div>
+<p class="small">Most restaurants post New Year's Eve menus in early December. Set Resy "Notify" alerts now.</p>
+
+<!-- ================= BUDGET ================= -->
+<h2 id="budget">6. Budget (all estimates, total for 3 people)</h2>
+<p class="small">Red = over your $4,000 cap. The 10% buffer is counted in every total.</p>
+<div class="tbl"><table>
+<tr><th>Line item</th><th class="n">Lean Luxury<br><small>target ~$3,000</small></th><th class="n">Sweet Spot<br><small>target ~$3,500</small></th><th class="n">Max as asked<br><small>target ~$4,000</small></th><th class="n">Max, fixed<br><small>my pick</small></th></tr>
+<tr><td>Hotel choice</td><td>Mint House 1BR suite</td><td>Mint House 2BR suite</td><td>Conrad River View Suite @ $500</td><td>Conrad River View Suite @ $450</td></tr>
+<tr><td>Flights</td><td class="n">$1,020<br><small>SW MDW std</small></td><td class="n">$1,020<br><small>SW MDW std</small></td><td class="n">$1,140<br><small>United ORD Main</small></td><td class="n">$1,020<br><small>SW MDW std</small></td></tr>
+<tr><td>Extra-legroom seats</td><td class="n">$0</td><td class="n">$0</td><td class="n">$300</td><td class="n">$0</td></tr>
+<tr><td>Bags (1 shared, round trip)</td><td class="n">$90</td><td class="n">$90</td><td class="n">$90</td><td class="n">$90</td></tr>
+<tr><td>Hotel, 3 nights incl. tax</td><td class="n">$1,040</td><td class="n">$1,390</td><td class="n">$1,730</td><td class="n">$1,560</td></tr>
+<tr><td>Chicago airport transfers</td><td class="n">$40</td><td class="n">$60</td><td class="n">$100</td><td class="n">$60</td></tr>
+<tr><td>NYC airport transfers</td><td class="n">$150</td><td class="n">$150</td><td class="n">$150</td><td class="n">$150</td></tr>
+<tr><td>Ubers in NYC</td><td class="n">$80</td><td class="n">$100</td><td class="n">$120</td><td class="n">$120</td></tr>
+<tr><td>Food (about 3.5 days)</td><td class="n">$400</td><td class="n">$450</td><td class="n">$550</td><td class="n">$450</td></tr>
+<tr><td>Activities</td><td class="n">$120</td><td class="n">$180</td><td class="n">$200</td><td class="n">$200</td></tr>
+<tr><td>Tips</td><td class="n">$50</td><td class="n">$60</td><td class="n">$70</td><td class="n">$70</td></tr>
+<tr><td>Buffer 10%</td><td class="n">$300</td><td class="n">$350</td><td class="n">$445</td><td class="n">$372</td></tr>
+<tr class="total"><td>TOTAL</td><td class="n under">$3,290</td><td class="n under">$3,850</td><td class="n over">$4,895</td><td class="n" style="color:var(--warn)">$4,092</td></tr>
+</table></div>
+
+<div class="card alert">
+<strong>Fixes for anything over budget:</strong>
+<ul class="plain">
+<li><strong>Max as asked (+$895):</strong> drop the extra-legroom seats (−$330), fly Southwest from Midway (−$175), book the Conrad only at ≤ $450/night (−$185), and trim food by $100 (−$110 with buffer). That gives <strong>"Max, fixed" at about $4,090</strong>.</li>
+<li><strong>To get "Max, fixed" under $4,000:</strong> book through <strong>Amex FHR</strong> (free breakfast for 2 every day + $100 credit saves about $200–250), <em>or</em> pay 1 night with Hilton points (saves about $520), <em>or</em> trim the buffer to 5%.</li>
+<li><strong>Lean (+$290 over the $3,000 target, but inside your range):</strong> use the subway instead of Ubers in Manhattan (−$60) and skip Top of the Rock (−$100). Everything else on the plan is free.</li>
+<li>Want Manhatta's NYE dinner as the "wow"? Add about $650 for 2 adults with tax and tip. That only fits the Lean or Sweet Spot plans.</li>
+</ul>
+</div>
+
+<!-- ================= BOOK ORDER ================= -->
+<h2 id="book">7. Book in this order</h2>
+<ul class="check">
+<li><strong>Hotel price check (10 min):</strong> <a href="https://www.hilton.com/en/hotels/nyccici-conrad-new-york-downtown/">Conrad</a> (also check <a href="https://www.americanexpress.com/en-us/travel/discover/property/New-York-US/New-York/Conrad-New-York-Downtown">Amex FHR</a>) vs <a href="https://kasa.com/properties/mint-house-at-70-pine-by-kasa-new-york-city">Mint House 70 Pine</a>. Book the winner on a <strong>refundable</strong> rate if you can. Request the crib and a high floor.</li>
+<li><strong>Flights:</strong> <a href="https://www.southwest.com/">Southwest MDW–LGA</a>, or <a href="https://www.google.com/travel/flights?q=Flights%20from%20ORD%20to%20LGA%20on%202026-12-30%20through%202027-01-02">ORD–LGA on Google Flights</a>. Buy 3 seats together (no Basic Economy) with the car seat at the window, and add the bag online.</li>
+<li><strong>NYE dinner:</strong> set Resy alerts for <a href="https://www.manhattarestaurant.com/holidays">Manhatta</a>, Locanda Verde and Odeon. Book the 5pm table the day menus drop.</li>
+<li><strong>CMOM Noon Year's Eve:</strong> watch <a href="https://cmom.org">cmom.org</a> and buy timed tickets when they post.</li>
+<li><strong>Top of the Rock, Jan 1 at 4pm:</strong> <a href="https://www.rockefellercenter.com/holiday-top-of-the-rock">tickets</a>.</li>
+<li><strong>Dec 30 dinner:</strong> The Sea Grill, 6pm. Call 212-332-7606.</li>
+<li><strong>Central Park Zoo, Jan 1:</strong> <a href="https://centralparkzoo.com/ticket-options">timed tickets</a>. Confirm it's open that day.</li>
+<li><strong>Brunches:</strong> <a href="https://www.opentable.com/r/bubbys-tribeca">Bubby's</a> (Jan 1) and <a href="https://www.hotelsbarriere.com/en/new-york/fouquets-new-york/restaurants-and-bars/brasserie-fouquets.html">Fouquet's</a> (Jan 2), 1–2 weeks ahead.</li>
+<li><strong>Optional rink chalet</strong> on Dec 30: <a href="https://www.rockefellercenter.com/magazine/arts-culture/everything-to-know-about-ice-skating-at-the-rink-at-rockefeller-center">Rockefeller Center</a>.</li>
+<li><strong>Day before:</strong> schedule the 5:15am Uber, pack the car seat, and download the Uber app with Car Seat mode for NYC.</li>
+</ul>
+
+<!-- ================= TODAY VS LATER ================= -->
+<h2 id="today">8. Book today vs can wait</h2>
+<div class="grid">
+<div class="card alert">
+<h3 style="margin-top:0">Book TODAY</h3>
+<ul class="plain">
+<li><strong>Flights.</strong> NYE week fares only go up from here, especially morning departures and the Saturday afternoon return. Seats together get scarce.</li>
+<li><strong>Hotel.</strong> Suites in Lower Manhattan sell out over NYE, and the cheap refundable rates go first.</li>
+<li><strong>Resy alerts</strong> for NYE dinner.</li>
+</ul>
+</div>
+<div class="card">
+<h3 style="margin-top:0">This week or next</h3>
+<ul class="plain">
+<li>NYE dinner (as soon as menus post, early Dec)</li>
+<li>CMOM tickets (when announced)</li>
+<li>Top of the Rock timed tickets</li>
+<li>Sea Grill reservation</li>
+</ul>
+</div>
+<div class="card good">
+<h3 style="margin-top:0">Can wait</h3>
+<ul class="plain">
+<li>Brunches (1–2 weeks ahead)</li>
+<li>Central Park Zoo (a few days ahead)</li>
+<li>Ubers, carousels, Saks show, tree (no booking)</li>
+</ul>
+</div>
+</div>
+<div class="card tip">
+<strong>Prices most likely to rise:</strong> (1) flights, (2) Lower Manhattan suites, (3) NYE early-seating dinners, which sell out more than they get pricier, (4) NYE cruises, (5) Uber surge on NYE night. Walk on NYE, don't ride.
+</div>
+
+<h2>Sources</h2>
+<p class="small">
+<a href="https://helloaxel.com/en/flights/from-chicago-to-new-york">Axel fare data</a> ·
+<a href="https://www.expedia.com/lp/flights/ord/nyc/chicago-to-new-york">Expedia ORD–NYC</a> ·
+<a href="https://www.flightstats.com/v2/flight-tracker/route/ORD/LGA">FlightStats ORD–LGA</a> ·
+<a href="https://transit.navitime.com/en/flight/schedule?depAirport=LGA&arvAirport=ORD">LGA–ORD schedule</a> ·
+<a href="https://www.southwest.com/routes/flights-from-chicago-to-new-york">Southwest routes</a> ·
+<a href="https://deeparrival.com/news/jetblue-drops-jfk-ord-nonstops-october-25-2026/">JetBlue drops JFK–ORD</a> ·
+<a href="https://thepointsguy.com/news/united-domestic-premium-plus">United Premium Plus</a> ·
+<a href="https://www.mightytravels.com/2026/09/southwest-extra-legroom-seats-18-to-89-pay-cash-or-skip-2026/">Southwest Extra Legroom</a> ·
+<a href="https://tripprof.com/en/blog/checked-bag-fees-every-airline-2026/">2026 bag fees</a> ·
+<a href="https://www.transitchicago.com/airports/">CTA airports</a> ·
+<a href="https://new.mta.info/tolls/congestion-relief-zone/taxi-fhv-tolls">NYC congestion charge</a> ·
+<a href="https://www.uber.com/global/en/r/routes/jfk-to-battery-park-city-manhattan-new-york-city-us/">Uber JFK–BPC</a> ·
+<a href="https://www.nyc.gov/site/finance/business/business-hotel-room-occupancy-tax.page">NYC hotel tax</a> ·
+<a href="https://www.forbestravelguide.com/hotels/new-york-city-new-york/conrad-new-york">Conrad (Forbes)</a> ·
+<a href="https://therealdeal.com/new-york/2025/09/10/silver-creek-acquires-wagner-hotel-after-messy-bankruptcy">Wagner/Ritz status</a> ·
+<a href="https://www.cbsnews.com/newyork/news/nyc-2026-new-years-eve-fireworks-shows">NYE fireworks</a> ·
+<a href="https://www.prospectpark.org/event/new-years-eve-fireworks-in-prospect-park-2/">Prospect Park NYE</a> ·
+<a href="https://www.circleline.com/nyc-new-years-eve-cruises">Circle Line NYE</a> ·
+<a href="https://www.rockefellercenter.com/holidays/rockefeller-center-christmas-tree/">Rockefeller tree</a> ·
+<a href="https://www.timeout.com/newyork/news/saks-famous-fifth-avenue-holiday-light-show-is-officially-returning-next-monthheres-everything-to-know-102026">Saks 2026</a> ·
+<a href="https://mommypoppins.com/new-york-city-kids/event/events/new-years-eve-extravaganza-at-cmom">CMOM past NYE</a> ·
+<a href="https://www.theinfatuation.com/new-york/guides/new-years-eve-restaurants-nyc">Infatuation NYE guide</a> ·
+<a href="https://www.thebattery.org/faq/">The Battery</a> ·
+<a href="https://www.nyc.com/guided_tours/liberty_helicopters__12_minute_flight.76228/">Helicopter policy</a> ·
+<a href="https://www.airbnb.com/help/article/2682">Airbnb Jersey City rules</a> ·
+<a href="https://cityrulelookup.com/cities/jersey-city-nj/short-term-rentals">Jersey City STR summary</a>
+</p>
+</div>
+</body>
+</html>
