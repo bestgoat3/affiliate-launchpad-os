@@ -18,10 +18,15 @@ function safeEq(a: string, b: string): boolean {
 
 /** Daily AdsByMoney SubID report for one day -> exact-match our revenue for that day. Bearer ABM_SYNC_TOKEN (or POSTBACK_TOKEN). */
 export async function POST(req: NextRequest) {
-  if (!rateLimit('abm-sync', 60, 3600_000)) return NextResponse.json({ ok: false, error: 'rate' }, { status: 429 });
+  // Strict limit for unauthenticated callers (guessing), generous for the authenticated owner sync
+  // (a one-time history backfill posts one request per day for a whole year).
   const token = (req.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '');
   const secrets = [process.env.ABM_SYNC_TOKEN, process.env.POSTBACK_TOKEN].filter((s): s is string => !!s && s.length >= 16);
-  if (!token || !secrets.some((s) => safeEq(token, s))) return NextResponse.json({ ok: false, error: 'unauthorized' }, { status: 401 });
+  if (!token || !secrets.some((s) => safeEq(token, s))) {
+    if (!rateLimit('abm-sync-unauth', 30, 3600_000)) return NextResponse.json({ ok: false, error: 'rate' }, { status: 429 });
+    return NextResponse.json({ ok: false, error: 'unauthorized' }, { status: 401 });
+  }
+  if (!rateLimit('abm-sync', 1500, 3600_000)) return NextResponse.json({ ok: false, error: 'rate' }, { status: 429 });
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ ok: false, error: 'bad body', issues: parsed.error.issues.slice(0, 5) }, { status: 400 });
   try {
