@@ -144,11 +144,11 @@ const EXTRA: Extra[] = [
 
 // Verticals that exist only in Karl's payout sheets (config/catalog.json), not yet as ABM campaigns we seeded.
 const SHEET_OFFERS: Record<string, { name: string; vertical: string; payout_type: string; event: string; points: string[] }> = {
-  'make-money': { name: 'Make Money Apps', vertical: 'Side Income', payout_type: 'CPI', event: 'An app install or first qualifying action.', points: ['Apps that pay users for games, cash back and tasks', 'Low-friction installs that convert on mobile', 'Great for short-form and stories'] },
-  'paid-surveys': { name: 'Paid Surveys', vertical: 'Side Income', payout_type: 'CPA', event: 'A completed signup on a survey platform.', points: ['Free to join, easy yes for any audience', 'Works well in link-in-bio and stories', 'High volume, lower payout per signup'] },
-  'credit-repair': { name: 'Credit Repair', vertical: 'Credit', payout_type: 'CPA', event: 'A paid credit repair enrollment.', points: ['Professional help disputing errors on credit reports', 'High payouts per enrollment', 'Strong fit for credit and personal finance content'] },
-  'small-business-loans': { name: 'Small Business Loans', vertical: 'Business', payout_type: 'CPL', event: 'A qualified business funding lead or funded account.', points: ['Funding options for established small businesses', 'Some of the highest payouts in the network', 'Best for business owner and entrepreneur audiences'] },
-  'credit-cards': { name: 'Credit Cards', vertical: 'Cards', payout_type: 'CPA', event: 'An approved card application.', points: ['Premium travel and cash-back cards from major issuers', 'Credit-building cards for every credit profile', 'Payouts vary by card'] },
+  'make-money': { name: 'Make Money Apps', vertical: 'Side Income', payout_type: 'CPI', event: 'An app install or first qualifying action.', points: ['Earn rewards for games, cash back and simple tasks', 'Free to download', 'Works on iPhone and Android'] },
+  'paid-surveys': { name: 'Paid Surveys', vertical: 'Side Income', payout_type: 'CPA', event: 'A completed signup on a survey platform.', points: ['Free to join', 'Get paid for sharing your opinion', 'Cash out with gift cards or PayPal'] },
+  'credit-repair': { name: 'Credit Repair', vertical: 'Credit', payout_type: 'CPA', event: 'A paid credit repair enrollment.', points: ['Professional help disputing errors on credit reports', 'Plans for different credit situations', 'Free consultation to start'] },
+  'small-business-loans': { name: 'Small Business Loans', vertical: 'Business', payout_type: 'CPL', event: 'A qualified business funding lead or funded account.', points: ['Funding options for established small businesses', 'Compare lenders in one place', 'Fast decisions on qualified applications'] },
+  'credit-cards': { name: 'Credit Cards', vertical: 'Cards', payout_type: 'CPA', event: 'An approved card application.', points: ['Premium travel and cash-back cards from major issuers', 'Credit-building cards for every credit profile', 'Terms and approval vary by issuer'] },
 };
 const FEATURED_COMPANIES = new Set(['ZenBusiness', 'OnDeck', 'American Hartford Gold', 'Tailor Brands', 'American Express Platinum', 'Biz2Credit', 'Lexington Law', 'SoFi']);
 
