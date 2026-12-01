@@ -1,0 +1,397 @@
+-- Creator network schema. Money is always integer cents. Rates are basis points (3000 = 30%).
+-- Partner-facing reads run as role app_partner with app.partner_id set; RLS + column grants enforce isolation.
+
+do $$ begin
+  if not exists (select 1 from pg_roles where rolname = 'app_partner') then
+    create role app_partner nologin;
+  end if;
+end $$;
+
+create table if not exists settings (
+  key text primary key,
+  value jsonb not null,
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists users (
+  id uuid primary key default gen_random_uuid(),
+  email text not null unique,
+  name text,
+  password_hash text,
+  google_sub text unique,
+  role text not null check (role in ('owner','admin','partner')),
+  email_verified_at timestamptz,
+  totp_secret text,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists sessions (
+  id text primary key,            -- sha256 of the cookie token
+  user_id uuid not null references users(id) on delete cascade,
+  expires_at timestamptz not null,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists offers (
+  id uuid primary key default gen_random_uuid(),
+  slug text not null unique,
+  name text not null,
+  vertical text not null,
+  payout_type text not null default 'CPA',
+  gross_payout_cents integer not null check (gross_payout_cents >= 0),
+  payout_is_estimate boolean not null default true,
+  destination_url text not null,
+  conversion_event text not null default '',
+  key_points jsonb not null default '[]',
+  hooks jsonb not null default '[]',
+  rules text not null default '',
+  best_traffic jsonb not null default '[]',
+  banned_traffic jsonb not null default '[]',
+  disclosure text not null default '',
+  est_cvr numeric not null default 0.02,
+  monthly_cap integer,
+  featured boolean not null default false,
+  visible boolean not null default true,
+  sort integer not null default 100,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists partners (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid unique references users(id) on delete set null,
+  slug text not null unique,
+  display_name text not null,
+  email text not null,
+  status text not null default 'onboarding' check (status in ('onboarding','active','paused','removed')),
+  cut_bps integer not null default 3000 check (cut_bps between 0 and 10000),
+  tier text not null default 'Associate',
+  offer_access jsonb,               -- null = all visible offers, else array of offer ids
+  leaderboard_opt_in boolean not null default false,
+  onboarding jsonb not null default '{}',
+  goal_monthly_cents integer,
+  notes text not null default '',
+  compliance_status text not null default 'ok',
+  is_demo boolean not null default false,
+  first_click_at timestamptz,
+  first_conversion_at timestamptz,
+  last_click_at timestamptz,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists partner_offer_rates (
+  partner_id uuid not null references partners(id) on delete cascade,
+  offer_id uuid not null references offers(id) on delete cascade,
+  cut_bps integer not null check (cut_bps between 0 and 10000),
+  primary key (partner_id, offer_id)
+);
+
+create table if not exists links (
+  id uuid primary key default gen_random_uuid(),
+  partner_id uuid not null references partners(id) on delete cascade,
+  offer_id uuid not null references offers(id) on delete cascade,
+  label text not null default 'Main link',
+  sub_slug text,                    -- null = the partner's default link for the offer
+  code text not null unique,        -- short link code
+  is_demo boolean not null default false,
+  created_at timestamptz not null default now(),
+  unique (partner_id, offer_id, sub_slug)
+);
+create unique index if not exists links_default_uniq on links(partner_id, offer_id) where sub_slug is null;
+
+create table if not exists clicks (
+  id uuid primary key,              -- click_id passed to the network as a sub-ID
+  link_id uuid references links(id) on delete set null,
+  partner_id uuid not null references partners(id) on delete cascade,
+  offer_id uuid not null references offers(id) on delete cascade,
+  ts timestamptz not null default now(),
+  ip_hash text,
+  user_agent text,
+  device text, os text, browser text,
+  country text, region text,
+  referrer text,
+  utm jsonb not null default '{}',
+  is_unique boolean not null default true,
+  is_bot boolean not null default false,
+  is_demo boolean not null default false
+);
+create index if not exists clicks_partner_ts on clicks(partner_id, ts);
+create index if not exists clicks_offer_ts on clicks(offer_id, ts);
+create index if not exists clicks_iphash_ts on clicks(ip_hash, ts);
+
+create table if not exists page_events (
+  id bigserial primary key,
+  partner_id uuid not null references partners(id) on delete cascade,
+  offer_id uuid not null references offers(id) on delete cascade,
+  kind text not null check (kind in ('view','cta')),
+  ts timestamptz not null default now()
+);
+
+create table if not exists conversions (
+  id uuid primary key default gen_random_uuid(),
+  source text not null check (source in ('postback','api','csv','manual','demo')),
+  dedupe_key text not null unique,  -- external transaction id, or click_id + event
+  click_id uuid,
+  partner_id uuid references partners(id) on delete set null,
+  offer_id uuid references offers(id) on delete set null,
+  status text not null check (status in ('pending','approved','reversed','paid')),
+  gross_cents integer not null check (gross_cents >= 0),
+  occurred_at timestamptz not null default now(),
+  raw jsonb not null default '{}',
+  is_demo boolean not null default false,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists conversions_partner on conversions(partner_id, occurred_at);
+
+-- Unattributed conversions (no matching click) wait here for admin review.
+create table if not exists ledger (
+  id uuid primary key default gen_random_uuid(),
+  conversion_id uuid not null references conversions(id) on delete cascade,
+  partner_id uuid not null references partners(id) on delete cascade,
+  offer_id uuid references offers(id) on delete set null,
+  kind text not null check (kind in ('commission','reversal')),
+  gross_cents integer not null,
+  cut_bps integer not null,
+  platform_cents integer not null,
+  net_cents integer not null,
+  status text not null check (status in ('pending','approved','reversed','paid')),
+  payout_id uuid,
+  occurred_at timestamptz not null,
+  is_demo boolean not null default false,
+  created_at timestamptz not null default now(),
+  check (platform_cents + net_cents = gross_cents)
+);
+create unique index if not exists ledger_one_per_kind on ledger(conversion_id, kind);
+create index if not exists ledger_partner on ledger(partner_id, occurred_at);
+
+create table if not exists payouts (
+  id uuid primary key default gen_random_uuid(),
+  partner_id uuid not null references partners(id) on delete cascade,
+  amount_cents integer not null,
+  status text not null default 'paid',
+  reference text not null default '',
+  paid_at timestamptz not null default now(),
+  created_by uuid
+);
+
+create table if not exists applications (
+  id uuid primary key default gen_random_uuid(),
+  resume_token text not null unique,
+  email text not null,
+  name text not null default '',
+  phone text not null default '',
+  country text not null default '',
+  state text not null default '',
+  answers jsonb not null default '{}',
+  score integer,
+  score_reasons jsonb not null default '[]',
+  flags jsonb not null default '[]',
+  stage text not null default 'started' check (stage in
+    ('started','applied','auto_scored','call_booked','call_done','approved','waitlisted','declined','info_requested','invited','account_setup','onboarded','active')),
+  submitted_at timestamptz,
+  call_at timestamptz,
+  call_event_uri text,
+  fast_track_code text,
+  notes text not null default '',
+  checklist jsonb not null default '{}',
+  partner_id uuid references partners(id) on delete set null,
+  nudges_sent jsonb not null default '[]',
+  is_demo boolean not null default false,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists applications_email on applications(lower(email));
+
+create table if not exists application_events (
+  id bigserial primary key,
+  application_id uuid not null references applications(id) on delete cascade,
+  stage text not null,
+  note text not null default '',
+  actor text not null default 'system',
+  at timestamptz not null default now()
+);
+
+create table if not exists invites (
+  id uuid primary key default gen_random_uuid(),
+  email text not null,
+  name text not null default '',
+  token_hash text not null unique,
+  application_id uuid references applications(id) on delete set null,
+  cut_bps integer not null default 3000,
+  tier text not null default 'Associate',
+  offer_access jsonb,
+  expires_at timestamptz not null,
+  used_at timestamptz,
+  revoked_at timestamptz,
+  reminders_sent jsonb not null default '[]',
+  created_by uuid,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists invite_codes (
+  code text primary key,
+  label text not null default '',
+  uses integer not null default 0,
+  max_uses integer not null default 25,
+  active boolean not null default true,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists email_templates (
+  key text primary key,
+  subject text not null,
+  body text not null,
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists emails (
+  id uuid primary key default gen_random_uuid(),
+  to_email text not null,
+  template text not null,
+  subject text not null,
+  html text not null,
+  status text not null default 'queued',
+  provider_id text,
+  error text,
+  related_id text,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists notifications (
+  id uuid primary key default gen_random_uuid(),
+  partner_id uuid not null references partners(id) on delete cascade,
+  kind text not null,
+  title text not null,
+  body text not null default '',
+  read_at timestamptz,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists fraud_flags (
+  id uuid primary key default gen_random_uuid(),
+  kind text not null,
+  partner_id uuid references partners(id) on delete cascade,
+  click_id uuid,
+  conversion_id uuid,
+  detail text not null default '',
+  status text not null default 'open' check (status in ('open','cleared','confirmed')),
+  created_at timestamptz not null default now()
+);
+
+create table if not exists audit_log (
+  id bigserial primary key,
+  actor_id uuid,
+  actor_email text,
+  action text not null,
+  target text not null default '',
+  detail jsonb not null default '{}',
+  at timestamptz not null default now()
+);
+
+create table if not exists sync_runs (
+  id uuid primary key default gen_random_uuid(),
+  kind text not null,
+  status text not null default 'running',
+  detail jsonb not null default '{}',
+  started_at timestamptz not null default now(),
+  finished_at timestamptz
+);
+
+create table if not exists reconciliations (
+  id uuid primary key default gen_random_uuid(),
+  period_start date not null,
+  period_end date not null,
+  ours_conversions integer not null,
+  theirs_conversions integer not null,
+  ours_gross_cents integer not null,
+  theirs_gross_cents integer not null,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists challenges (
+  id uuid primary key default gen_random_uuid(),
+  title text not null,
+  description text not null default '',
+  metric text not null default 'conversions',
+  target integer not null,
+  starts_at date not null,
+  ends_at date not null,
+  created_at timestamptz not null default now()
+);
+
+-- ============ Row-level security for partner-scoped reads ============
+create or replace function app_partner_id() returns uuid language sql stable as $$
+  select nullif(current_setting('app.partner_id', true), '')::uuid
+$$;
+
+alter table partners enable row level security;
+alter table links enable row level security;
+alter table clicks enable row level security;
+alter table page_events enable row level security;
+alter table ledger enable row level security;
+alter table payouts enable row level security;
+alter table notifications enable row level security;
+
+drop policy if exists p_self on partners;
+create policy p_self on partners for select to app_partner using (id = app_partner_id());
+drop policy if exists p_links on links;
+create policy p_links on links for all to app_partner using (partner_id = app_partner_id()) with check (partner_id = app_partner_id());
+drop policy if exists p_clicks on clicks;
+create policy p_clicks on clicks for select to app_partner using (partner_id = app_partner_id());
+drop policy if exists p_events on page_events;
+create policy p_events on page_events for select to app_partner using (partner_id = app_partner_id());
+drop policy if exists p_ledger on ledger;
+create policy p_ledger on ledger for select to app_partner using (partner_id = app_partner_id());
+drop policy if exists p_payouts on payouts;
+create policy p_payouts on payouts for select to app_partner using (partner_id = app_partner_id());
+drop policy if exists p_notifs on notifications;
+create policy p_notifs on notifications for all to app_partner using (partner_id = app_partner_id()) with check (partner_id = app_partner_id());
+
+-- Column grants: partners never get gross, cut, or platform amounts.
+grant usage on schema public to app_partner;
+grant select (id, slug, display_name, status, tier, leaderboard_opt_in, onboarding, goal_monthly_cents, first_click_at, first_conversion_at, created_at) on partners to app_partner;
+grant select, insert, delete on links to app_partner;
+grant select (id, link_id, partner_id, offer_id, ts, device, os, browser, country, region, referrer, utm, is_unique, is_bot) on clicks to app_partner;
+grant select on page_events to app_partner;
+grant select (id, conversion_id, partner_id, offer_id, kind, net_cents, status, occurred_at, created_at) on ledger to app_partner;
+grant select on payouts to app_partner;
+grant select, update (read_at) on notifications to app_partner;
+grant select on challenges to app_partner;
+
+-- Offer catalog for the current partner: net payout only, already after that partner's cut.
+create or replace function partner_offer_catalog()
+returns table (id uuid, slug text, name text, vertical text, payout_type text, net_payout_cents integer,
+  payout_is_estimate boolean, conversion_event text, key_points jsonb, hooks jsonb, rules text,
+  best_traffic jsonb, banned_traffic jsonb, disclosure text, est_cvr numeric, featured boolean, sort integer)
+language sql stable security definer set search_path = public as $$
+  select o.id, o.slug, o.name, o.vertical, o.payout_type,
+    (o.gross_payout_cents - round(o.gross_payout_cents * coalesce(r.cut_bps, p.cut_bps) / 10000.0))::integer,
+    o.payout_is_estimate, o.conversion_event, o.key_points, o.hooks, o.rules, o.best_traffic, o.banned_traffic,
+    o.disclosure, o.est_cvr, o.featured, o.sort
+  from offers o
+  join partners p on p.id = app_partner_id()
+  left join partner_offer_rates r on r.partner_id = p.id and r.offer_id = o.id
+  where o.visible and (p.offer_access is null or p.offer_access ? o.id::text)
+  order by o.sort, o.name
+$$;
+revoke all on function partner_offer_catalog() from public;
+grant execute on function partner_offer_catalog() to app_partner;
+
+-- Opt-in leaderboard: display names and net totals for this month, no emails, no gross.
+create or replace function partner_leaderboard()
+returns table (rank bigint, display_name text, tier text, net_cents bigint, conversions bigint, is_me boolean)
+language sql stable security definer set search_path = public as $$
+  with t as (
+    select p.id, p.display_name, p.tier,
+      coalesce(sum(l.net_cents) filter (where l.status <> 'reversed'), 0) as net,
+      count(*) filter (where l.kind = 'commission' and l.status <> 'reversed') as conv
+    from partners p
+    left join ledger l on l.partner_id = p.id and l.occurred_at >= date_trunc('month', now())
+    where (p.leaderboard_opt_in or p.id = app_partner_id()) and p.status = 'active'
+      and p.is_demo = (select is_demo from partners where id = app_partner_id())
+    group by p.id
+  )
+  select rank() over (order by net desc), display_name, tier, net, conv, id = app_partner_id() from t order by net desc limit 25
+$$;
+revoke all on function partner_leaderboard() from public;
+grant execute on function partner_leaderboard() to app_partner;

@@ -36,3 +36,4 @@ npm-debug.log*
 network/.next/
 network/data/
 network/.env*
+network/config/private.json
