@@ -90,7 +90,7 @@ async function insertReversal(t: Q, conversionId: string, wasPaid: boolean) {
   // Unpaid: both rows marked reversed (they cancel). Paid: clawback row stays 'approved' so it nets off the next payout.
   await t.query(
     `insert into ledger (conversion_id, partner_id, offer_id, kind, gross_cents, cut_bps, platform_cents, net_cents, status, occurred_at, is_demo)
-     values ($1,$2,$3,'reversal',$4,$5,$6,$7,$8,now(),$9) on conflict (conversion_id, kind) do nothing`,
+     values ($1,$2,$3,'reversal',$4,$5,$6,$7,$8,now(),$9) on conflict (conversion_id, kind) where kind in ('commission','reversal') do nothing`,
     [conversionId, c.partner_id, c.offer_id, r.gross_cents, r.cut_bps, r.platform_cents, r.net_cents, wasPaid ? 'approved' : 'reversed', c.is_demo],
   );
 }
@@ -129,6 +129,53 @@ async function qualityChecks(t: Q, conv: any, clickId: string | null) {
     await t.query(`insert into fraud_flags(kind, partner_id, click_id, conversion_id, detail) values ('bot_conversion',$1,$2,$3,'Conversion on a click with a bot user agent.')`,
       [conv.partner_id, clickId, conv.id]);
   }
+}
+
+/**
+ * AdsByMoney postback semantics: one transaction can post several times; {amount} is the latest TOTAL payout
+ * for that transaction (overwrite). There is no status macro.
+ *  - first post: create with status = postback_default_status (default 'pending'); amount 0 -> nothing to pay, recorded as reversed
+ *  - later post, same amount: no-op (idempotent)
+ *  - later post, new amount > 0: re-split. Unpaid -> rewrite the commission row (same cut_bps). Paid -> add an adjustment row for the delta.
+ *  - later post, amount 0: reversal / clawback
+ */
+export async function upsertNetworkAmount(input: { source: 'postback' | 'csv'; txid: string; clickId?: string | null; amountCents: number; occurredAt?: Date; raw?: unknown }): Promise<IngestResult & { action: string }> {
+  const dedupeKey = `net:${input.txid}`;
+  const existing = (await q(`select * from conversions where dedupe_key=$1`, [dedupeKey]))[0];
+  if (!existing) {
+    const status = input.amountCents > 0 ? await getSetting<ConvStatus>('postback_default_status') : 'reversed';
+    const r = await ingestConversion({ source: input.source, clickId: input.clickId, externalId: input.txid, status, grossCents: Math.max(0, input.amountCents), occurredAt: input.occurredAt, raw: input.raw });
+    return { ...r, action: 'created' };
+  }
+  if (existing.gross_cents === input.amountCents && existing.status !== 'reversed') return { conversionId: existing.id, created: false, statusChanged: false, action: 'unchanged' };
+  if (input.amountCents <= 0) {
+    if (existing.status === 'reversed') return { conversionId: existing.id, created: false, statusChanged: false, action: 'unchanged' };
+    const r = await ingestConversion({ source: input.source, externalId: input.txid, status: 'reversed', raw: input.raw });
+    return { ...r, action: 'reversed' };
+  }
+  const action = await tx(async (t) => {
+    const conv = (await t.query(`select * from conversions where id=$1 for update`, [existing.id]))[0];
+    const restoredStatus: ConvStatus = conv.status === 'reversed' ? await getSetting<ConvStatus>('postback_default_status', t) : conv.status;
+    await t.query(`update conversions set gross_cents=$2, status=$3, updated_at=now(), raw = raw || jsonb_build_object('update_' || extract(epoch from clock_timestamp())::bigint, $4::jsonb) where id=$1`,
+      [conv.id, input.amountCents, restoredStatus, JSON.stringify(input.raw ?? {})]);
+    const c = (await t.query(`select * from ledger where conversion_id=$1 and kind='commission'`, [conv.id]))[0];
+    if (!c) return 'updated-unattributed';
+    if (c.status === 'paid' || c.payout_id) {
+      // Already paid: book the difference as an adjustment that nets into the next payout.
+      const paidNet = (await t.query(`select coalesce(sum(gross_cents),0)::int g from ledger where conversion_id=$1`, [conv.id]))[0].g;
+      const d = split(input.amountCents - Number(paidNet), c.cut_bps);
+      if (d.gross_cents !== 0) {
+        await t.query(`insert into ledger (conversion_id, partner_id, offer_id, kind, gross_cents, cut_bps, platform_cents, net_cents, status, occurred_at, is_demo)
+          values ($1,$2,$3,'adjustment',$4,$5,$6,$7,'approved',now(),$8)`, [conv.id, c.partner_id, c.offer_id, d.gross_cents, d.cut_bps, d.platform_cents, d.net_cents, c.is_demo]);
+      }
+      return 'adjusted';
+    }
+    const s = split(input.amountCents, c.cut_bps);
+    await t.query(`delete from ledger where conversion_id=$1 and kind='reversal' and payout_id is null`, [conv.id]);
+    await t.query(`update ledger set gross_cents=$2, platform_cents=$3, net_cents=$4, status=$5 where id=$1`, [c.id, s.gross_cents, s.platform_cents, s.net_cents, restoredStatus]);
+    return 'resplit';
+  });
+  return { conversionId: existing.id, created: false, statusChanged: true, action };
 }
 
 /** Assign an unattributed conversion to a partner (admin action). */

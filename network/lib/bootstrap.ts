@@ -20,10 +20,12 @@ export const DEFAULT_SETTINGS: Record<string, unknown> = {
   default_cut_bps: 3000,
   cohort_cap: 10,
   booking_url: '',
-  // Sub-ID mapping for AdsByMoney tracking links. Unconfirmed until we study Karl's dashboard.
-  // Placeholders: {click_id} {partner_id} {partner_slug} {offer_slug} {sub_slug}
-  subid_template: 'sub1={click_id}&sub2={partner_slug}&sub3={sub_slug}',
-  subid_confirmed: false,
+  // Sub-ID mapping for AdsByMoney tracking links (confirmed from Karl's dashboard: 3 slots s1/s2/s3,
+  // reported as S1/S2/S3). Placeholders: {click_id} {partner_id} {partner_slug} {offer_slug} {sub_slug}
+  subid_template: 's1={click_id}&s2={partner_slug}&s3={sub_slug}',
+  subid_confirmed: true,
+  // AdsByMoney postbacks carry no status macro: new conversions land as this status until reconciled.
+  postback_default_status: 'pending',
   tiers: [
     { name: 'Associate', min_net_cents: 0, perk: 'Full offer access and the creator kit' },
     { name: 'Partner', min_net_cents: 100000, perk: 'Priority support and early offer access' },
@@ -106,6 +108,9 @@ const STD_DISCLOSURE = 'I may earn a commission if you sign up through my link. 
 
 export async function ensureDefaults(d: Exec): Promise<void> {
   const defaults = { ...DEFAULT_SETTINGS, booking_url: process.env.BOOKING_URL ?? privateConfig().booking_url ?? '' };
+  // Migrate the pre-research placeholder template to the confirmed AdsByMoney format.
+  await d.query(`update settings set value=$1 where key='subid_template' and value = '"sub1={click_id}&sub2={partner_slug}&sub3={sub_slug}"'::jsonb`,
+    [JSON.stringify(DEFAULT_SETTINGS.subid_template)]);
   for (const [key, value] of Object.entries(defaults)) {
     await d.query(`insert into settings(key, value) values ($1, $2) on conflict (key) do nothing`, [key, JSON.stringify(value)]);
   }

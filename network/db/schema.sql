@@ -50,6 +50,9 @@ create table if not exists offers (
   disclosure text not null default '',
   est_cvr numeric not null default 0.02,
   monthly_cap integer,
+  network_campaign text,            -- AdsByMoney campaign name (matches the CSV "Campaign" column)
+  epc_low_cents integer,            -- AdsByMoney "Est. EPC Range" (gross); partners see it net of their cut
+  epc_high_cents integer,
   featured boolean not null default false,
   visible boolean not null default true,
   sort integer not null default 100,
@@ -149,7 +152,7 @@ create table if not exists ledger (
   conversion_id uuid not null references conversions(id) on delete cascade,
   partner_id uuid not null references partners(id) on delete cascade,
   offer_id uuid references offers(id) on delete set null,
-  kind text not null check (kind in ('commission','reversal')),
+  kind text not null check (kind in ('commission','reversal','adjustment')),
   gross_cents integer not null,
   cut_bps integer not null,
   platform_cents integer not null,
@@ -161,7 +164,7 @@ create table if not exists ledger (
   created_at timestamptz not null default now(),
   check (platform_cents + net_cents = gross_cents)
 );
-create unique index if not exists ledger_one_per_kind on ledger(conversion_id, kind);
+create unique index if not exists ledger_one_per_kind on ledger(conversion_id, kind) where kind in ('commission','reversal');
 create index if not exists ledger_partner on ledger(partner_id, occurred_at);
 
 create table if not exists payouts (
@@ -359,15 +362,19 @@ grant select, update (read_at) on notifications to app_partner;
 grant select on challenges to app_partner;
 
 -- Offer catalog for the current partner: net payout only, already after that partner's cut.
-create or replace function partner_offer_catalog()
+drop function if exists partner_offer_catalog();
+create function partner_offer_catalog()
 returns table (id uuid, slug text, name text, vertical text, payout_type text, net_payout_cents integer,
   payout_is_estimate boolean, conversion_event text, key_points jsonb, hooks jsonb, rules text,
-  best_traffic jsonb, banned_traffic jsonb, disclosure text, est_cvr numeric, featured boolean, sort integer)
+  best_traffic jsonb, banned_traffic jsonb, disclosure text, est_cvr numeric, featured boolean, sort integer,
+  net_epc_low_cents integer, net_epc_high_cents integer)
 language sql stable security definer set search_path = public as $$
   select o.id, o.slug, o.name, o.vertical, o.payout_type,
     (o.gross_payout_cents - round(o.gross_payout_cents * coalesce(r.cut_bps, p.cut_bps) / 10000.0))::integer,
     o.payout_is_estimate, o.conversion_event, o.key_points, o.hooks, o.rules, o.best_traffic, o.banned_traffic,
-    o.disclosure, o.est_cvr, o.featured, o.sort
+    o.disclosure, o.est_cvr, o.featured, o.sort,
+    (o.epc_low_cents - round(o.epc_low_cents * coalesce(r.cut_bps, p.cut_bps) / 10000.0))::integer,
+    (o.epc_high_cents - round(o.epc_high_cents * coalesce(r.cut_bps, p.cut_bps) / 10000.0))::integer
   from offers o
   join partners p on p.id = app_partner_id()
   left join partner_offer_rates r on r.partner_id = p.id and r.offer_id = o.id

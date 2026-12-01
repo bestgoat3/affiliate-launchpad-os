@@ -5,15 +5,15 @@ import { makePartner, offer } from './helpers';
 import { q, one } from '../lib/db';
 
 describe('redirect destination', () => {
-  const tpl = 'sub1={click_id}&sub2={partner_slug}&sub3={sub_slug}';
+  const tpl = 's1={click_id}&s2={partner_slug}&s3={sub_slug}';
   it('appends sub-IDs to the stored offer URL', () => {
     const d = buildDestination('https://secure.example.com/pr/abc123', tpl, { click_id: 'c-1', partner_slug: 'maya', sub_slug: 'tiktok-bio' })!;
     const u = new URL(d);
     expect(u.host).toBe('secure.example.com');
     expect(u.pathname).toBe('/pr/abc123');
-    expect(u.searchParams.get('sub1')).toBe('c-1');
-    expect(u.searchParams.get('sub2')).toBe('maya');
-    expect(u.searchParams.get('sub3')).toBe('tiktok-bio');
+    expect(u.searchParams.get('s1')).toBe('c-1');
+    expect(u.searchParams.get('s2')).toBe('maya');
+    expect(u.searchParams.get('s3')).toBe('tiktok-bio');
   });
   it('cannot be turned into an open redirect by values', () => {
     const d = buildDestination('https://secure.example.com/pr/abc', tpl, { click_id: '&url=https://evil.com', partner_slug: '//evil.com', sub_slug: 'x' })!;
@@ -47,7 +47,7 @@ describe('click logging', () => {
     expect(link.partnerId).toBe(p.id);
     const clickId = crypto.randomUUID();
     const dest = (await destinationFor(link, clickId))!;
-    expect(new URL(dest).searchParams.get('sub1')).toBe(clickId);
+    expect(new URL(dest).searchParams.get('s1')).toBe(clickId);
     await logClick({ link, clickId, ip: '1.2.3.4', ua: 'Mozilla/5.0 (iPhone) Safari', referrer: 'https://www.tiktok.com/', country: 'US', region: 'CA', utm: {} });
     const c = (await one(`select * from clicks where id=$1`, [clickId]))!;
     expect(c).toMatchObject({ partner_id: p.id, device: 'mobile', country: 'US', is_unique: true, is_bot: false });
