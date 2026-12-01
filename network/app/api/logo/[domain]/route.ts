@@ -27,9 +27,11 @@ export async function GET(_req: NextRequest, ctx: { params: Promise<{ domain: st
     inFlight.add(d);
     void refreshLogo(d).catch(() => undefined).finally(() => inFlight.delete(d));
   }
-  // Not cached yet: no third-party hotlink. The logo components show their monogram on 404, and the
-  // cached high-res logo (fetched above in the background) takes over on later loads.
-  return new NextResponse(null, { status: 404, headers: { 'cache-control': 'no-store' } });
+  // Not cached yet: no third-party hotlink. Serve a clean monogram (200, so no console errors); the cached
+  // high-res logo (fetched above in the background) takes over on later loads.
+  const letter = (d.match(/[a-z0-9]/)?.[0] ?? '?').toUpperCase();
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#1b1730"/><text x="32" y="42" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="30" font-weight="600" fill="#e9e4ff">${letter}</text></svg>`;
+  return new NextResponse(svg, { status: 200, headers: { 'content-type': 'image/svg+xml', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; sandbox" } });
 }
 
 function decodeURIComponentSafe(s: string): string { try { return decodeURIComponent(s); } catch { return ''; } }

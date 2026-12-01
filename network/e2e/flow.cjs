@@ -21,6 +21,7 @@ function totp(secret) {
   globalThis.__e2ePage = page; // failure screenshot target
   page.on('console', (m) => { if (m.type() === 'error') errors.push(`${page.url()} :: ${m.text().slice(0, 200)}`); });
   page.on('pageerror', (e) => errors.push(`${page.url()} :: PAGEERROR ${e.message}`));
+  page.on('response', (r) => { if (r.status() === 404) console.log('404 RESOURCE', r.url()); });
   const step = (s) => console.log('✓', s);
   const submit = async (sel) => { await Promise.all([page.waitForResponse((r) => r.request().method() === 'POST', { timeout: 30000 }), page.click(sel)]); await page.waitForLoadState('load'); };
   const email = `e2e${Date.now()}@example.com`;
@@ -92,7 +93,9 @@ function totp(secret) {
   const invite = html.match(/href="([^"]*\/invite\/[^"]+)"/)[1];
   step('invite email logged with one-time link');
   // partner detail of demo
-  await page.goto(B + '/admin/partners?view=demo'); await page.click('text=Jordan Rivers'); await page.waitForURL(/partners\/[0-9a-f-]{36}/); step('partner drill-down');
+  await page.goto(B + '/admin/partners?view=demo');
+  if (!(await page.locator('text=Jordan Rivers').count())) { await page.goto(B + '/admin?view=demo'); await page.click('button:has-text("Reseed demo")'); await page.waitForTimeout(4000); await page.goto(B + '/admin/partners?view=demo'); }
+  await page.click('text=Jordan Rivers'); await page.waitForURL(/partners\/[0-9a-f-]{36}/); step('partner drill-down');
     await ctx.clearCookies();
 
   // 3. No invite = blocked
