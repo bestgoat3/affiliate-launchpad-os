@@ -198,7 +198,8 @@ export async function importConversionsCsv(text: string, reportDate?: string): P
     else for (const [n, r] of rows.entries()) {
       try {
         const st = (r[iStatus] ?? '').trim().toLowerCase();
-        const status = (/rev|reject|declin/.test(st) ? 'reversed' : /pend/.test(st) ? 'pending' : /paid/.test(st) ? 'paid' : 'approved') as ConvStatus;
+        // A network "Paid" status means the network paid us: approved. Only recordPayout marks partner money paid.
+        const status = (/rev|reject|declin/.test(st) ? 'reversed' : /pend/.test(st) ? 'pending' : 'approved') as ConvStatus;
         const gross = iPay >= 0 && r[iPay]?.trim() ? parseDollars(r[iPay]) : null;
         const out = await ingestConversion({
           source: 'csv', clickId: iSub >= 0 ? r[iSub]?.trim() : null, externalId: iTx >= 0 ? r[iTx]?.trim() || null : null,
