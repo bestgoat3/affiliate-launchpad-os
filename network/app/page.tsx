@@ -13,23 +13,31 @@ import { I } from '@/components/landing/Icons';
 import { landingData } from '@/lib/public';
 import { landingCatalogLive, EPC_CATEGORIES, netEpcRange } from '@/lib/landing-catalog';
 import { fmt } from '@/lib/money';
+import { JsonLd } from '@/components/JsonLd';
+import { organizationLd, websiteLd, faqLd, GUIDES } from '@/lib/seo';
 
 export const dynamic = 'force-dynamic';
 
-const LANDING_DESC = 'Vetted finance offers from brands like American Express, Chase, SoFi and ZenBusiness. Your own tracked links, live clicks, and your exact payout shown up front.';
+const LANDING_TITLE = 'Noblevant · The Creator Affiliate Network for Finance Offers';
+const LANDING_DESC = 'One application unlocks 100+ vetted finance affiliate offers from American Express, Chase, SoFi and ZenBusiness. Tracked links, live clicks, payouts shown up front.';
 const OG_IMG = { url: '/og.png', width: 1200, height: 630, alt: 'Get paid like a partner, not a promo code.' };
 export const metadata = {
+  title: { absolute: LANDING_TITLE },
   description: LANDING_DESC,
-  openGraph: { description: LANDING_DESC, type: 'website', images: [OG_IMG] },
-  twitter: { card: 'summary_large_image', description: LANDING_DESC, images: ['/og.png'] },
+  alternates: { canonical: '/' },
+  keywords: ['finance affiliate programs', 'creator affiliate network', 'high paying affiliate programs', 'affiliate programs for creators', 'credit card affiliate programs', 'business affiliate programs', 'influencer affiliate network'],
+  openGraph: { title: LANDING_TITLE, description: LANDING_DESC, url: '/', type: 'website', images: [OG_IMG] },
+  twitter: { card: 'summary_large_image', title: LANDING_TITLE, description: LANDING_DESC, images: ['/og.png'] },
 };
 
 const FAQ: [string, string][] = [
-  ['How much can I earn?', "It depends on your audience, your content and the offers you choose. We don't guarantee income. Every offer inside shows exactly what you earn per approved action, and the estimator above gives a realistic range based on the network's real earnings per click."],
+  ['How much can I earn?', "It depends on your audience, your content and the offers you pick, and anyone who promises a number is guessing. What we promise is clarity: every offer shows exactly what you earn per approved action before you post, and the estimator above uses the network's real earnings per click, not a best case."],
   ['What exactly do I get paid for?', 'An approved action, defined per offer: a completed business registration, an approved card, a funded account, a qualified lead. Each offer card spells out what counts before you post.'],
   ['When do I get paid?', 'Revenue posts to your dashboard the next morning, matched line by line to the advertiser network. Once a conversion is approved it is paid on the next payout date. You see the status of every conversion.'],
   ['Why would a conversion be declined or reversed?', "The person didn't finish, didn't qualify, or was a duplicate. Every reversal shows in your dashboard with its status, and you can ask us to review it."],
-  ['Do I need a big following?', 'No. Fit matters more than size. Small, trusted audiences in business, money and side-hustle content often outperform large general ones.'],
+  ['Do I need a big following?', "No. Fit beats size. A few thousand people who trust you on money, business or side hustles will usually out-earn a big general audience. We review audience fit, not follower counts."],
+  ['Is this legit? How is it different from other affiliate networks?', "You apply once, not brand by brand. Payouts are shown before you post, every click is tracked live by platform, and revenue is matched to the advertiser network's report every morning, so your numbers aren't a black box. A named person on the partnerships team answers your questions."],
+  ['Does it cost anything?', 'No. There are no fees to apply, join or stay. You get paid from the advertiser payout on approved actions.'],
   ['Do I have to disclose that I earn money?', 'Yes. FTC rules require a clear disclosure such as "I may earn a commission if you sign up through my link." Every offer comes with approved wording you can copy.'],
   ["What can't I say about these offers?", "Don't promise approval, rates you haven't confirmed, or debt and credit results. Don't call anything free money or risk-free. Each offer has a short do and don't guide."],
   ['Why an application and a call?', 'The network is invite-only to keep offer quality and advertiser trust high. The call is 15 minutes to match you to the right offers and get you set up.'],
@@ -37,8 +45,8 @@ const FAQ: [string, string][] = [
 ];
 
 const STEPS = [
-  { n: '01', icon: I.apply, t: 'Apply in three minutes', b: 'Tell us about your audience and content. Book a 15-minute call with the partnerships team, right from the form.' },
-  { n: '02', icon: I.link, t: 'Get your links and kit', b: 'Your own tracked link for every offer, a personal creator page, QR codes, hooks, scripts and approved disclosures.' },
+  { n: '01', icon: I.apply, t: 'Apply in three minutes', b: 'Tell us who you reach and what you make. Pick a time for a 15-minute fit call before you leave the page.' },
+  { n: '02', icon: I.link, t: 'Get your links and kit', b: 'Approved creators get a tracked link for every offer, a personal creator page, QR codes, proven hooks and copy-paste disclosures.' },
   { n: '03', icon: I.payout, t: 'Post, track, get paid', b: 'Clicks show up live. Revenue posts the next morning, matched to the advertiser network. Approved earnings pay out on schedule.' },
 ];
 
@@ -68,6 +76,7 @@ export default async function Landing() {
   return (
     <div className="grain relative overflow-x-clip">
       <Backdrop />
+      <JsonLd data={[organizationLd(brand.name, `partners@${brand.domain ?? 'noblevant.com'}`), websiteLd(brand.name), faqLd(FAQ)]} />
 
       {/* Nav */}
       <header className="sticky top-0 z-50 px-3 pt-3 sm:px-6">
@@ -98,8 +107,8 @@ export default async function Landing() {
               </Reveal>
               <Reveal delay={120}>
                 <p className="lede mt-6 max-w-[34rem] text-fg/70">
-                  {cat.totals.offers} vetted finance offers from brands like {brandsLine}. Your own tracked links, live clicks by platform,
-                  and earnings of up to <b className="font-semibold text-fg">{fmt(cat.totals.maxNetCents)}</b> per approved action.
+                  One application unlocks {cat.totals.offers} vetted finance affiliate offers from brands like {brandsLine}. You see the payout
+                  before you post, every click shows up live, and single approved actions pay up to <b className="font-semibold text-fg">{fmt(cat.totals.maxNetCents)}</b>.
                 </p>
               </Reveal>
               <Reveal delay={180}>
@@ -107,7 +116,7 @@ export default async function Landing() {
                   <Link href="/apply" className="btn-primary group !min-h-[52px] !px-7 !text-[16px]">Apply now <I.arrow className="h-4 w-4 transition group-hover:translate-x-0.5" /></Link>
                   <a href="#offers" className="btn-ghost !min-h-[52px] !px-6 !text-[16px]">See the offers</a>
                 </div>
-                <p className="mt-4 text-[13px] text-muted">Takes 3 minutes. No fees, ever.</p>
+                <p className="mt-4 text-[13px] text-muted">Takes 3 minutes. No fees, no minimum following.</p>
               </Reveal>
             </div>
             <Reveal delay={150}><HeroVisual /></Reveal>
@@ -133,7 +142,7 @@ export default async function Landing() {
 
         {/* Logo wall */}
         <section aria-label="Advertisers in the network" className="py-6">
-          <p className="mb-6 text-center text-[13px] font-medium text-muted">Promote brands your audience already knows</p>
+          <h2 className="mb-6 text-center text-[13px] font-medium text-muted">Finance brands your audience already knows and trusts</h2>
           <div className="mask-x space-y-3 overflow-hidden">
             {[rowA, rowB].map((row, r) => (
               <div key={r} className={`marquee ${r ? 'marquee-rev' : ''}`} style={{ ['--dur' as string]: `${70 + r * 12}s` }}>
@@ -339,6 +348,12 @@ export default async function Landing() {
         </section>
       </main>
 
+      <nav aria-label="Guides" className="mx-auto max-w-6xl px-4 pb-2 pt-10 sm:px-6">
+        <h2 className="label">Creator guides</h2>
+        <ul className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-[14px]">
+          {GUIDES.map((g) => <li key={g.path}><Link href={g.path} className="text-fg/75 underline-offset-4 hover:text-uv hover:underline">{g.label}</Link></li>)}
+        </ul>
+      </nav>
       <LegalFooter brandName={brand.name} />
 
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-white/60 bg-pearl/85 p-3 backdrop-blur-xl sm:hidden">
