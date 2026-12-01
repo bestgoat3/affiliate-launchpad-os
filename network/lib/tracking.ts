@@ -71,8 +71,17 @@ export function buildDestination(base: string, template: string, vars: Record<st
   return url.toString();
 }
 
-const BOT_RE = /bot|crawl|spider|slurp|facebookexternalhit|preview|headless|curl|wget|python-requests|httpclient|axios|node-fetch|go-http|monitor|lighthouse/i;
-export function isBot(ua: string): boolean { return !ua || BOT_RE.test(ua); }
+// Word-boundary / token patterns only: a bare /bot/ also matched real phones such as "CUBOT X30".
+// Link-preview fetchers (WhatsApp, Telegram, Slack, Discord, iMessage via facebookexternalhit/Twitterbot...) stay bots.
+const BOT_RE = new RegExp([
+  String.raw`\bbot\b`, String.raw`[a-z]bot[\/\-_;]`, String.raw`\+https?:\/\/`, 'crawler', 'crawling', 'spider', 'slurp',
+  'googlebot', 'bingbot', 'applebot', 'yandexbot', 'duckduckbot', 'baiduspider', 'petalbot', 'ahrefsbot', 'semrushbot', 'mj12bot', 'dotbot',
+  'twitterbot', 'slackbot', 'telegrambot', 'discordbot', 'linkedinbot', 'pinterestbot', 'redditbot', 'facebookbot',
+  'facebookexternalhit', 'facebookcatalog', 'meta-externalagent', 'whatsapp', 'skypeuripreview', 'vkshare', 'embedly', 'iframely', 'snapchat-preview',
+  'preview', 'headless', 'phantomjs', 'puppeteer', 'playwright', String.raw`\bcurl\/`, String.raw`\bwget\/`, 'python-requests', 'python-urllib', 'httpclient',
+  String.raw`\baxios\/`, 'node-fetch', 'go-http', 'okhttp', 'lighthouse', 'uptimerobot', 'pingdom', 'statuscake',
+].join('|'), 'i');
+export function isBot(ua: string): boolean { return !ua || !ua.trim() || BOT_RE.test(ua); }
 
 export function parseUA(ua: string): { device: string; os: string; browser: string } {
   const device = /ipad|tablet/i.test(ua) ? 'tablet' : /mobi|iphone|android/i.test(ua) ? 'mobile' : 'desktop';
@@ -115,13 +124,13 @@ export async function logClick(c: ClickInput): Promise<void> {
   const bot = isBot(c.ua);
   const utm = { ...c.utm, source: sourceFrom(c.referrer, c.utm.utm_source, ua.browser) };
   const dup = await one<{ n: string }>(
-    `select count(*) n from clicks where ip_hash=$1 and offer_id=$2 and ts > now() - interval '24 hours'`, [ipHash, c.link.offerId]);
-  const recentFromIp = Number(dup?.n ?? 0);
+    `select count(*) n from clicks where ip_hash=$1 and offer_id=$2 and not is_bot and ts > now() - interval '24 hours'`, [ipHash, c.link.offerId]);
+  const recentFromIp = Number(dup?.n ?? 0); // human clicks only: a crawler preview must not make the real visitor non-unique
   await q(
     `insert into clicks (id, link_id, partner_id, offer_id, ip_hash, user_agent, device, os, browser, country, region, referrer, utm, is_unique, is_bot, is_demo)
      values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)`,
     [c.clickId, c.link.linkId, c.link.partnerId, c.link.offerId, ipHash, c.ua.slice(0, 400), ua.device, ua.os, ua.browser,
-      c.country || null, c.region || null, c.referrer.slice(0, 500) || null, JSON.stringify(utm), recentFromIp === 0, bot, c.link.isDemo]);
+      c.country || null, c.region || null, c.referrer.slice(0, 500) || null, JSON.stringify(utm), !bot && recentFromIp === 0, bot, c.link.isDemo]);
   await q(`update partners set last_click_at = now(), first_click_at = coalesce(first_click_at, now()) where id=$1`, [c.link.partnerId]);
   if (bot) await flag('bot_click', c.link.partnerId, c.clickId, `Bot or script user agent: ${c.ua.slice(0, 120)}`);
   if (recentFromIp === 5) await flag('duplicate_ip', c.link.partnerId, c.clickId, `Same IP clicked this offer 6+ times in 24h.`);

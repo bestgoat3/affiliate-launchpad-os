@@ -6,6 +6,8 @@ do $$ begin
     create role app_partner nologin;
   end if;
 end $$;
+-- Managed Postgres (Supabase, Neon, ...): the app role is not a superuser, so `set role app_partner` needs membership.
+do $$ begin execute format('grant app_partner to %I', current_user); exception when others then null; end $$;
 
 create table if not exists settings (
   key text primary key,
@@ -338,6 +340,17 @@ language sql stable security definer set search_path = public as $$
 $$;
 revoke all on function posted_cutoff() from public;
 
+-- The report timezone (settings.report_timezone): every day / week / month boundary in admin and partner views uses it,
+-- so a day's totals equal the network's daily report.
+create or replace function report_tz() returns text
+language sql stable security definer set search_path = public as $$
+  select coalesce((select value #>> '{}' from settings where key = 'report_timezone'), 'America/Los_Angeles')
+$$;
+revoke all on function report_tz() from public;
+
+-- Data repair: older imports could mark ledger rows 'paid' without a payout (network "paid" status). Only a payout pays.
+update ledger set status = 'approved' where status = 'paid' and payout_id is null;
+
 alter table ledger add column if not exists notified_at timestamptz;
 alter table conversions drop constraint if exists conversions_gross_cents_check;
 alter table reconciliations add column if not exists source text not null default 'manual';
@@ -417,7 +430,7 @@ language sql stable security definer set search_path = public as $$
       coalesce(sum(l.net_cents) filter (where l.status <> 'reversed'), 0) as net,
       count(*) filter (where l.kind = 'commission' and l.status <> 'reversed') as conv
     from partners p
-    left join ledger l on l.partner_id = p.id and l.occurred_at >= date_trunc('month', now()) and l.occurred_at < posted_cutoff()
+    left join ledger l on l.partner_id = p.id and l.occurred_at >= (date_trunc('month', now() at time zone report_tz()) at time zone report_tz()) and l.occurred_at < posted_cutoff()
     where (p.leaderboard_opt_in or p.id = app_partner_id()) and p.status = 'active'
       and p.is_demo = (select is_demo from partners where id = app_partner_id())
     group by p.id
@@ -432,6 +445,7 @@ alter table sessions add column if not exists mfa_ok boolean not null default tr
 alter table users add column if not exists totp_pending text;
 
 grant execute on function posted_cutoff() to app_partner;
+grant execute on function report_tz() to app_partner;
 -- Admin revenue reads go through this view so unposted revenue never leaks into totals.
 drop view if exists posted_ledger;
 create view posted_ledger as select * from ledger where occurred_at < posted_cutoff();

@@ -8,8 +8,10 @@ import { clientIp } from '@/lib/redirect';
 
 export const dynamic = 'force-dynamic';
 
+// Network "paid" means the network paid us, not that we paid the partner: it maps to approved.
+// Only recordPayout (an actual payout) ever marks partner money as paid.
 const STATUS: Record<string, ConvStatus> = {
-  pending: 'pending', approved: 'approved', approve: 'approved', confirmed: 'approved', paid: 'paid',
+  pending: 'pending', approved: 'approved', approve: 'approved', confirmed: 'approved', paid: 'approved',
   reversed: 'reversed', rejected: 'reversed', declined: 'reversed', chargeback: 'reversed', '0': 'pending', '1': 'approved', '2': 'reversed',
 };
 
@@ -40,21 +42,34 @@ async function handle(req: NextRequest, params: URLSearchParams) {
   const g = (...keys: string[]) => keys.map((k) => params.get(k)).find((v) => v != null && v !== '' && !/^\{.*\}$/.test(v!)) ?? null;
   const clickId = g('click_id', 's1', 'clickid', 'subid', 'sub1', 'aff_sub');
   const txid = g('txid', 'transaction_id', 'conversion_id', 'tid');
-  const amountRaw = g('amount', 'payout', 'revenue', 'commission');
+  const AMOUNT_KEYS = ['amount', 'payout', 'revenue', 'commission'];
+  const amountRaw = g(...AMOUNT_KEYS);
+  const amountParam = AMOUNT_KEYS.some((k) => params.has(k));
   const statusRaw = g('status');
+  const partnerSlug = g('partner', 's2');
+  const subSlug = g('sub', 's3');
+  const contentUnit = g('cu', 'content_unit');
   const evt = g('event_time');
   const occurredAt = evt && /^\d{9,11}$/.test(evt) ? new Date(Number(evt) * 1000) : undefined;
   let amountCents: number | null = null;
   if (amountRaw) { try { amountCents = parseDollars(amountRaw); } catch { amountCents = null; } }
   const raw = Object.fromEntries(Array.from(params.entries()).filter(([k]) => k !== 'token'));
   const run = (await q(`insert into sync_runs(kind, status, detail) values ('postback','running',$1) returning id`, [JSON.stringify(raw)]))[0];
+  // An amount param that is empty, an unfilled macro or not a dollar amount (abc, 700.005) must never fall back to the
+  // offer's stored (estimated) payout. The offer default is used only with an explicit status and no amount param at all.
+  const reject = async (error: string) => {
+    await q(`update sync_runs set status='failed', finished_at=now(), detail = detail || $2 where id=$1`, [run.id, JSON.stringify({ error })]);
+    return NextResponse.json({ ok: false, error }, { status: 400 });
+  };
+  if (amountParam && amountCents == null) return reject('bad or missing amount');
+  if (!amountParam && !statusRaw) return reject('missing amount');
   try {
     let r: any;
     if (!statusRaw && txid && amountCents != null) {
-      r = await upsertNetworkAmount({ source: 'postback', txid, clickId, amountCents, occurredAt, raw });
+      r = await upsertNetworkAmount({ source: 'postback', txid, clickId, partnerSlug, subSlug, contentUnit, amountCents, occurredAt, raw });
     } else {
       const status = STATUS[(statusRaw ?? 'pending').toLowerCase()] ?? 'pending';
-      r = await ingestConversion({ source: 'postback', clickId, externalId: txid, status, grossCents: amountCents != null ? Math.max(0, amountCents) : null, occurredAt, raw });
+      r = await ingestConversion({ source: 'postback', clickId, partnerSlug, subSlug, contentUnit, externalId: txid, status, grossCents: amountCents != null ? Math.max(0, amountCents) : null, occurredAt, raw });
     }
     await q(`update sync_runs set status=$2, finished_at=now(), detail = detail || $3 where id=$1`, [run.id, r.conversionId ? 'ok' : 'skipped', JSON.stringify(r)]);
     return NextResponse.json({ ok: true, ...r });

@@ -107,7 +107,8 @@ export async function runDaily(): Promise<Record<string, unknown>> {
   if (new Date().getUTCDate() === 1) {
     const month = new Date(Date.now() - 86400000).toLocaleString('en-US', { month: 'long', year: 'numeric' });
     const rows = await q(`select p.id, p.email, p.display_name,
-        coalesce(sum(l.net_cents) filter (where l.occurred_at >= date_trunc('month', now() - interval '1 day') and l.occurred_at < date_trunc('month', now()) and l.status <> 'reversed'),0) net,
+        coalesce(sum(l.net_cents) filter (where l.occurred_at >= (date_trunc('month', (now() at time zone report_tz()) - interval '1 day') at time zone report_tz())
+          and l.occurred_at < (date_trunc('month', now() at time zone report_tz()) at time zone report_tz()) and l.status <> 'reversed'),0) net,
         coalesce(sum(l.net_cents) filter (where l.status='pending'),0) pending,
         coalesce(sum(l.net_cents) filter (where l.status='approved' and l.payout_id is null),0) approved,
         coalesce(sum(l.net_cents) filter (where l.status='paid'),0) paid
@@ -223,7 +224,8 @@ export async function importConversionsCsv(text: string, reportDate?: string): P
     else for (const [n, r] of rows.entries()) {
       try {
         const st = (r[iStatus] ?? '').trim().toLowerCase();
-        const status = (/rev|reject|declin/.test(st) ? 'reversed' : /pend/.test(st) ? 'pending' : /paid/.test(st) ? 'paid' : 'approved') as ConvStatus;
+        // A network "Paid" status means the network paid us: approved. Only recordPayout marks partner money paid.
+        const status = (/rev|reject|declin/.test(st) ? 'reversed' : /pend/.test(st) ? 'pending' : 'approved') as ConvStatus;
         const gross = iPay >= 0 && r[iPay]?.trim() ? parseDollars(r[iPay]) : null;
         const out = await ingestConversion({
           source: 'csv', clickId: iSub >= 0 ? r[iSub]?.trim() : null, externalId: iTx >= 0 ? r[iTx]?.trim() || null : null,

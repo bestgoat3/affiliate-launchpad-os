@@ -178,7 +178,7 @@ export async function approveAllPending(fd: FormData) {
   const admin = await requireAdmin();
   const before = s(fd, 'before'); // approve everything that occurred before this date (e.g. matching an AdsByMoney invoice)
   if (!/^\d{4}-\d{2}-\d{2}$/.test(before)) redirect('/admin/sync?error=date');
-  const rows = await q(`select id from conversions where status='pending' and not is_demo and occurred_at < $1::date`, [before]);
+  const rows = await q(`select id from conversions where status='pending' and not is_demo and occurred_at < (($1::date)::timestamp at time zone report_tz())`, [before]);
   for (const r of rows) await setConversionStatusById(r.id, 'approved');
   await audit(admin, 'conversion.approve_batch', before, { count: rows.length });
   redirect(`/admin/sync?approved=${rows.length}`);

@@ -7,14 +7,18 @@ import { sendEmail, alertOwner } from './email';
  * With next-day posting this runs from the jobs once the revenue has posted, never at ingest.
  */
 export async function notifyConversion(conversionId: string): Promise<void> {
-  const r = await one(`select l.id lid, l.net_cents, l.status, l.notified_at, p.id pid, p.email, p.display_name, p.is_demo, o.name offer,
+  const r = await one(`select l.id lid, l.net_cents, l.status, l.notified_at, l.occurred_at, l.occurred_at < posted_cutoff() as posted, p.id pid, p.email, p.display_name, p.is_demo, o.name offer,
       (select count(*) from ledger x where x.partner_id=p.id and x.kind='commission' and x.notified_at is not null) as already
     from ledger l join partners p on p.id=l.partner_id left join offers o on o.id=l.offer_id
     where l.conversion_id=$1 and l.kind='commission'`, [conversionId]);
-  if (!r || r.notified_at) return;
+  if (!r || r.notified_at || !r.posted) return;
+  // Nothing to celebrate: reversed, $0 or negative (e.g. a first postback with amount 0).
+  if (r.status === 'reversed' || Number(r.net_cents) <= 0) return;
   // Claim the row first so overlapping job runs never double-send.
   const claimed = await q(`update ledger set notified_at=now() where id=$1 and notified_at is null returning id`, [r.lid]);
   if (!claimed.length) return;
+  // The partner row is readable by the partner: only reveal a first conversion once its revenue has posted.
+  await q(`update partners set first_conversion_at = coalesce(first_conversion_at, $2) where id=$1`, [r.pid, r.occurred_at]);
   const net = fmt(Number(r.net_cents));
   await q(`insert into notifications(partner_id, kind, title, body) values ($1,'conversion',$2,$3)`,
     [r.pid, `+${net} on ${r.offer ?? 'an offer'}`, `Status: ${r.status}. It moves to approved once the advertiser confirms it.`]);
