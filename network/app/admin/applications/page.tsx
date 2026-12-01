@@ -1,6 +1,6 @@
 import { fmtInTz } from '@/lib/booking/tz';
 import { getBookingSettings } from '@/lib/booking/service';
-import Link from 'next/link';
+import Link from '@/components/AppLink';
 import { q } from '@/lib/db';
 import { cohortStatus } from '@/lib/settings';
 import { Pill, Field } from '@/components/ui';

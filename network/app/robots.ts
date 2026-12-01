@@ -10,7 +10,9 @@ export default function robots(): MetadataRoute.Robots {
       allow: '/',
       // Private app areas and tracking redirects. Creator (/c) and bridge (/o) pages stay crawlable
       // so their noindex tag is seen and honored.
-      disallow: ['/admin', '/app', '/api/', '/invite/', '/l/', '/go/', '/login/2fa'],
+      // Rules are prefix matches: '/app' alone would also block the public /apply page, so match the exact path
+      // ('$') and the folder ('/app/') instead.
+      disallow: ['/admin$', '/admin/', '/admin?', '/app$', '/app/', '/app?', '/api/', '/invite/', '/l/', '/go/', '/login/2fa'],
     }],
     sitemap: `${base}/sitemap.xml`,
     host: base,

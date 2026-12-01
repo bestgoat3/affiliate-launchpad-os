@@ -25,7 +25,7 @@ export function GoalTracker({ action, goalCents, earnedCents, avgConvCents, cvr,
             <div className="h-full rounded-full bg-gradient-to-r from-uv to-[#9C7BFF] transition-[width] duration-500" style={{ width: `${p}%` }} />
           </div>
           <div className="mt-4 grid grid-cols-2 gap-2" aria-live="polite">
-            <div className="rounded-[12px] bg-line/[.04] p-3"><div className="label">Clicks / day</div><div className="num mt-1 text-xl font-semibold">{remaining === 0 ? '—' : avg ? Math.ceil(clicksDay).toLocaleString() : '…'}</div></div>
+            <div className="rounded-[12px] bg-line/[.04] p-3"><div className="label">Clicks / day</div><div className="num mt-1 text-xl font-semibold">{remaining === 0 ? '—' : avg ? Math.ceil(clicksDay).toLocaleString('en-US') : '…'}</div></div>
             <div className="rounded-[12px] bg-line/[.04] p-3"><div className="label">Conv. / day</div><div className="num mt-1 text-xl font-semibold">{remaining === 0 ? '—' : avg ? convDay.toFixed(1) : '…'}</div></div>
           </div>
           <p className="mt-3 text-[13px] text-muted">{remaining === 0 ? 'Goal hit. Raise the bar?' : avg ? `For the next ${daysLeft} days, at your ${(rate * 100).toFixed(1)}% conversion rate.` : 'Your first conversion unlocks the daily plan.'}</p>

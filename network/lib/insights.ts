@@ -91,14 +91,14 @@ export async function networkInsights(rangeKey = 'month', demo = false, from?: s
     one(`select
         (select count(*)::int from clicks where not is_bot and is_demo=$1 and ${W('ts')}) clicks,
         (select count(*)::int from clicks where not is_bot and is_unique and is_demo=$1 and ${W('ts')}) uniques,
-        count(*) filter (where kind='commission' and status <> 'reversed')::int conversions,
+        count(*) filter (where kind='commission' and not sync_adj and status <> 'reversed')::int conversions,
         coalesce(sum(gross_cents) filter (where status <> 'reversed'),0)::bigint gross,
         coalesce(sum(net_cents) filter (where status <> 'reversed'),0)::bigint partner_net,
         coalesce(sum(platform_cents) filter (where status <> 'reversed'),0)::bigint platform
       from posted_ledger where is_demo=$1 and ${W('occurred_at')}`, [demo]),
     one(`select
         (select count(*)::int from clicks where not is_bot and is_demo=$1 and ${WP('ts')}) clicks,
-        count(*) filter (where kind='commission' and status <> 'reversed')::int conversions,
+        count(*) filter (where kind='commission' and not sync_adj and status <> 'reversed')::int conversions,
         coalesce(sum(gross_cents) filter (where status <> 'reversed'),0)::bigint gross
       from posted_ledger where is_demo=$1 and ${WP('occurred_at')}`, [demo]),
     // House revenue: AdsByMoney revenue with no creator attached (the owner's own traffic), posted rule applied.
@@ -107,26 +107,26 @@ export async function networkInsights(rangeKey = 'month', demo = false, from?: s
     one(`select coalesce(sum(gross_cents),0)::bigint v from conversions where partner_id is null and status <> 'reversed' and is_demo=$1
       and occurred_at < posted_cutoff() and ${WP('occurred_at')}`, [demo]),
     q(`select coalesce(c.source, c.utm->>'source','direct') k, count(c.id)::int clicks, count(l.id)::int conv
-      from clicks c left join posted_ledger l on l.click_id=c.id and l.kind='commission' and l.status <> 'reversed'
+      from clicks c left join posted_ledger l on l.click_id=c.id and l.kind='commission' and not l.sync_adj and l.status <> 'reversed'
       where not c.is_bot and c.is_demo=$1 and ${W('c.ts')} group by 1`, [demo]),
     q(`select coalesce(device,'unknown') k, count(*)::int n from clicks where not is_bot and is_demo=$1 and ${W('ts')} group by 1 order by 2 desc`, [demo]),
     q(`select coalesce(os,'Other') k, count(*)::int n from clicks where not is_bot and is_demo=$1 and ${W('ts')} group by 1 order by 2 desc`, [demo]),
     q(`select coalesce(nullif(country,''),'??') k, count(*)::int n from clicks where not is_bot and is_demo=$1 and ${W('ts')} group by 1 order by 2 desc limit 12`, [demo]),
     q(`select o.vertical,
         (select count(*)::int from clicks c join offers oo on oo.id=c.offer_id where oo.vertical=o.vertical and not c.is_bot and c.is_demo=$1 and ${W('c.ts')}) clicks,
-        (select count(*)::int from posted_ledger l join offers oo on oo.id=l.offer_id where oo.vertical=o.vertical and l.kind='commission' and l.status <> 'reversed' and l.is_demo=$1 and ${W('l.occurred_at')}) conv,
+        (select count(*)::int from posted_ledger l join offers oo on oo.id=l.offer_id where oo.vertical=o.vertical and l.kind='commission' and not l.sync_adj and l.status <> 'reversed' and l.is_demo=$1 and ${W('l.occurred_at')}) conv,
         (select coalesce(sum(l.gross_cents),0)::bigint from posted_ledger l join offers oo on oo.id=l.offer_id where oo.vertical=o.vertical and l.status <> 'reversed' and l.is_demo=$1 and ${W('l.occurred_at')}) gross
       from (select distinct vertical from offers) o`, [demo]),
     q(`select o.name, o.vertical,
         (select count(*)::int from clicks c where c.offer_id=o.id and not c.is_bot and c.is_demo=$1 and ${W('c.ts')}) clicks,
-        (select count(*)::int from posted_ledger l where l.offer_id=o.id and l.kind='commission' and l.status <> 'reversed' and l.is_demo=$1 and ${W('l.occurred_at')}) conv,
+        (select count(*)::int from posted_ledger l where l.offer_id=o.id and l.kind='commission' and not l.sync_adj and l.status <> 'reversed' and l.is_demo=$1 and ${W('l.occurred_at')}) conv,
         (select coalesce(sum(l.gross_cents),0)::bigint from posted_ledger l where l.offer_id=o.id and l.status <> 'reversed' and l.is_demo=$1 and ${W('l.occurred_at')}) gross
       from offers o`, [demo]),
     // Last 13 complete+current weeks (Monday start, report timezone).
     q(`with w as (select generate_series(date_trunc('week', now() at time zone report_tz())::date - 84, date_trunc('week', now() at time zone report_tz())::date, interval '7 day')::date wk)
       select to_char(w.wk,'YYYY-MM-DD') week,
         (select count(*)::int from clicks c where not c.is_bot and c.is_demo=$1 and (c.ts at time zone report_tz())::date >= w.wk and (c.ts at time zone report_tz())::date < w.wk + 7) clicks,
-        (select count(*)::int from posted_ledger l where l.kind='commission' and l.status <> 'reversed' and l.is_demo=$1 and (l.occurred_at at time zone report_tz())::date >= w.wk and (l.occurred_at at time zone report_tz())::date < w.wk + 7) conv,
+        (select count(*)::int from posted_ledger l where l.kind='commission' and not l.sync_adj and l.status <> 'reversed' and l.is_demo=$1 and (l.occurred_at at time zone report_tz())::date >= w.wk and (l.occurred_at at time zone report_tz())::date < w.wk + 7) conv,
         (select coalesce(sum(l.gross_cents),0)::bigint from posted_ledger l where l.status <> 'reversed' and l.is_demo=$1 and (l.occurred_at at time zone report_tz())::date >= w.wk and (l.occurred_at at time zone report_tz())::date < w.wk + 7) gross,
         (select coalesce(sum(x.gross_cents),0)::bigint from conversions x where x.partner_id is null and x.status <> 'reversed' and x.is_demo=$1 and x.occurred_at < posted_cutoff() and (x.occurred_at at time zone report_tz())::date >= w.wk and (x.occurred_at at time zone report_tz())::date < w.wk + 7) house
       from w order by w.wk`, [demo]),
@@ -137,7 +137,7 @@ export async function networkInsights(rangeKey = 'month', demo = false, from?: s
       where p.is_demo=$1 and p.status <> 'removed' group by p.id, 2`, [demo]),
     q(`select p.id, p.display_name, p.socials, p.profile,
         (select count(*)::int from clicks c where c.partner_id=p.id and not c.is_bot and ${W('c.ts')}) clicks,
-        (select count(*)::int from posted_ledger l where l.partner_id=p.id and l.kind='commission' and l.status <> 'reversed' and ${W('l.occurred_at')}) conv,
+        (select count(*)::int from posted_ledger l where l.partner_id=p.id and l.kind='commission' and not l.sync_adj and l.status <> 'reversed' and ${W('l.occurred_at')}) conv,
         (select coalesce(sum(l.net_cents),0)::bigint from posted_ledger l where l.partner_id=p.id and l.status <> 'reversed' and ${W('l.occurred_at')}) net
       from partners p where p.is_demo=$1 and p.status <> 'removed'`, [demo]),
     one(`select count(*) filter (where kind='view')::int views from page_events e join partners p on p.id=e.partner_id where p.is_demo=$1 and ${W('e.ts')}`, [demo]),

@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/AppLink';
 import { Field } from '@/components/ui';
 import { brand } from '@/lib/settings';
 import { FlowFrame, FlowCard, Alert } from '@/components/flows/Flow';

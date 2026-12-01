@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/AppLink';
 import { brand } from '@/lib/settings';
 import { one } from '@/lib/db';
 import { liveBooking, getBookingSettings, invitePayload } from '@/lib/booking/service';

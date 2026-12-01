@@ -110,6 +110,13 @@ export async function ingestConversion(input: IngestInput): Promise<IngestResult
     };
     const existing = (await t.query(`select * from conversions where dedupe_key=$1 for update`, [dedupeKey]))[0];
     if (existing) return onExisting(existing);
+    // No transaction id: the same sale may already exist under the network's id (postback 'net:<txid>').
+    // Match it by click so a CSV without a transaction column never books the sale twice.
+    if (!input.externalId && a.clickId) {
+      const same = await t.query(`select * from conversions where click_id=$1 and dedupe_key not like 'net:abm-day:%' order by created_at for update`, [a.clickId]);
+      if (same.length === 1) return onExisting(same[0]);
+      if (same.length > 1) return { conversionId: same[0].id, created: false, statusChanged: false, reason: 'click already has several conversions; add a transaction id column' } as IngestResult;
+    }
 
     let gross = input.grossCents ?? null;
     if (gross == null && a.offerId) gross = (await t.query(`select gross_payout_cents from offers where id=$1`, [a.offerId]))[0]?.gross_payout_cents ?? 0;
@@ -133,9 +140,10 @@ async function notifyIfPosted(res: IngestResult) {
 async function writeCommission(t: Q, conv: any, partnerId: string, offerId: string | null, gross: number, occurred: Date, isDemo: boolean) {
   const s = split(gross, await cutFor(t, partnerId, offerId));
   await t.query(
-    `insert into ledger (conversion_id, partner_id, offer_id, kind, gross_cents, cut_bps, platform_cents, net_cents, status, occurred_at, is_demo, click_id)
-     values ($1,$2,$3,'commission',$4,$5,$6,$7,$8,$9,$10,$11)`,
-    [conv.id, partnerId, offerId, s.gross_cents, s.cut_bps, s.platform_cents, s.net_cents, inbound(conv.status), occurred, isDemo, conv.click_id ?? null],
+    `insert into ledger (conversion_id, partner_id, offer_id, kind, gross_cents, cut_bps, platform_cents, net_cents, status, occurred_at, is_demo, click_id, sync_adj)
+     values ($1,$2,$3,'commission',$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
+    [conv.id, partnerId, offerId, s.gross_cents, s.cut_bps, s.platform_cents, s.net_cents, inbound(conv.status), occurred, isDemo, conv.click_id ?? null,
+      String(conv.dedupe_key ?? '').startsWith('net:abm-day:')],
   );
   if (conv.status === 'reversed') await settleToTarget(t, conv, 0);
   // partners.first_conversion_at is set when the revenue posts (notifyConversion), never at ingest.

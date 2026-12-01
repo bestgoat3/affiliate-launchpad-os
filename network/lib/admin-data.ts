@@ -31,7 +31,7 @@ export async function totals(r: Range, demo: boolean) {
   const block = async (from: string, to: string) => (await one(`select
       (select count(*)::int from clicks where not is_bot and is_demo=$1 and ts >= ${from} and ts < ${to}) clicks,
       (select count(*)::int from clicks where not is_bot and is_unique and is_demo=$1 and ts >= ${from} and ts < ${to}) uniques,
-      count(*) filter (where kind='commission' and status <> 'reversed')::int conversions,
+      count(*) filter (where kind='commission' and not sync_adj and status <> 'reversed')::int conversions,
       coalesce(sum(gross_cents) filter (where status <> 'reversed'),0)::int gross,
       coalesce(sum(net_cents) filter (where status <> 'reversed'),0)::int partner_net,
       coalesce(sum(platform_cents) filter (where status <> 'reversed'),0)::int profit,
@@ -55,7 +55,7 @@ export async function leaderboard(r: Range, demo: boolean) {
   return q(`select p.id, p.display_name, p.slug, p.tier, p.cut_bps, p.status,
       coalesce(sum(l.net_cents) filter (where l.status <> 'reversed'),0)::int net,
       coalesce(sum(l.platform_cents) filter (where l.status <> 'reversed'),0)::int profit,
-      count(l.id) filter (where l.kind='commission' and l.status <> 'reversed')::int conversions,
+      count(l.id) filter (where l.kind='commission' and not l.sync_adj and l.status <> 'reversed')::int conversions,
       (select count(*)::int from clicks c where c.partner_id=p.id and not c.is_bot and c.ts >= ${r.from} and c.ts < ${r.to}) clicks,
       (select coalesce(sum(net_cents),0)::int from posted_ledger x where x.partner_id=p.id and x.status <> 'reversed' and x.occurred_at >= ${r.prevFrom} and x.occurred_at < ${r.prevTo}) prev_net
     from partners p left join posted_ledger l on l.partner_id=p.id and l.occurred_at >= ${r.from} and l.occurred_at < ${r.to}
@@ -65,7 +65,7 @@ export async function leaderboard(r: Range, demo: boolean) {
 export async function offerPerformance(r: Range, demo: boolean) {
   return q(`select o.id, o.name, o.slug, o.visible,
       (select count(*)::int from clicks c where c.offer_id=o.id and not c.is_bot and c.is_demo=$1 and c.ts >= ${r.from} and c.ts < ${r.to}) clicks,
-      count(l.id) filter (where l.kind='commission' and l.status <> 'reversed')::int conversions,
+      count(l.id) filter (where l.kind='commission' and not l.sync_adj and l.status <> 'reversed')::int conversions,
       coalesce(sum(l.gross_cents) filter (where l.status <> 'reversed'),0)::int gross,
       coalesce(sum(l.platform_cents) filter (where l.status <> 'reversed'),0)::int profit,
       (select p.display_name from posted_ledger x join partners p on p.id=x.partner_id where x.offer_id=o.id and x.is_demo=$1 and x.status <> 'reversed' and x.occurred_at >= ${r.from} and x.occurred_at < ${r.to}
@@ -79,7 +79,7 @@ export async function activity(demo: boolean, limit = 25) {
       from clicks c join partners p on p.id=c.partner_id join offers o on o.id=c.offer_id where c.is_demo=$1 order by c.ts desc limit $2)
     union all
     (select 'conversion', l.occurred_at, p.display_name, o.name, l.status, l.gross_cents from posted_ledger l join partners p on p.id=l.partner_id left join offers o on o.id=l.offer_id
-      where l.kind='commission' and l.is_demo=$1 order by l.occurred_at desc limit $2)
+      where l.kind='commission' and not l.sync_adj and l.is_demo=$1 order by l.occurred_at desc limit $2)
     order by at desc limit $2`, [demo, limit]);
 }
 
@@ -100,7 +100,7 @@ export async function isDemoMode(): Promise<boolean> {
 
 export async function sourceBreakdown(r: Range, demo: boolean) {
   return q(`select coalesce(c.source, c.utm->>'source','direct') k, count(c.id)::int clicks, count(c.id) filter (where c.is_unique)::int uniques,
-      count(l.id)::int conv, coalesce(sum(l.gross_cents),0)::int gross
+      count(l.id) filter (where not l.sync_adj)::int conv, coalesce(sum(l.gross_cents),0)::int gross
     from clicks c left join posted_ledger l on l.click_id=c.id and l.kind='commission' and l.status <> 'reversed'
     where not c.is_bot and c.is_demo=$1 and c.ts >= ${r.from} and c.ts < ${r.to} group by 1`, [demo]);
 }

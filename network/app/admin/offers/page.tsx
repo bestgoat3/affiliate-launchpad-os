@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/AppLink';
 import { q } from '@/lib/db';
 import { getSetting } from '@/lib/settings';
 import { PageHead, Pill, Field } from '@/components/ui';
@@ -49,7 +49,7 @@ export default async function AdminOffers({ searchParams }: { searchParams: Prom
                   <div className="min-w-0">
                     <div className="font-medium">{o.name} <Pill tone="warn">May show your name — replace with a direct brand link</Pill></div>
                     <div className="truncate font-mono text-xs text-muted">{o.destination_url}</div>
-                    {c && <div className={`mt-1 text-xs ${c.safe ? 'text-good' : 'text-bad'}`}>{c.safe ? 'Check passed' : 'Check failed'}{c.hits?.length ? ` — found: ${c.hits.join(', ')}` : ''}{c.error ? ` — ${c.error}` : ''} · lands on <span className="font-mono">{(() => { try { return new URL(c.final_url).host + new URL(c.final_url).pathname.slice(0, 40); } catch { return c.final_url; } })()}</span> · {new Date(c.at).toLocaleString('en-US')}</div>}
+                    {c && <div className={`mt-1 text-xs ${c.safe ? 'text-good' : 'text-bad'}`}>{c.safe ? 'Check passed' : 'Check failed'}{c.hits?.length ? ` — found: ${c.hits.join(', ')}` : ''}{c.error ? ` — ${c.error}` : ''} · lands on <span className="font-mono">{(() => { try { return new URL(c.final_url).host + new URL(c.final_url).pathname.slice(0, 40); } catch { return c.final_url; } })()}</span> · {new Date(c.at).toLocaleString('en-US', { timeZone: 'America/Los_Angeles' }) + ' PT'}</div>}
                   </div>
                   <div className="flex shrink-0 flex-wrap gap-2">
                     <form action={checkOfferLink}><input type="hidden" name="id" value={o.id} /><button className="btn-ghost btn-sm" title="Opens the link once from our server (counts as one click on the network)">Check link</button></form>

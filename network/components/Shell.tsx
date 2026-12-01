@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/AppLink';
 import { Aurora, Logo } from './ui';
 import ThemeToggle from './ThemeToggle';
 import NavLink from './NavLink';

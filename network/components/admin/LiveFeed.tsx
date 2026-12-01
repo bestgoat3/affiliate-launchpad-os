@@ -3,12 +3,17 @@ import { useEffect, useRef, useState } from 'react';
 
 type Item = { kind: string; at: string; partner: string; offer: string | null; detail: string | null; amount: number | null };
 const money = (c: number) => '$' + (c / 100).toLocaleString('en-US', { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 });
-const ago = (iso: string, now: number) => {
+// Before mount (server render + hydration) the time is an absolute Pacific time, identical on server and browser,
+// so hydration never mismatches. Relative "12s ago" starts after mount.
+const TZ = 'America/Los_Angeles';
+const stamp = (iso: string) => new Date(iso).toLocaleString('en-US', { timeZone: TZ, month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+const ago = (iso: string, now: number | null) => {
+  if (now == null) return stamp(iso);
   const s = Math.max(0, Math.round((now - new Date(iso).getTime()) / 1000));
   if (s < 60) return `${s}s ago`;
   if (s < 3600) return `${Math.floor(s / 60)}m ago`;
   if (s < 86400) return `${Math.floor(s / 3600)}h ago`;
-  return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  return new Date(iso).toLocaleDateString('en-US', { timeZone: TZ, month: 'short', day: 'numeric' });
 };
 
 /** Live clicks + conversions. Polls /admin/feed every 10s with a since-cursor; pauses while the tab is hidden. */
@@ -16,9 +21,10 @@ export default function LiveFeed({ initial, demo }: { initial: Item[]; demo: boo
   const [items, setItems] = useState<Item[]>(initial);
   const [fresh, setFresh] = useState<Set<string>>(new Set());
   const [status, setStatus] = useState<'live' | 'paused' | 'offline'>('live');
-  const [now, setNow] = useState(() => Date.now());
+  const [now, setNow] = useState<number | null>(null);
   const cursor = useRef<string>(initial[0]?.at ?? new Date(0).toISOString());
 
+  useEffect(() => { setNow(Date.now()); }, []);
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
     let stopped = false;
@@ -71,7 +77,7 @@ export default function LiveFeed({ initial, demo }: { initial: Item[]; demo: boo
                 </div>
                 <div className="shrink-0 text-right">
                   {f.amount != null && <div className="num text-[13px] font-semibold text-good">+{money(f.amount)}</div>}
-                  <div className="num text-[11px] text-muted">{ago(f.at, now)}</div>
+                  <div className="num text-[11px] text-muted"><time dateTime={f.at} title={stamp(f.at) + ' PT'}>{ago(f.at, now)}</time></div>
                 </div>
               </li>
             );

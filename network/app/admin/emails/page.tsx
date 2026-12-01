@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/AppLink';
 import { q } from '@/lib/db';
 import { Pill, Field } from '@/components/ui';
 import { AdminHead, TableWrap, Avatar, Banner } from '@/components/admin/kit';
@@ -21,7 +21,7 @@ export default async function Emails({ searchParams }: { searchParams: Promise<R
       <Tabs items={[['log', 'Send log'], ['templates', 'Templates']]} current={tab} />
       {tab === 'log' ? (
         <div className="card overflow-x-auto"><table className="table"><thead><tr><th>When</th><th>To</th><th>Template</th><th>Subject</th><th>Status</th></tr></thead>
-          <tbody>{log.map((e: any) => <tr key={e.id}><td className="whitespace-nowrap text-xs">{new Date(e.created_at).toLocaleString('en-US')}</td><td className="text-sm">{e.to_email}</td><td className="text-xs">{e.template}</td><td><Link className="hover:text-uv" href={`/admin/emails/${e.id}`}>{e.subject}</Link></td><td><Pill tone={e.status === 'sent' ? 'good' : e.status === 'failed' ? 'bad' : 'neutral'}>{e.status}</Pill></td></tr>)}</tbody></table></div>
+          <tbody>{log.map((e: any) => <tr key={e.id}><td className="whitespace-nowrap text-xs">{new Date(e.created_at).toLocaleString('en-US', { timeZone: 'America/Los_Angeles' }) + ' PT'}</td><td className="text-sm">{e.to_email}</td><td className="text-xs">{e.template}</td><td><Link className="hover:text-uv" href={`/admin/emails/${e.id}`}>{e.subject}</Link></td><td><Pill tone={e.status === 'sent' ? 'good' : e.status === 'failed' ? 'bad' : 'neutral'}>{e.status}</Pill></td></tr>)}</tbody></table></div>
       ) : (
         <div className="grid gap-4 lg:grid-cols-2">
           {templates.map((t: any) => (

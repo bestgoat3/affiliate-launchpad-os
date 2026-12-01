@@ -170,6 +170,9 @@ create table if not exists ledger (
 create unique index if not exists ledger_one_per_kind on ledger(conversion_id, kind) where kind in ('commission','reversal');
 create index if not exists ledger_partner on ledger(partner_id, occurred_at);
 create index if not exists ledger_click on ledger(click_id);
+-- AdsByMoney day-sync corrections ('net:abm-day:%' conversions) carry money only: they are never counted as conversions or announced.
+alter table ledger add column if not exists sync_adj boolean not null default false;
+update ledger l set sync_adj = true from conversions c where c.id = l.conversion_id and c.dedupe_key like 'net:abm-day:%' and not l.sync_adj;
 
 create table if not exists payouts (
   id uuid primary key default gen_random_uuid(),
@@ -393,7 +396,7 @@ grant select (id, slug, display_name, status, tier, leaderboard_opt_in, onboardi
 grant select, insert, delete on links to app_partner;
 grant select (id, link_id, partner_id, offer_id, ts, device, os, browser, country, region, referrer, utm, is_unique, is_bot) on clicks to app_partner;
 grant select on page_events to app_partner;
-grant select (id, conversion_id, partner_id, offer_id, click_id, kind, net_cents, status, payout_id, occurred_at, created_at) on ledger to app_partner;
+grant select (id, conversion_id, partner_id, offer_id, click_id, kind, net_cents, status, payout_id, occurred_at, created_at, sync_adj) on ledger to app_partner;
 grant select on payouts to app_partner;
 grant select, update (read_at) on notifications to app_partner;
 grant select on challenges to app_partner;
@@ -428,7 +431,7 @@ language sql stable security definer set search_path = public as $$
   with t as (
     select p.id, p.display_name, p.tier,
       coalesce(sum(l.net_cents) filter (where l.status <> 'reversed'), 0) as net,
-      count(*) filter (where l.kind = 'commission' and l.status <> 'reversed') as conv
+      count(*) filter (where l.kind = 'commission' and not l.sync_adj and l.status <> 'reversed') as conv
     from partners p
     left join ledger l on l.partner_id = p.id and l.occurred_at >= (date_trunc('month', now() at time zone report_tz()) at time zone report_tz()) and l.occurred_at < posted_cutoff()
     where (p.leaderboard_opt_in or p.id = app_partner_id()) and p.status = 'active'

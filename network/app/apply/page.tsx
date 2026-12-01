@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/AppLink';
 import { Field } from '@/components/ui';
 import { one } from '@/lib/db';
 import { brand, cohortStatus } from '@/lib/settings';

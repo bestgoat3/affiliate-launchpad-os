@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/AppLink';
 import { fmt } from '@/lib/money';
 
 export function Aurora({ dense = false }: { dense?: boolean }) {

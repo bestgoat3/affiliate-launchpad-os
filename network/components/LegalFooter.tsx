@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/AppLink';
 
 const LINKS: [string, string][] = [
   ['/legal/disclosures', 'Advertiser & affiliate disclosure'],

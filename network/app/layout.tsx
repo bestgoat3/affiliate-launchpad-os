@@ -3,6 +3,7 @@ import { Geist, Geist_Mono, Instrument_Serif } from 'next/font/google';
 import './globals.css';
 import { brand } from '@/lib/settings';
 import StaleDeployGuard from '@/components/StaleDeployGuard';
+import ActionWatchdog from '@/components/ActionWatchdog';
 
 const geist = Geist({ subsets: ['latin'], variable: '--font-geist', display: 'swap' });
 const mono = Geist_Mono({ subsets: ['latin'], variable: '--font-geist-mono', display: 'swap' });
@@ -51,6 +52,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" className={`${geist.variable} ${mono.variable} ${serif.variable}`}>
       <body>
         <StaleDeployGuard />
+        <ActionWatchdog />
         {children}
       </body>
     </html>

@@ -3,7 +3,7 @@ import { requirePartner } from '@/lib/auth';
 import { offerCatalog, partnerLinks } from '@/lib/partner-data';
 import { linkUrls } from '@/lib/links';
 import CopyButton from '@/components/CopyButton';
-import { addSubLink, deleteSubLink, saveSocials, testLink } from '../actions';
+import { addSubLink, deleteSubLink, saveSocials, testLink } from '../../actions';
 import SocialsFields from '@/components/SocialsFields';
 import { normalizeSocials } from '@/lib/socials';
 import { asPartner } from '@/lib/db';

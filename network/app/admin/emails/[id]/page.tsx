@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/AppLink';
 import { notFound } from 'next/navigation';
 import { one } from '@/lib/db';
 import { AdminHead, TableWrap, Avatar, Banner } from '@/components/admin/kit';

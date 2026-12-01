@@ -1,5 +1,6 @@
 import { DAY_KEYS, normalizeBookingSettings } from '@/lib/booking/slots';
 import { getBookingSettings } from '@/lib/booking/service';
+import { cookies } from 'next/headers';
 import { allSettings } from '@/lib/settings';
 import { creatorExperience } from '@/lib/welcome';
 import { centsToDollarsInput } from '@/lib/settings-form';
@@ -44,7 +45,9 @@ export default async function Settings({ searchParams }: { searchParams: Promise
   const bkEff = await getBookingSettings();
   const cx = await creatorExperience();
   const err = sp.error ? ERRORS[sp.error] ?? { text: 'Something was not saved.' } : null;
-  const errText = err ? ((sp.error === 'tiers' || sp.error === 'scoring') && sp.msg ? String(sp.msg).slice(0, 300) : err.text) : '';
+  // The detailed tiers/scoring message comes from our own httpOnly cookie (set by saveSettings), never from the URL.
+  const flash = sp.error === 'tiers' || sp.error === 'scoring' ? (await cookies()).get('settings_err')?.value : undefined;
+  const errText = err ? (flash ? flash.slice(0, 200) : err.text) : '';
   const openIf = (id: SectionId) => err?.section === id;
   const tiers: any[] = Array.isArray(s.tiers) ? s.tiers : [];
   const scoring = s.scoring ?? {};

@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/AppLink';
 import { PageHead, Pill, Empty } from '@/components/ui';
 import { offerRequestInbox } from '@/lib/offer-access';
 import { markOfferApplied } from '../actions';

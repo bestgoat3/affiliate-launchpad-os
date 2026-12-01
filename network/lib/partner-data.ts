@@ -24,9 +24,9 @@ export async function partnerOverview(partnerId: string) {
         coalesce(sum(net_cents) filter (where status='reversed' and kind='commission'),0)::int reversed
       from ledger`))[0];
     const traffic = (await t.query(`select count(*)::int clicks, count(*) filter (where is_unique)::int uniques,
-        (select count(*)::int from ledger where kind='commission' and status <> 'reversed') conversions
+        (select count(*)::int from ledger where kind='commission' and not sync_adj and status <> 'reversed') conversions
       from clicks where not is_bot and ts >= ${PERIODS.month}`))[0];
-    const monthConv = (await t.query(`select count(*)::int n, coalesce(sum(net_cents),0)::int net from ledger where kind='commission' and status <> 'reversed' and occurred_at >= ${PERIODS.month}`))[0];
+    const monthConv = (await t.query(`select count(*) filter (where not sync_adj)::int n, coalesce(sum(net_cents),0)::int net from ledger where kind='commission' and status <> 'reversed' and occurred_at >= ${PERIODS.month}`))[0];
     const daily = await t.query(`select to_char(d, 'Mon DD') label, coalesce(sum(l.net_cents) filter (where l.status <> 'reversed'),0)::int value
       from ${DAYS_30} d
       left join ledger l on ${localDate('l.occurred_at')} = d::date group by d order by d`);
@@ -68,7 +68,7 @@ export async function breakdown(partnerId: string, dim: Dim, since: string = PER
       where not c.is_bot and c.ts >= ${since}
     )
     select cl.k as key, count(*)::int clicks, count(*) filter (where cl.is_unique)::int uniques,
-      count(l.id)::int conversions, coalesce(sum(l.net_cents),0)::int net
+      count(l.id) filter (where not l.sync_adj)::int conversions, coalesce(sum(l.net_cents),0)::int net
     from cl left join ledger l on l.kind='commission' and l.status <> 'reversed' and l.click_id = cl.id
     group by cl.k order by net desc, clicks desc limit 25`));
 }

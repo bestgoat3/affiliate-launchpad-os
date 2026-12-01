@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/AppLink';
 import { requireAdmin } from '@/lib/auth';
 import { isDemoMode } from '@/lib/admin-data';
 import { networkInsights, listMediaKits, recentSnapshots, compact } from '@/lib/insights';

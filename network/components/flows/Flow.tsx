@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/AppLink';
 import './flows.css';
 import { Aurora, Logo } from '@/components/ui';
 import { IconAlert, IconCheck, IconInfo } from './Icons';

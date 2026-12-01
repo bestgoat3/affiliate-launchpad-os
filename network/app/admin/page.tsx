@@ -1,5 +1,5 @@
 import { getSetting, cohortStatus } from '@/lib/settings';
-import Link from 'next/link';
+import Link from '@/components/AppLink';
 import { q } from '@/lib/db';
 import { rangeFor, totals, leaderboard, offerPerformance, activity, syncHealth, isDemoMode, sourceBreakdown } from '@/lib/admin-data';
 import { abmDays } from '@/lib/abm-sync';
@@ -28,7 +28,7 @@ async function daily(demo: boolean): Promise<DayPoint[]> {
             from clicks where not is_bot and is_demo=$1 and ts >= (select t0 from w) group by 1),
       l as (select (occurred_at at time zone (select z from tz))::date as day,
               sum(gross_cents)::bigint gross, sum(platform_cents)::bigint profit,
-              count(*) filter (where kind='commission')::int conv
+              count(*) filter (where kind='commission' and not sync_adj)::int conv
             from posted_ledger where is_demo=$1 and status <> 'reversed' and occurred_at >= (select t0 from w) group by 1)
     select to_char(d.day, 'YYYY-MM-DD') as day, coalesce(c.n,0)::int clicks, coalesce(l.gross,0)::int gross,
       coalesce(l.profit,0)::int profit, coalesce(l.conv,0)::int conversions
@@ -72,7 +72,7 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
         <Link href="/admin/sync" className="chip ml-auto gap-2 !py-1">
           <StatusDot tone={lastDay ? (lastDay.matched ? 'good' : 'bad') : 'idle'} />
           {lastDay ? (lastDay.matched ? `Matched to the cent · ${lastDay.day}` : `Gap ${fmt(lastDay.theirs_gross_cents - lastDay.ours_gross_cents)} · ${lastDay.day}`) : 'Waiting for first AdsByMoney sync'}
-          <span className="text-muted">· last sync {health?.last_sync ? new Date(health.last_sync).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'never'}</span>
+          <span className="text-muted">· last sync {health?.last_sync ? new Date(health.last_sync).toLocaleString('en-US', { timeZone: 'America/Los_Angeles', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' PT' : 'never'}</span>
         </Link>
         {health && (health.open_flags > 0 || health.failed_7d > 0) && <Link href="/admin/sync" className="chip bg-peach/70"><Icon name="alert" size={13} />{health.open_flags} open flags · {health.failed_7d} failed jobs</Link>}
       </div>

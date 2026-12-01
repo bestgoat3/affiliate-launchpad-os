@@ -40,7 +40,7 @@ export async function coachingStats(partnerId: string): Promise<CoachingStats> {
   return asPartner(partnerId, async (t) => {
     const r = (await t.query(`select
         (select count(*)::int from clicks where not is_bot and ts > now() - interval '30 days') clicks,
-        (select count(*)::int from ledger where kind='commission' and status <> 'reversed' and occurred_at > now() - interval '30 days') conversions,
+        (select count(*)::int from ledger where kind='commission' and not sync_adj and status <> 'reversed' and occurred_at > now() - interval '30 days') conversions,
         (select coalesce(sum(net_cents),0)::int from ledger where status <> 'reversed' and occurred_at > now() - interval '30 days') net_cents`))[0];
     const top = (await t.query(`select o.name from clicks c join partner_offer_catalog() o on o.id=c.offer_id where not c.is_bot and c.ts > now() - interval '30 days'
         group by o.name order by count(*) desc limit 1`))[0];

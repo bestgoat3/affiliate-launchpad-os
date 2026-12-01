@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/AppLink';
 import { fmt } from '@/lib/money';
 import { Icon } from './icons';
 import CountUp from './CountUp';

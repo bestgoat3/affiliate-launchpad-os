@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/AppLink';
 import { requirePartner } from '@/lib/auth';
 import { one } from '@/lib/db';
 import { fmt } from '@/lib/money';

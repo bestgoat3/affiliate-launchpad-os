@@ -124,13 +124,17 @@ function totp(secret) {
   step('guided creator profile (prefilled from application, autosave, photo fallback)');
   await page.fill('[name=password]', 'creatorpass123'); await page.fill('[name=password2]', 'creatorpass123'); await page.click('button:has-text("Create my account")');
   await page.waitForURL(/onboarding/); step('account set up from invite -> onboarding');
-  // /app has a loading.tsx, so the onboarding lock redirect is delivered in the stream (client-side); wait for it.
+  // The onboarding lock redirect may arrive as an HTTP redirect or in the stream (client-side); wait for it.
   await page.goto(B + '/app/links'); await page.waitForURL(/onboarding/, { timeout: 15000 }).catch(() => { throw new Error('links not locked during onboarding: ' + page.url()); });
   if (await page.locator('text=/go\\.noblevant|Copy link/').count()) throw new Error('links content rendered before onboarding');
   step('links locked until onboarding done');
   // 1. Rules video (storyboard until the real file exists) -> one question per screen with instant feedback.
   await page.waitForSelector('[data-testid="rules-video"]');
-  for (let k = 0; k < 12 && !(await page.locator('button:has-text("Start the check")').isEnabled()); k++) await page.click('[data-testid="rules-video"] button[aria-label="Next"]');
+  // Skipping ahead is locked before the first full watch (the server also times the watch before the quiz counts).
+  if (await page.locator('[data-testid="rules-video"] button[aria-label="Next"]').isEnabled()) throw new Error('rules video can be skipped before watching');
+  await page.click('[data-testid="rules-video"] button[aria-label="Play"]');
+  await page.waitForSelector('button:has-text("Start the check"):not([disabled])', { timeout: 90000 });
+  await page.waitForLoadState('networkidle'); // let the last progress save finish so it is not mistaken for the quiz submit below
   await page.click('button:has-text("Start the check")');
   const QUIZ_ANSWERS = [1, 0, 1, 1, 2, 1, 1]; // keep in sync with lib/quiz.ts
   for (const [i, a] of QUIZ_ANSWERS.entries()) {
@@ -176,7 +180,7 @@ function totp(secret) {
   await page.waitForSelector('text=Requested', { timeout: 15000 });
   step('marketplace shows companies + estimates; Request access changes state');
   await page.goto(B + '/app/links'); await page.fill('[name=label]', 'TikTok bio'); await page.click('button:has-text("Create link")'); await page.waitForURL(/added=1/);
-  // The links page streams in behind its loading boundary: wait for the new sub-link rather than reading the page instantly.
+  // Wait for the new sub-link rather than reading the page instantly.
   if (!(await page.waitForSelector('text=TikTok bio', { timeout: 20000 }).then(() => true, () => false))) throw new Error('sub-link missing'); step('partner pages + sub-link with QR');
   const body = await page.textContent('body');
   if (/gross|platform fee of|cut_bps/i.test(await page.content()) && /\$700/.test(body)) throw new Error('gross leaked to partner');

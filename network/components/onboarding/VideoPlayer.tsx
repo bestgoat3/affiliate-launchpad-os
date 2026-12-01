@@ -24,19 +24,31 @@ export default function VideoPlayer({ id, title, mp4, vtt, poster, scenes, initi
   const sent = useRef(new Set<number>(MARKS.filter((m) => m <= initialPct)));
   const done = useRef(initialPct >= 90);
   const report = (pct: number) => {
-    for (const m of MARKS) {
-      if (pct >= m && !sent.current.has(m)) { sent.current.add(m); onProgress?.(id, m).catch(() => undefined); }
-    }
+    // One request for the highest new mark (a jump from 75% to 100% sends only 100): no overlapping saves.
+    let top = 0;
+    for (const m of MARKS) if (pct >= m && !sent.current.has(m)) { sent.current.add(m); top = m; }
+    // 90% is "watched": save it as complete in that one request, so no save is still in flight a few seconds later
+    // (for example while the creator answers the quiz that the watch just unlocked).
+    if (top >= 90) { sent.current.add(100); top = 100; }
+    if (top) onProgress?.(id, top).catch(() => undefined);
     if (pct >= 90 && !done.current) { done.current = true; onComplete?.(); }
   };
   useEffect(() => { if (initialPct >= 90) onComplete?.(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
 
+  // Before the first full watch, the viewer cannot seek past the furthest point already played.
+  const maxT = useRef(0);
   if (mp4) {
     return (
       <div className="overflow-hidden rounded-[20px] bg-ink ring-1 ring-white/10">
         <video className="aspect-video w-full" controls playsInline preload="metadata" poster={poster ?? undefined} aria-label={title}
-          onTimeUpdate={(e) => { const v = e.currentTarget; if (v.duration) report((v.currentTime / v.duration) * 100); }}
-          onEnded={() => report(100)}>
+          onSeeking={(e) => { const v = e.currentTarget; if (!done.current && v.currentTime > maxT.current + 1) v.currentTime = maxT.current; }}
+          onTimeUpdate={(e) => {
+            const v = e.currentTarget;
+            if (!done.current && v.currentTime > maxT.current + 2) { v.currentTime = maxT.current; return; }
+            maxT.current = Math.max(maxT.current, v.currentTime);
+            if (v.duration) report((maxT.current / v.duration) * 100);
+          }}
+          onEnded={(e) => { const v = e.currentTarget; if (done.current || !v.duration || maxT.current >= v.duration - 2) report(100); }}>
           <source src={mp4} type="video/mp4" />
           {vtt && <track kind="captions" src={vtt} srcLang="en" label="English" default />}
         </video>
@@ -50,14 +62,19 @@ function Storyboard({ title, scenes, report, alreadyDone }: { title: string; sce
   const total = scenes.reduce((s, x) => s + x.ms, 0);
   const [playing, setPlaying] = useState(false);
   const [elapsed, setElapsed] = useState(alreadyDone ? total : 0);
+  // Furthest point actually played. Until the first full watch, Next can only move within what was already seen.
+  const [reached, setReached] = useState(alreadyDone ? total : 0);
   const last = useRef<number | null>(null);
 
   useEffect(() => {
     if (!playing) { last.current = null; return; }
     let raf = 0;
     const tick = (t: number) => {
-      if (last.current != null) setElapsed((e) => Math.min(total, e + (t - last.current!)));
+      // Take the frame delta now: the updater may run later (batched), after last.current has moved on,
+      // which used to drop frames and play the storyboard at about half speed.
+      const dt = last.current != null ? t - last.current : 0;
       last.current = t;
+      if (dt > 0) setElapsed((e) => Math.min(total, e + dt));
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
@@ -65,6 +82,7 @@ function Storyboard({ title, scenes, report, alreadyDone }: { title: string; sce
   }, [playing, total]);
 
   useEffect(() => {
+    setReached((r) => Math.max(r, elapsed));
     report((elapsed / total) * 100);
     if (elapsed >= total) setPlaying(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -74,8 +92,10 @@ function Storyboard({ title, scenes, report, alreadyDone }: { title: string; sce
   for (let i = 0; i < scenes.length; i++) { if (elapsed < acc + scenes[i].ms) { idx = i; break; } acc += scenes[i].ms; }
   const s = scenes[idx];
   const sceneStart = scenes.slice(0, idx).reduce((x, y) => x + y.ms, 0);
-  const jump = (i: number) => { const at = scenes.slice(0, Math.max(0, Math.min(scenes.length - 1, i))).reduce((x, y) => x + y.ms, 0); setElapsed(at); };
+  const startOf = (i: number) => scenes.slice(0, Math.max(0, Math.min(scenes.length - 1, i))).reduce((x, y) => x + y.ms, 0);
+  const jump = (i: number) => { const at = startOf(i); if (at <= reached) setElapsed(at); };
   const finished = elapsed >= total;
+  const canNext = idx === scenes.length - 1 ? reached >= total : startOf(idx + 1) <= reached;
   const tone = s.tone === 'do' ? 'bg-aqua/80 text-[#06463a]' : s.tone === 'dont' ? 'bg-peach/90 text-[#5f3200]' : 'bg-iris/60 text-[#2c1385]';
 
   return (
@@ -106,7 +126,8 @@ function Storyboard({ title, scenes, report, alreadyDone }: { title: string; sce
               className="inline-flex h-11 items-center gap-2 rounded-full bg-pearl px-5 text-[14px] font-semibold text-ink" aria-label={playing ? 'Pause' : finished ? 'Replay' : 'Play'}>
               {playing ? 'Pause' : finished ? 'Replay' : elapsed > 0 ? 'Resume' : 'Play'}
             </button>
-            <button type="button" onClick={() => (idx === scenes.length - 1 ? setElapsed(total) : jump(idx + 1))} className="grid h-11 w-11 place-items-center rounded-full border border-white/15 text-pearl/80" aria-label="Next">›</button>
+            <button type="button" onClick={() => (idx === scenes.length - 1 ? setElapsed(total) : jump(idx + 1))} disabled={!canNext}
+              title={canNext ? undefined : 'Watch this part first'} className="grid h-11 w-11 place-items-center rounded-full border border-white/15 text-pearl/80 disabled:opacity-30" aria-label="Next">›</button>
             <span className="ml-auto num text-[12px] text-pearl/55">{Math.round(sceneStart / 1000)}s / {Math.round(total / 1000)}s</span>
           </div>
         </div>

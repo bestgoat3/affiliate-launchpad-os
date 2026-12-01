@@ -1,11 +1,11 @@
 import { getSetting } from '@/lib/settings';
-import Link from 'next/link';
+import Link from '@/components/AppLink';
 import { requirePartner } from '@/lib/auth';
 import { partnerOverview, insights, tierInfo, breakdown } from '@/lib/partner-data';
 import { mergeSources } from '@/components/TrafficSources';
 import { pct, epc } from '@/components/ui';
 import { fmt } from '@/lib/money';
-import { setGoal, markNotificationsRead, toggleLeaderboard } from './actions';
+import { setGoal, markNotificationsRead, toggleLeaderboard } from '../actions';
 import CountUp from '@/components/partner/CountUp';
 import { asPartner } from '@/lib/db';
 import { LiveClickCounter, LiveFeed } from '@/components/partner/LiveWidgets';
@@ -16,7 +16,7 @@ import { Header, Panel, Kpi, Live, Ring, EmptyState } from '@/components/partner
 import StartHere from '@/components/onboarding/StartHere';
 import SoftLock from '@/components/onboarding/SoftLock';
 import { welcomeState, creatorExperience, mediaAsset, CHAPTERS, TOUR_VIDEO } from '@/lib/welcome';
-import { recordVideoProgress, markChapterDone, skipWelcome, dismissWelcome } from './xp-actions';
+import { recordVideoProgress, markChapterDone, skipWelcome, dismissWelcome } from '../xp-actions';
 import { IconArrow, IconBell, IconChart, IconCrown, IconEye, IconFlame, IconLink, IconSpark, IconWallet } from '@/components/partner/Icons';
 
 export const dynamic = 'force-dynamic';
@@ -34,7 +34,7 @@ export default async function Overview({ searchParams }: { searchParams: Promise
   const remaining = Math.max(0, goal - o.earn.month);
   // Early in the month there may be no posted conversions yet: fall back to the last 90 days for the daily plan.
   const base90 = await asPartner(partner.id, async (t) => (await t.query(`select
-      (select count(*)::int from ledger where kind='commission' and status <> 'reversed' and occurred_at > now() - interval '90 days') n,
+      (select count(*)::int from ledger where kind='commission' and not sync_adj and status <> 'reversed' and occurred_at > now() - interval '90 days') n,
       (select coalesce(sum(net_cents),0)::int from ledger where kind='commission' and status <> 'reversed' and occurred_at > now() - interval '90 days') net,
       (select count(*)::int from clicks where not is_bot and ts > now() - interval '90 days') clicks`))[0]);
   const avgConv = o.monthConv.n ? o.monthConv.net / o.monthConv.n : base90.n ? base90.net / base90.n : 0;

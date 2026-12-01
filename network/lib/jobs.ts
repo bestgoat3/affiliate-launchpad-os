@@ -3,7 +3,7 @@ import { fmtInTz } from './booking/tz';
 import { notifyPostedConversions } from './notify';
 import { q, one } from './db';
 import { sendEmail, alertOwner } from './email';
-import { appUrl } from './settings';
+import { appUrl, getSetting } from './settings';
 import { fmt } from './money';
 import { ingestConversion, upsertNetworkAmount, type ConvStatus } from './ledger';
 import { parseDollars } from './money';
@@ -78,7 +78,7 @@ export async function runHourly(): Promise<Record<string, number>> {
       const days = (Date.now() - new Date(ob.completed_at).getTime()) / 86400000;
       for (const [d, tpl] of [[7, 'welcome_day7'], [3, 'welcome_day3'], [1, 'welcome_day1'], [0, 'welcome_day0']] as const) {
         if (days >= d && !sent.includes(tpl)) {
-          const stats = await one(`select count(*) clicks, (select count(*) from posted_ledger where partner_id=$1 and kind='commission') conversions from clicks where partner_id=$1`, [p.id]);
+          const stats = await one(`select count(*) clicks, (select count(*) from posted_ledger where partner_id=$1 and kind='commission' and not sync_adj) conversions from clicks where partner_id=$1`, [p.id]);
           await sendEmail(tpl, p.email, { name: p.display_name, clicks: String(stats?.clicks ?? 0), conversions: String(stats?.conversions ?? 0) }, p.id);
           await mark(tpl); out.welcome++; break;
         }
@@ -99,7 +99,16 @@ export async function runHourly(): Promise<Record<string, number>> {
   return out;
 }
 
+/**
+ * Claim a one-off side effect (an email) for a period. runJob retries a failed daily run every minute, so each
+ * email is claimed per recipient and period first: a retry never re-sends what already went out.
+ */
+async function sendOnce(kind: string, period: string): Promise<boolean> {
+  return (await q(`insert into job_claims(kind, period) values ($1, $2) on conflict do nothing returning kind`, [kind, period])).length > 0;
+}
+
 export async function runDaily(): Promise<Record<string, unknown>> {
+  const laDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
   // Keep comparison-page detection fresh for every Money.com offer link (never logs the page address).
   await import('./comparison').then((m) => m.refreshAllLp()).catch(() => undefined);
   const s = await one(`select
@@ -113,6 +122,7 @@ export async function runDaily(): Promise<Record<string, unknown>> {
   const sync = s?.last_sync ? `last conversion sync ${new Date(s.last_sync).toISOString()}, ${s.open_flags} open flags` : `no syncs yet, ${s?.open_flags ?? 0} open flags`;
   const owners = await q(`select email from users where role in ('owner','admin')`);
   for (const o of owners) {
+    if (!(await sendOnce(`mail:owner_digest:${String(o.email).toLowerCase()}`, laDay))) continue;
     await sendEmail('owner_digest', o.email, {
       new_apps: String(s?.new_apps ?? 0), calls_today: String(s?.calls_today ?? 0), waiting: String(s?.waiting ?? 0),
       top_partner: s?.top_partner ?? 'none yet', sync,
@@ -128,12 +138,13 @@ export async function runDaily(): Promise<Record<string, unknown>> {
         coalesce(sum(l.net_cents) filter (where l.status='approved' and l.payout_id is null),0) approved,
         coalesce(sum(l.net_cents) filter (where l.status='paid'),0) paid
       from partners p left join posted_ledger l on l.partner_id=p.id where p.status='active' and not p.is_demo group by p.id`);
-    for (const r of rows) await sendEmail('monthly_statement', r.email, { month, net: fmt(Number(r.net)), pending: fmt(Number(r.pending)), approved: fmt(Number(r.approved)), paid: fmt(Number(r.paid)) }, r.id);
+    const statementMonth = new Date().toISOString().slice(0, 7);
+    for (const r of rows) if (await sendOnce(`mail:monthly_statement:${r.id}`, statementMonth)) await sendEmail('monthly_statement', r.email, { month, net: fmt(Number(r.net)), pending: fmt(Number(r.pending)), approved: fmt(Number(r.approved)), paid: fmt(Number(r.paid)) }, r.id);
   }
   // Reconciliation check: any of the last 7 days not matched to AdsByMoney.
   const gaps = await q(`select period_start::text d, ours_gross_cents o, theirs_gross_cents t from reconciliations
     where source='abm_day' and not matched and period_start >= current_date - 7 order by period_start`);
-  if (gaps.length) await alertOwner(`${gaps.length} day(s) not matched to AdsByMoney`, gaps.map((g: any) => `${g.d}: ours ${fmt(Number(g.o))} vs ${fmt(Number(g.t))}`).join('\n'));
+  if (gaps.length && (await sendOnce('mail:recon_gaps', laDay))) await alertOwner(`${gaps.length} day(s) not matched to AdsByMoney`, gaps.map((g: any) => `${g.d}: ours ${fmt(Number(g.o))} vs ${fmt(Number(g.t))}`).join('\n'));
   // Housekeeping.
   await q(`delete from sessions where expires_at < now()`);
   await q(`delete from job_claims where claimed_at < now() - interval '45 days'`);
@@ -235,6 +246,15 @@ export async function importConversionsCsv(text: string, reportDate?: string): P
     const iPay = col('payout', 'earnings', 'commission', 'amount');
     const iStatus = col('status', 'conversion status');
     const iDate = col('date', 'conversion date', 'timestamp', 'created at');
+    const tz = (await getSetting<string>('report_timezone')) || 'America/Los_Angeles';
+    // A date-only value (2026-11-30) means that day in the report timezone, not UTC midnight (which is the previous evening in PT).
+    const when = async (v: string | undefined): Promise<Date | undefined> => {
+      const x = (v ?? '').trim();
+      if (!x) return undefined;
+      if (/^\d{4}-\d{2}-\d{2}$/.test(x)) return new Date((await one<{ t: string }>(`select (($1::date + time '12:00') at time zone $2) t`, [x, tz]))!.t);
+      const d = new Date(x);
+      return Number.isNaN(d.getTime()) ? undefined : d;
+    };
     if (iSub < 0 && iTx < 0) res.errors.push('No S1 / SubID or transaction id column found. Export the AdsByMoney report with the SubID dimension.');
     else for (const [n, r] of rows.entries()) {
       try {
@@ -244,7 +264,7 @@ export async function importConversionsCsv(text: string, reportDate?: string): P
         const gross = iPay >= 0 && r[iPay]?.trim() ? parseDollars(r[iPay]) : null;
         const out = await ingestConversion({
           source: 'csv', clickId: iSub >= 0 ? r[iSub]?.trim() : null, externalId: iTx >= 0 ? r[iTx]?.trim() || null : null,
-          status, grossCents: gross, occurredAt: iDate >= 0 && r[iDate] ? new Date(r[iDate]) : undefined, raw: Object.fromEntries(header.map((h, i) => [h, r[i]])),
+          status, grossCents: gross, occurredAt: iDate >= 0 ? await when(r[iDate]) : undefined, raw: Object.fromEntries(header.map((h, i) => [h, r[i]])),
         });
         if (!out.conversionId) res.skipped++;
         else if (out.created) { res.created++; if (out.unattributed) res.unattributed++; }

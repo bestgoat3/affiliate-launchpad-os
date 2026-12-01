@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/AppLink';
 import { requirePartner } from '@/lib/auth';
 import { asPartner } from '@/lib/db';
 import { fmt } from '@/lib/money';
@@ -64,11 +64,11 @@ export default async function Payouts() {
     rows: await t.query(`select l.id, l.kind, l.net_cents, l.status, l.occurred_at, o.name offer from ledger l left join partner_offer_catalog() o on o.id=l.offer_id order by l.occurred_at desc limit 200`),
     payouts: await t.query(`select id, amount_cents, reference, paid_at from payouts order by paid_at desc`),
     sums: (await t.query(`select coalesce(sum(net_cents) filter (where status='pending'),0)::int pending,
-        count(*) filter (where status='pending' and kind='commission')::int pending_n,
+        count(*) filter (where status='pending' and kind='commission' and not sync_adj)::int pending_n,
         coalesce(sum(net_cents) filter (where status='approved' and payout_id is null),0)::int owed,
-        count(*) filter (where status='approved' and payout_id is null and kind='commission')::int owed_n,
+        count(*) filter (where status='approved' and payout_id is null and kind='commission' and not sync_adj)::int owed_n,
         coalesce(sum(net_cents) filter (where status='paid'),0)::int paid,
-        count(*) filter (where status='paid' and kind='commission')::int paid_n from ledger`))[0],
+        count(*) filter (where status='paid' and kind='commission' and not sync_adj)::int paid_n from ledger`))[0],
   }));
   const next = nextPayoutDate();
   const stages = [

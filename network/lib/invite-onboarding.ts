@@ -1,6 +1,6 @@
 import { q, one } from './db';
 import { checkInvite } from './vetting';
-import { fromApplication, STEPS, type CreatorProfile, type StepId } from './creator-profile';
+import { fromApplication, missing, STEPS, type CreatorProfile, type StepId } from './creator-profile';
 
 /** Merge: invite answers win over application prefill, but empty values never erase known answers. */
 export function mergeProfile(base: CreatorProfile, over: CreatorProfile): CreatorProfile {
@@ -28,4 +28,18 @@ export async function saveInviteProfile(inviteId: string, patch: CreatorProfile,
   await q(`update invites set profile = ${opts.replace ? '$2::jsonb' : 'profile || $2::jsonb'},
       progress = progress || jsonb_build_object('step', $3::text, 'step_name', $4::text, 'step_index', $5::int) || case when progress ? 'opened_at' then '{}'::jsonb else jsonb_build_object('opened_at', now()) end,
       last_activity_at = now() where id=$1`, [inviteId, JSON.stringify(patch), step, name, idx]);
+}
+
+/**
+ * Gate for creating an account from an invite (password or Google): every guided step must be answered first.
+ * Returns where to send the invitee when a step is missing; otherwise saves the merged answers (application prefill
+ * included) on the invite so acceptInvite carries them to the partner.
+ */
+export async function prepareInviteAccount(token: string): Promise<{ ok: true } | { ok: false; redirect: string }> {
+  const { chk, profile } = await inviteContext(token);
+  if (!chk.ok) return { ok: false, redirect: `/invite/${encodeURIComponent(token)}` };
+  const firstGap = STEPS.find((s) => s.id !== 'account' && missing(s.id, profile).length);
+  if (firstGap) return { ok: false, redirect: `/invite/${encodeURIComponent(token)}?step=${firstGap.id}&error=${encodeURIComponent('Finish this step first.')}` };
+  await saveInviteProfile(chk.invite.id, profile, 'account');
+  return { ok: true };
 }

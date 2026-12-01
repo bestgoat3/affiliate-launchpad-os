@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/AppLink';
 import { GuideShell, CategoryTable } from '@/components/marketing/GuideShell';
 import { guideData, rowsFor, GUIDES_UPDATED } from '@/lib/guides';
 import { fmt } from '@/lib/money';

@@ -1,5 +1,5 @@
 'use client';
-import Link from 'next/link';
+import Link from '@/components/AppLink';
 import { useEffect, useRef, useState } from 'react';
 import { useLive } from './useLive';
 import { SourceIcon, sourceLabel } from '@/components/SourceIcon';
@@ -47,9 +47,11 @@ export function LiveFeed({ initial }: { initial: { id: string; ts: string; sourc
 }
 
 function Ago({ ts }: { ts: string }) {
-  const [, force] = useState(0);
-  useEffect(() => { const t = setInterval(() => force((x) => x + 1), 30_000); return () => clearInterval(t); }, []);
-  const s = Math.max(0, (Date.now() - new Date(ts).getTime()) / 1000);
+  // null until mounted: the server render and hydration show the same absolute time, so they never mismatch.
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => { setNow(Date.now()); const t = setInterval(() => setNow(Date.now()), 30_000); return () => clearInterval(t); }, []);
+  if (now == null) return <>{new Date(ts).toLocaleTimeString('en-US', { timeZone: 'America/Los_Angeles', hour: 'numeric', minute: '2-digit' })}</>;
+  const s = Math.max(0, (now - new Date(ts).getTime()) / 1000);
   return <>{s < 45 ? 'just now' : s < 3600 ? `${Math.round(s / 60)}m` : s < 86400 ? `${Math.round(s / 3600)}h` : `${Math.round(s / 86400)}d`}</>;
 }
 

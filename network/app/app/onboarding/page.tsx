@@ -7,7 +7,7 @@ import { brand } from '@/lib/settings';
 import { fmt } from '@/lib/money';
 import { QUIZ } from '@/lib/quiz';
 import QuizFlow from '@/components/onboarding/QuizFlow';
-import { mediaAsset, RULES_VIDEO } from '@/lib/welcome';
+import { mediaAsset, RULES_VIDEO, rulesWatched } from '@/lib/welcome';
 import { recordVideoProgress } from '../xp-actions';
 import { signAgreement, saveProfile, confirmPayout, confirmTax, submitQuiz, finishOnboarding } from './actions';
 
@@ -17,7 +17,8 @@ export const metadata = { title: 'Get set up' };
 export default async function Onboarding({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const sp = await searchParams;
   const { partner } = await requirePartner({ allowOnboarding: true });
-  if (partner.status === 'active') redirect('/app');
+  // Only a creator still onboarding may use this page: an active or paused creator never re-runs it (a pause must not be undoable here).
+  if (partner.status !== 'onboarding') redirect('/app');
   const b = await brand();
   const ob = (await one(`select onboarding, display_name, leaderboard_opt_in, socials from partners where id=$1`, [partner.id]))!;
   const o = ob.onboarding ?? {};
@@ -29,7 +30,8 @@ export default async function Onboarding({ searchParams }: { searchParams: Promi
   ] as const;
   const current = steps.findIndex(([, d]) => !d);
   const rules = mediaAsset(RULES_VIDEO);
-  const rulesPct = Number(o.xp?.videos?.[RULES_VIDEO]?.pct ?? 0);
+  // Until the server has recorded a real watch, the player starts from the beginning (skipping ahead is locked).
+  const rulesPct = rulesWatched(o) ? Number(o.xp?.videos?.[RULES_VIDEO]?.pct ?? 0) : 0;
 
   return (
     <div className="min-h-screen">
@@ -43,7 +45,7 @@ export default async function Onboarding({ searchParams }: { searchParams: Promi
         </div>
         <h1 className="mt-3 text-[30px] font-semibold tracking-tight sm:text-[38px]">Six quick steps, then your <span className="pop">links unlock.</span></h1>
         <p className="mt-2 text-[15px] text-muted">About 6 minutes. Start with the 30-second rules video, then sign, set up your profile and pick your first offers.</p>
-        {sp.error && <p role="alert" className="mt-4 rounded-xl bg-[#fde2df] px-4 py-3 text-sm text-bad">{({ sign: 'Type your full name and tick the box to sign.', profile: 'Add a display name.', steps: 'Finish the earlier steps first.', offers: 'Pick at least one offer.' } as any)[sp.error] ?? 'Please try again.'}</p>}
+        {sp.error && <p role="alert" className="mt-4 rounded-xl bg-[#fde2df] px-4 py-3 text-sm text-bad">{({ sign: 'Type your full name and tick the box to sign.', profile: 'Add a display name.', steps: 'Finish the earlier steps first.', offers: 'Pick at least one offer.', video: 'Watch the rules video all the way through first, then take the check.' } as any)[sp.error] ?? 'Please try again.'}</p>}
         <ol className="mt-8 space-y-4">
           {steps.map(([name, done, key], i) => (
             <li key={name} className={`card ${i === current ? 'ring-2 ring-uv/30' : ''}`}>
@@ -96,7 +98,11 @@ export default async function Onboarding({ searchParams }: { searchParams: Promi
                   )}
                   {key === 'links' && (
                     <form action={finishOnboarding} className="space-y-4">
-                      <p className="text-sm text-muted">Pick the offers that fit your audience. We&apos;ll create your tracked link for each one. You can add more any time.</p>
+                      {offers.length ? (
+                        <p className="text-sm text-muted">Pick the offers that fit your audience. We&apos;ll create your tracked link for each one. You can add more any time.</p>
+                      ) : (
+                        <p data-testid="no-offers" className="rounded-xl border border-line/10 bg-card/60 p-3 text-sm text-muted">Your offers are still being set up, so there are no links to create yet. Finish setup now and your links will appear on your dashboard as soon as an offer is ready. We&apos;ll let the team know.</p>
+                      )}
                       <div className="grid gap-2 sm:grid-cols-2">
                         {offers.map((of: any) => (
                           <label key={of.id} className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-line/10 bg-card/60 p-3 text-sm has-[:checked]:border-uv has-[:checked]:bg-iris/20">
@@ -105,7 +111,7 @@ export default async function Onboarding({ searchParams }: { searchParams: Promi
                           </label>
                         ))}
                       </div>
-                      <button className="btn-primary">Create my links</button>
+                      <button className="btn-primary">{offers.length ? 'Create my links' : 'Finish setup'}</button>
                     </form>
                   )}
                 </div>

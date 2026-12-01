@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/AppLink';
 import { GuideShell } from '@/components/marketing/GuideShell';
 import { guideData, GUIDES_UPDATED } from '@/lib/guides';
 

@@ -4,6 +4,7 @@ import { one, q } from '@/lib/db';
 import { createSession } from '@/lib/auth';
 import { acceptInvite } from '@/lib/vetting';
 import { appUrl } from '@/lib/settings';
+import { prepareInviteAccount } from '@/lib/invite-onboarding';
 
 export async function GET(req: NextRequest) {
   const fail = (e = 'google') => NextResponse.redirect(new URL(`/login?error=${e}`, req.url));
@@ -21,6 +22,9 @@ export async function GET(req: NextRequest) {
   if (!info.email || !info.email_verified || !info.sub) return fail();
   let user = await one(`select id, role from users where google_sub=$1 or lower(email)=lower($2)`, [info.sub, info.email]);
   if (!user && saved.invite) {
+    // Same gate as the password path: all guided steps answered, and the merged profile (application prefill) saved first.
+    const ready = await prepareInviteAccount(String(saved.invite));
+    if (!ready.ok) return NextResponse.redirect(new URL(ready.redirect, req.url));
     try { await acceptInvite(saved.invite, { email: info.email, googleSub: info.sub, displayName: info.name ?? info.email.split('@')[0] }); }
     catch { return fail('google'); }
     user = await one(`select id, role from users where google_sub=$1`, [info.sub]);

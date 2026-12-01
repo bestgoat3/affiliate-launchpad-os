@@ -1,21 +1,22 @@
 import { brand } from '@/lib/settings';
 import { requirePartner } from '@/lib/auth';
 import { Shell } from '@/components/Shell';
-import { headers } from 'next/headers';
 import { asPartner } from '@/lib/db';
 import { NotificationBell } from '@/components/partner/LiveWidgets';
 import ProductTour from '@/components/onboarding/ProductTour';
 import HelpMenu from '@/components/onboarding/HelpMenu';
 import { creatorExperience } from '@/lib/welcome';
-import { completeTour } from './xp-actions';
+import { completeTour } from '../xp-actions';
 
 export const dynamic = 'force-dynamic';
 
+// Route group: every partner page except /app/onboarding (which lives outside this group and has no app shell).
+// Keeping onboarding out of this layout structurally, instead of switching on the request path, means a client-side
+// move between the two never reuses the wrong layout (the app nav used to stay on screen during onboarding).
+// No loading.tsx in this group on purpose: see components/ActionWatchdog.tsx.
 export default async function PartnerLayout({ children }: { children: React.ReactNode }) {
   const b = await brand();
-  const path = (await headers()).get('x-pathname') ?? '';
-  if (path.startsWith('/app/onboarding')) return <>{children}</>;
-  // Gate every partner page here, before any loading.tsx boundary starts streaming, so logged-out
+  // Gate every partner page here, before anything streams, so logged-out
   // visitors, admins and creators who haven't finished onboarding get a real HTTP redirect.
   // (/app/live is a route handler and does its own check.)
   const { user, partner } = await requirePartner();

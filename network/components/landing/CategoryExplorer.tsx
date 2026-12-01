@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import Link from 'next/link';
+import Link from '@/components/AppLink';
 import { BrandLogo } from './BrandLogo';
 
 type Co = { name: string; domain: string; action: string; netCents: number | null; netPct: number | null };

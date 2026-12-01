@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/AppLink';
 import { Aurora, Logo } from '@/components/ui';
 import { LegalFooter } from '@/components/LegalFooter';
 import type { LegalDoc } from './content';

@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/AppLink';
 import { Mark } from '@/components/ui';
 import { LegalFooter } from '@/components/LegalFooter';
 import { JsonLd } from '@/components/JsonLd';

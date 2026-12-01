@@ -106,16 +106,33 @@ export async function patchXp(partnerId: string, patch: Record<string, unknown>)
     [partnerId, JSON.stringify(patch)]);
 }
 
-/** Record video progress (keeps the highest percentage reached). */
-export async function recordVideo(partnerId: string, videoId: string, pct: number): Promise<number> {
+/** Minimum real (server-timed) time between the first progress mark and the 90% mark before a video counts as watched. */
+export const MIN_WATCH_MS: Record<string, number> = { [RULES_VIDEO]: 15_000 };
+
+/**
+ * Record video progress (keeps the highest percentage reached). `watched_at` is only set once the 90% mark arrives at
+ * least MIN_WATCH_MS after the play started (server clock), so a client cannot mark a gated video watched by
+ * skipping or by sending 100 straight away. A new play (a report at or below 25%) restarts the timer until it is watched.
+ */
+export async function recordVideo(partnerId: string, videoId: string, pct: number, nowMs = Date.now()): Promise<number> {
   if (!MEDIA_ID.test(videoId)) return 0;
   const p = Math.max(0, Math.min(100, Math.round(pct)));
   const cur = await one<{ v: any }>(`select onboarding->'xp'->'videos'->$2 v from partners where id=$1`, [partnerId, videoId]);
-  const best = Math.max(p, Number(cur?.v?.pct ?? 0));
-  const entry = { pct: best, updated_at: new Date().toISOString(), ...(best >= 90 ? { watched_at: cur?.v?.watched_at ?? new Date().toISOString() } : {}) };
+  const prev = cur?.v ?? {};
+  const best = Math.max(p, Number(prev.pct ?? 0));
+  const startedAt: string = !prev.watched_at && (p <= 25 || !prev.started_at) ? new Date(nowMs).toISOString() : prev.started_at ?? new Date(nowMs).toISOString();
+  const minMs = MIN_WATCH_MS[videoId] ?? 0;
+  const watchedAt: string | undefined = prev.watched_at
+    ?? (p >= 90 && nowMs - Date.parse(startedAt) >= minMs ? new Date(nowMs).toISOString() : undefined);
+  const entry = { pct: best, started_at: startedAt, updated_at: new Date(nowMs).toISOString(), ...(watchedAt ? { watched_at: watchedAt } : {}) };
   await q(`update partners set onboarding = jsonb_set(jsonb_set(coalesce(onboarding,'{}'::jsonb), '{xp}', coalesce(onboarding->'xp','{}'::jsonb)), '{xp,videos}',
       coalesce(onboarding->'xp'->'videos','{}'::jsonb) || jsonb_build_object($2::text, $3::jsonb)) where id=$1`, [partnerId, videoId, JSON.stringify(entry)]);
   return best;
+}
+
+/** True once the gated rules video was really watched (server-timed). */
+export function rulesWatched(onboarding: any): boolean {
+  return !!onboarding?.xp?.videos?.[RULES_VIDEO]?.watched_at;
 }
 
 export async function markChapter(partnerId: string, chapterId: string): Promise<void> {

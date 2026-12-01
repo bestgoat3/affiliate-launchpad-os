@@ -1,4 +1,5 @@
 'use server';
+import { safeNextPath } from '@/lib/safe-next';
 import { redirect } from 'next/navigation';
 import { headers } from 'next/headers';
 import { one } from '@/lib/db';
@@ -14,6 +15,6 @@ export async function login(fd: FormData) {
   const u = await one(`select id, role, password_hash from users where email=$1`, [email]);
   if (!u || !verifyPassword(pw, u.password_hash)) redirect('/login?error=invalid');
   await createSession(u.id);
-  const safeNext = next.startsWith('/') && !next.startsWith('//') ? next : null;
+  const safeNext = safeNextPath(next);
   redirect(u.role === 'partner' ? (safeNext ?? '/app') : '/login/2fa');
 }

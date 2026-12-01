@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/AppLink';
 import { redirect } from 'next/navigation';
 import { Field } from '@/components/ui';
 import { FlowFrame, FlowCard, Alert } from '@/components/flows/Flow';

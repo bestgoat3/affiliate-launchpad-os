@@ -43,7 +43,7 @@ export async function runJob(kind: JobKind, period: string, trigger: 'scheduler'
     return { ran: true, out };
   } catch (e: any) {
     const error = String(e?.message ?? e);
-    await q(`delete from job_claims where kind=$1 and period=$2`, [kind, period]); // retry next minute (job steps are idempotent)
+    await q(`delete from job_claims where kind=$1 and period=$2`, [kind, period]); // retry next minute (job steps are idempotent; daily emails are claimed per recipient, see sendOnce)
     await q(`update sync_runs set status='failed', finished_at=now(), detail=$2 where id=$1`, [run.id, JSON.stringify({ period, trigger, error })]);
     return { ran: true, error };
   }

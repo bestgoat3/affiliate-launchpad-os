@@ -267,14 +267,19 @@ export async function assignUnattributed(fd: FormData) {
 }
 
 // ---------- settings, emails, demo ----------
+/** The validator's message travels in a short-lived httpOnly cookie, never in the URL, so a link cannot put its own text in the banner. */
+async function settingsErrorFlash(message: string) {
+  const { cookies } = await import('next/headers');
+  (await cookies()).set('settings_err', message.slice(0, 200), { path: '/admin/settings', maxAge: 120, httpOnly: true, sameSite: 'strict', secure: process.env.NODE_ENV === 'production' });
+}
 export async function saveSettings(fd: FormData) {
   const admin = await requireAdmin();
   // Validate the structured sections first so a mistake there saves nothing (no half-saved settings).
   const { parseTiersForm, parseScoringForm } = await import('@/lib/settings-form');
   const tiers = fd.has('tiers_present') ? parseTiersForm(fd) : null;
-  if (tiers && !tiers.ok) redirect(`/admin/settings?error=tiers&msg=${encodeURIComponent(tiers.message.slice(0, 200))}`);
+  if (tiers && !tiers.ok) { await settingsErrorFlash(tiers.message); redirect('/admin/settings?error=tiers'); }
   const scoring = fd.has('scoring_present') ? parseScoringForm(fd, (await getSetting<Record<string, unknown>>('scoring')) ?? {}) : null;
-  if (scoring && !scoring.ok) redirect(`/admin/settings?error=scoring&msg=${encodeURIComponent(scoring.message.slice(0, 200))}`);
+  if (scoring && !scoring.ok) { await settingsErrorFlash(scoring.message); redirect('/admin/settings?error=scoring'); }
   const tpl = s(fd, 'subid_template', 300);
   if (!tpl.includes('{click_id}')) redirect('/admin/settings?error=subid');
   const tz = s(fd, 'report_timezone', 60);

@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/AppLink';
 import { q } from '@/lib/db';
 import { Field, Pill } from '@/components/ui';
 import CopyButton from '@/components/CopyButton';
