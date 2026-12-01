@@ -146,14 +146,19 @@ export async function saveOffer(fd: FormData) {
   const lines = (k: string) => JSON.stringify(s(fd, k, 5000).split('\n').map((x) => x.trim()).filter(Boolean));
   await q(`update offers set name=$2, vertical=$3, payout_type=$4, gross_payout_cents=$5, payout_is_estimate=$6, destination_url=$7,
       visible=$8, featured=$9, conversion_event=$10, key_points=$11::jsonb, hooks=$12::jsonb, rules=$13, disclosure=$14, network_campaign=$15,
-      epc_low_cents=$16, epc_high_cents=$17, monthly_cap=$18, best_traffic=$19::jsonb, banned_traffic=$20::jsonb where id=$1`,
+      epc_low_cents=$16, epc_high_cents=$17, monthly_cap=$18, best_traffic=$19::jsonb, banned_traffic=$20::jsonb,
+      network_status=$21 where id=$1`,
     [id, s(fd, 'name', 120), s(fd, 'vertical', 60), s(fd, 'payout_type', 30), gross!, fd.get('estimate') === 'on', url,
       fd.get('visible') === 'on' && url !== '', fd.get('featured') === 'on', s(fd, 'conversion_event', 500), lines('key_points'), lines('hooks'),
-      s(fd, 'rules', 2000), s(fd, 'disclosure', 500), s(fd, 'network_campaign', 120) || null, lo, hi, Number(s(fd, 'monthly_cap')) || null, lines('best_traffic'), lines('banned_traffic')]);
+      s(fd, 'rules', 2000), s(fd, 'disclosure', 500), s(fd, 'network_campaign', 120) || null, lo, hi, Number(s(fd, 'monthly_cap')) || null, lines('best_traffic'), lines('banned_traffic'),
+      s(fd, 'network_status') === 'request' ? 'request' : 'live']);
   clearLinkCache();
   // New or re-enabled offer: every active partner with access gets their default links automatically.
   const linked = await ensureLinksForOffer(id);
-  await audit(admin, 'offer.save', id, { gross: gross!, url_set: !!url, leak_ack: leak.length > 0, partners_linked: linked });
+  // Creators who asked for this offer are told the moment it goes live (once each).
+  const { notifyOfferLive } = await import('@/lib/offer-access');
+  const notified = await notifyOfferLive(id);
+  await audit(admin, 'offer.save', id, { gross: gross!, url_set: !!url, leak_ack: leak.length > 0, partners_linked: linked, requesters_notified: notified, network_status: s(fd, 'network_status') || 'live' });
   redirect('/admin/offers?saved=1');
 }
 
@@ -330,4 +335,85 @@ export async function bookingOutcome(fd: FormData) {
   await audit(admin, `booking.${outcome}`, s(fd, 'booking_id'));
   revalidatePath('/admin/applications');
   redirect(s(fd, 'back', 200) || '/admin/applications');
+}
+
+
+// ---------- offer companies, logos, access requests ----------
+function moneyOrNull(v: string): number | null {
+  const t = v.trim(); if (!t) return null;
+  return parseDollars(t);
+}
+function pctOrNull(v: string): number | null {
+  const t = v.trim().replace('%', ''); if (!t) return null;
+  const n = Number(t); if (!Number.isFinite(n) || n < 0 || n > 100) throw new Error('pct');
+  return n;
+}
+
+export async function saveCompany(fd: FormData) {
+  const admin = await requireAdmin();
+  const id = s(fd, 'id'); const offerId = s(fd, 'offer_id');
+  let gross: number | null, pct: number | null;
+  try { gross = moneyOrNull(s(fd, 'gross')); pct = pctOrNull(s(fd, 'pct')); } catch { redirect(`/admin/offers?edit=${offerId}&error=money`); }
+  const domain = s(fd, 'domain', 120).toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+  await q(`update offer_companies set company=$2, domain=$3, action=$4, gross_payout_cents=$5, revshare_pct=$6, visible=$7, featured=$8,
+      source='admin', edited_at=now() where id=$1 and offer_id=$9`,
+    [id, s(fd, 'company', 120), domain, s(fd, 'action', 120), gross!, pct!, fd.get('visible') === 'on', fd.get('featured') === 'on', offerId]);
+  await audit(admin, 'offer_company.save', id, { offer: offerId, gross: gross!, pct: pct! });
+  revalidatePath('/admin/offers');
+  redirect(`/admin/offers?edit=${offerId}&saved=1#companies`);
+}
+
+export async function addCompany(fd: FormData) {
+  const admin = await requireAdmin();
+  const offerId = s(fd, 'offer_id');
+  let gross: number | null, pct: number | null;
+  try { gross = moneyOrNull(s(fd, 'gross')); pct = pctOrNull(s(fd, 'pct')); } catch { redirect(`/admin/offers?edit=${offerId}&error=money`); }
+  const company = s(fd, 'company', 120);
+  if (!company) redirect(`/admin/offers?edit=${offerId}`);
+  const domain = s(fd, 'domain', 120).toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+  await q(`insert into offer_companies (offer_id, company, domain, action, gross_payout_cents, revshare_pct, sort, source, edited_at)
+      values ($1,$2,$3,$4,$5,$6,999,'admin',now()) on conflict (offer_id, company, action) do nothing`,
+    [offerId, company, domain, s(fd, 'action', 120), gross!, pct!]);
+  await audit(admin, 'offer_company.add', offerId, { company, gross: gross!, pct: pct! });
+  revalidatePath('/admin/offers');
+  redirect(`/admin/offers?edit=${offerId}&saved=1#companies`);
+}
+
+export async function deleteCompany(fd: FormData) {
+  const admin = await requireAdmin();
+  const offerId = s(fd, 'offer_id');
+  // Hidden rather than deleted so a later sheet re-seed can't silently bring it back.
+  await q(`update offer_companies set visible=false, source='admin', edited_at=now() where id=$1 and offer_id=$2`, [s(fd, 'id'), offerId]);
+  await audit(admin, 'offer_company.remove', s(fd, 'id'), { offer: offerId });
+  redirect(`/admin/offers?edit=${offerId}&saved=1#companies`);
+}
+
+export async function uploadLogo(fd: FormData) {
+  const admin = await requireAdmin();
+  const offerId = s(fd, 'offer_id');
+  const file = fd.get('logo');
+  if (!(file instanceof File) || !file.size) redirect(`/admin/offers?edit=${offerId}&error=logo`);
+  try {
+    const { saveUploadedLogo } = await import('@/lib/logo-fetch');
+    const d = await saveUploadedLogo(s(fd, 'domain', 120), new Uint8Array(await (file as File).arrayBuffer()));
+    await audit(admin, 'logo.upload', d, {});
+  } catch { redirect(`/admin/offers?edit=${offerId}&error=logo`); }
+  redirect(`/admin/offers?edit=${offerId}&saved=1#companies`);
+}
+
+export async function refreshLogos(fd: FormData) {
+  const admin = await requireAdmin();
+  await q(`update company_logos set fetched_at = 'epoch' where status <> 'ok'`);
+  const { warmLogos } = await import('@/lib/logo-fetch');
+  void warmLogos(500).catch(() => undefined); // background: never block the admin page
+  await audit(admin, 'logo.refresh', '', {});
+  redirect(back(fd, '/admin/offers?logos=1'));
+}
+
+export async function markOfferApplied(fd: FormData) {
+  const admin = await requireAdmin();
+  const { markRequestsApplied } = await import('@/lib/offer-access');
+  await markRequestsApplied(s(fd, 'offer_id'));
+  await audit(admin, 'offer_request.applied', s(fd, 'offer_id'), {});
+  redirect('/admin/requests?applied=1');
 }

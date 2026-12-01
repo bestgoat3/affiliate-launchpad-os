@@ -75,6 +75,10 @@ export const DEFAULT_TEMPLATES: Record<string, { subject: string; body: string }
   paused: { subject: 'Your {{brand}} account is paused', body: `Your account has been paused while we review {{reason}}. Your earned commissions are safe. We will be in touch shortly.` },
   monthly_statement: { subject: 'Your {{month}} statement', body: `Net earned in {{month}}: {{net}}. Pending: {{pending}}. Approved: {{approved}}. Paid: {{paid}}.\n\n[button: Open dashboard | {{app_url}}]` },
   owner_digest: { subject: '{{brand}} daily digest', body: `New applications: {{new_apps}}\nCalls today: {{calls_today}}\nApprovals waiting: {{waiting}}\nTop partner (7d): {{top_partner}}\nSync health: {{sync}}\n\n[button: Open admin | {{app_url}}/admin]` },
+  offer_live: {
+    subject: '{{offer}} is unlocked for you',
+    body: `Good news, {{name}}. You asked for {{offer}}, and it is now live on your account.\n\nYour tracked link is ready on the Offers page, along with hooks and the required disclosure.\n\n[button: Get your link | {{app_url}}/offers]`,
+  },
   owner_alert: { subject: '{{title}}', body: `{{message}}\n\n[button: Open admin | {{app_url}}/admin]` },
   verify_email: { subject: 'Confirm your email', body: `Confirm your email to continue your {{brand}} application.\n\n[button: Confirm email | {{url}}]` },
   password_reset: { subject: 'Reset your password', body: `Use this link to set a new password. It expires in 1 hour.\n\n[button: Reset password | {{url}}]` },

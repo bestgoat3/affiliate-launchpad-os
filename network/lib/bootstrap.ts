@@ -142,6 +142,61 @@ const EXTRA: Extra[] = [
   ['payroll-software', 'Payroll Software (ADP)', 'Payroll Software', 'Business', 'CPL', 10000, null, null, false, 'A qualified payroll software demo request.'],
 ];
 
+// Verticals that exist only in Karl's payout sheets (not yet approved for on the network: network_status 'request') (config/catalog.json), not yet as ABM campaigns we seeded.
+const SHEET_OFFERS: Record<string, { name: string; vertical: string; payout_type: string; event: string; points: string[] }> = {
+  'make-money': { name: 'Make Money Apps', vertical: 'Side Income', payout_type: 'CPI', event: 'An app install or first qualifying action.', points: ['Earn rewards for games, cash back and simple tasks', 'Free to download', 'Works on iPhone and Android'] },
+  'paid-surveys': { name: 'Paid Surveys', vertical: 'Side Income', payout_type: 'CPA', event: 'A completed signup on a survey platform.', points: ['Free to join', 'Get paid for sharing your opinion', 'Cash out with gift cards or PayPal'] },
+  'credit-repair': { name: 'Credit Repair', vertical: 'Credit', payout_type: 'CPA', event: 'A paid credit repair enrollment.', points: ['Professional help disputing errors on credit reports', 'Plans for different credit situations', 'Free consultation to start'] },
+  'small-business-loans': { name: 'Small Business Loans', vertical: 'Business', payout_type: 'CPL', event: 'A qualified business funding lead or funded account.', points: ['Funding options for established small businesses', 'Compare lenders in one place', 'Fast decisions on qualified applications'] },
+  'credit-cards': { name: 'Credit Cards', vertical: 'Cards', payout_type: 'CPA', event: 'An approved card application.', points: ['Premium travel and cash-back cards from major issuers', 'Credit-building cards for every credit profile', 'Terms and approval vary by issuer'] },
+};
+const FEATURED_COMPANIES = new Set(['ZenBusiness', 'OnDeck', 'American Hartford Gold', 'Tailor Brands', 'American Express Platinum', 'Biz2Credit', 'Lexington Law', 'SoFi']);
+
+type CatalogFile = { verticals: { vertical: string; offer_slug: string; companies: { company: string; domain: string; action: string; payout?: number; pct?: number }[] }[] };
+export function loadCatalog(): CatalogFile {
+  try { return JSON.parse(fs.readFileSync(path.join(process.cwd(), 'config', 'catalog.json'), 'utf8')); } catch { return { verticals: [] }; }
+}
+const dollarsToCents = (n: number) => Math.round(n * 100);
+
+/**
+ * Idempotent: creates missing sheet-only offers, upgrades placeholder offer payouts to the sheet's best payout,
+ * and upserts companies. Rows an admin edited (source <> 'sheet' or edited_at set) are never overwritten.
+ */
+export async function seedCatalog(d: Q, catalog: CatalogFile = loadCatalog()): Promise<void> {
+  let sort = 200;
+  for (const v of catalog.verticals) {
+    const maxGross = Math.max(0, ...v.companies.filter((c) => c.payout != null).map((c) => dollarsToCents(c.payout!)));
+    const meta = SHEET_OFFERS[v.offer_slug];
+    if (meta) {
+      const url = offerUrl(v.offer_slug);
+      await d.query(
+        `insert into offers (slug, name, vertical, payout_type, gross_payout_cents, payout_is_estimate, destination_url, conversion_event,
+           key_points, disclosure, est_cvr, featured, sort, rules, visible, network_status)
+         values ($1,$2,$3,$4,$5,false,$6,$7,$8,$9,0.03,false,$10,$11,$12,'request') on conflict (slug) do nothing`,
+        [v.offer_slug, meta.name, meta.vertical, meta.payout_type, maxGross, url, meta.event, JSON.stringify(meta.points), STD_DISCLOSURE, sort++,
+          'Disclose the partnership in every post (#ad or "paid partner"). No income or approval guarantees. No paying people to sign up.', url !== ''],
+      );
+    }
+    // Placeholder (estimated) payouts become the sheet's confirmed best payout. Business Registration stays at its confirmed $700.
+    if (maxGross > 0 && v.offer_slug !== 'business-registration') {
+      await d.query(`update offers set gross_payout_cents=$2, payout_is_estimate=false where slug=$1 and payout_is_estimate`, [v.offer_slug, maxGross]);
+    }
+    const offer = (await d.query<{ id: string }>(`select id from offers where slug=$1`, [v.offer_slug]))[0];
+    if (!offer) continue;
+    const ranked = [...v.companies].sort((a, b) => (b.payout ?? 0) - (a.payout ?? 0));
+    for (const [i, c] of ranked.entries()) {
+      await d.query(
+        `insert into offer_companies (offer_id, company, domain, action, gross_payout_cents, revshare_pct, sort, featured, source)
+         values ($1,$2,$3,$4,$5,$6,$7,$8,'sheet')
+         on conflict (offer_id, company, action) do update set domain=excluded.domain, gross_payout_cents=excluded.gross_payout_cents,
+           revshare_pct=excluded.revshare_pct, sort=excluded.sort, featured=excluded.featured
+         where offer_companies.source='sheet' and offer_companies.edited_at is null`,
+        [offer.id, c.company, c.domain, c.action, c.payout != null ? dollarsToCents(c.payout) : null, c.pct ?? null, i + 1, FEATURED_COMPANIES.has(c.company)],
+      );
+    }
+  }
+}
+
 const STD_DISCLOSURE = 'I may earn a commission if you sign up through my link. Terms and eligibility apply; not financial advice.';
 
 export async function ensureDefaults(d: Exec): Promise<void> {
@@ -180,6 +235,7 @@ export async function ensureDefaults(d: Exec): Promise<void> {
         o.campaign, o.epc?.[0] ?? null, o.epc?.[1] ?? null, url !== ''],
     );
   }
+  await seedCatalog(d);
   // Never show (or redirect) an offer without a tracking link.
   await d.query(`update offers set visible=false where destination_url = ''`);
   for (const [key, t] of Object.entries(DEFAULT_TEMPLATES)) {
