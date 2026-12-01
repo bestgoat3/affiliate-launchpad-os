@@ -766,7 +766,6 @@ do $$ begin
 exception when duplicate_object then null; end $$;
 create unique index if not exists bookings_one_live_coaching on bookings(partner_id) where status = 'booked' and kind = 'coaching';
 create index if not exists bookings_partner on bookings(partner_id) where partner_id is not null;
-=======
 -- ============ Nightly backup + partner broadcasts (admin only; app_partner has no grants on these) ============
 alter table emails add column if not exists text_body text;
 create table if not exists backups (

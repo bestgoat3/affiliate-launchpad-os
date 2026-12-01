@@ -194,19 +194,20 @@ export default async function Overview({ searchParams }: { searchParams: Promise
           ) : <EmptyState icon={<IconBell size={20} />} title="All quiet" body="Every conversion lands here the moment it posts." />}
         </Panel>
         <Panel title="Leaderboard · this month" aside={<form action={toggleLeaderboard}><button className="text-xs font-medium text-uv">{o.me.leaderboard_opt_in ? 'Hide me' : 'Show me'}</button></form>}>
-          {o.leaderboard.length ? (
+          {o.leaderboard.length ? (<>
             <ol className="space-y-1.5">
               {o.leaderboard.map((r: any) => (
                 <li key={r.rank + r.display_name} className={`flex items-center gap-3 rounded-[12px] px-3 py-2.5 ${r.is_me ? 'bg-iris/30 ring-1 ring-uv/20' : 'odd:bg-line/[.03]'}`}>
                   <span className={`num grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-semibold ${Number(r.rank) <= 3 ? 'bg-ink text-pearl' : 'bg-line/10'}`}>{r.rank}</span>
-                  <span className="min-w-0 flex-1 truncate text-sm font-medium">{r.display_name}{r.is_me && <span className="text-muted"> (you)</span>}</span>
+                  <span className="min-w-0 flex-1 truncate text-sm font-medium">{r.display_name}{r.is_me && <span className="text-muted"> (you{!o.me.leaderboard_opt_in && ' · hidden'})</span>}</span>
                   <span className="hidden text-xs text-muted sm:inline">{r.tier}</span>
                   <span className="num w-10 text-right text-xs text-muted">{r.conversions}</span>
                   <span className="num w-20 text-right text-sm font-semibold">{fmt(Number(r.net_cents))}</span>
                 </li>
               ))}
             </ol>
-          ) : <EmptyState icon={<IconWallet size={20} />} title="The board is open" body="Opt in to show your display name and this month’s net. Others can’t see your details." />}
+            {!o.me.leaderboard_opt_in && <p className="mt-2 text-xs text-muted">You’re hidden. Only you can see your row.</p>}
+          </>) : <EmptyState icon={<IconWallet size={20} />} title="The board is open" body="Opt in to show your display name and this month’s net. Others can’t see your details." />}
         </Panel>
       </section>
 

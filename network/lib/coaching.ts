@@ -32,6 +32,9 @@ export async function coachingSlots(now = new Date(), excludeId?: string): Promi
 }
 
 export async function liveCoaching(partnerId: string): Promise<CoachingRow | null> {
+  // Close out calls that have already ended, so a past call is not shown as live or "rescheduled"
+  // (and does not block a new booking through the one-live-coaching unique index).
+  await q(`update bookings set status='done', updated_at=now() where partner_id=$1 and kind='coaching' and status='booked' and ends_at <= now()`, [partnerId]);
   return one<CoachingRow>(`select * from bookings where partner_id=$1 and kind='coaching' and status='booked' order by starts_at desc limit 1`, [partnerId]);
 }
 
@@ -157,7 +160,7 @@ async function sendCoachingEmails(p: any, b: CoachingRow, kind: 'booked' | 'resc
 export async function coachingForAdmin(partnerId?: string) {
   return q(`select b.id, b.partner_id, b.starts_at, b.ends_at, b.status, b.questionnaire, b.note, b.phone, p.display_name, p.email
     from bookings b join partners p on p.id=b.partner_id where b.kind='coaching' and ($1::uuid is null or b.partner_id=$1::uuid)
-    and ($1::uuid is not null or b.starts_at > now() - interval '1 day') order by b.starts_at ${partnerId ? 'desc' : 'asc'} limit 50`, [partnerId ?? null]);
+    and ($1::uuid is not null or (b.starts_at > now() - interval '1 day' and b.status <> 'cancelled')) order by b.starts_at ${partnerId ? 'desc' : 'asc'} limit 50`, [partnerId ?? null]);
 }
 
 /** Hourly job: 24h and 1h reminders for coaching calls. Keyed per booking time so a reschedule re-arms them. */

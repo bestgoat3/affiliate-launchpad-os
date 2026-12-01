@@ -67,6 +67,11 @@ export async function addCreator(fd: FormData) {
 export async function resendInvite(fd: FormData) {
   const admin = await requireAdmin();
   const inv = await one(`select * from invites where id=$1`, [s(fd, 'id')]);
+  // An old or replaced invite for someone who already has an account must not re-email them or move their application back.
+  if (inv && (inv.used_at || await one(`select 1 from users where lower(email)=lower($1)`, [inv.email]))) {
+    const to = back(fd, '/admin/applications');
+    redirect(`${to}${to.includes('?') ? '&' : '?'}error=exists`);
+  }
   let url = '';
   if (inv) {
     url = await createInvite({ email: inv.email, name: inv.name, applicationId: inv.application_id, cutBps: inv.cut_bps, tier: inv.tier, offerAccess: inv.offer_access, createdBy: admin.id, kind: inv.kind === 'admin' ? 'admin' : 'approval' });
@@ -109,6 +114,8 @@ export async function updatePartner(fd: FormData) {
     if (s(fd, 'cut_bps') === '') await q(`delete from partner_offer_rates where partner_id=$1 and offer_id=$2`, [id, offerId]);
     else await q(`insert into partner_offer_rates(partner_id, offer_id, cut_bps) values ($1,$2,$3) on conflict (partner_id, offer_id) do update set cut_bps=excluded.cut_bps`, [id, offerId, bps(s(fd, 'cut_bps'))]);
   } else if (op === 'pause' || op === 'reactivate' || op === 'remove') {
+    // Reactivate only brings back a paused or removed partner; it must never skip onboarding (agreement, tax, quiz).
+    if (op === 'reactivate' && p.status !== 'paused' && p.status !== 'removed') redirect(`/admin/partners/${id}`);
     const status = op === 'pause' ? 'paused' : op === 'remove' ? 'removed' : 'active';
     await q(`update partners set status=$2 where id=$1`, [id, status]);
     if (op === 'pause' && !p.is_demo) await sendEmail('paused', p.email, { name: p.display_name, reason: s(fd, 'reason') || 'a quality or compliance question' }, id);
@@ -287,6 +294,15 @@ export async function saveSettings(fd: FormData) {
   const tz = s(fd, 'report_timezone', 60);
   if (tz) { try { new Intl.DateTimeFormat('en-US', { timeZone: tz }); } catch { redirect('/admin/settings?error=tz'); } }
   if (fd.has('booking_tz') && !(await import('@/lib/booking/tz')).isValidTz(s(fd, 'booking_tz', 60))) redirect('/admin/settings?error=tz');
+  if (fd.has('booking_tz')) {
+    // Hours the booking engine cannot read would otherwise be dropped and the day saved as closed, with no message.
+    const { DAY_KEYS } = await import('@/lib/booking/slots');
+    const ok = (t: string) => { const m = /^(\d{1,2}):(\d{2})$/.exec(t); return !!m && +m[1] <= 24 && +m[2] < 60; };
+    const bad = DAY_KEYS.flatMap((d) => s(fd, `booking_day_${d}`, 200).split(',').map((x) => x.trim()).filter(Boolean)
+      .filter((x) => { const p = x.split(/\s*[-\u2013\u2014]\s*/); return p.length !== 2 || !ok(p[0]) || !ok(p[1]); })
+      .map((x) => `${d.toUpperCase()}: ${x}`));
+    if (bad.length) redirect(`/admin/settings?error=hours&msg=${encodeURIComponent(`These booking hours were not understood: ${bad.join(', ')}. Use 24-hour times like 10:00-18:00.`.slice(0, 200))}`);
+  }
   const brand = await getSetting<any>('brand');
   const name = s(fd, 'brand_name', 60) || brand.name;
   const domain = s(fd, 'brand_domain', 120).toLowerCase() || brand.domain;
@@ -301,7 +317,7 @@ export async function saveSettings(fd: FormData) {
     if (!isValidTz(tzv)) redirect('/admin/settings?error=tz');
     const availability: Record<string, { start: string; end: string }[]> = {};
     for (const d of DAY_KEYS) availability[d] = s(fd, `booking_day_${d}`, 200).split(',').map((x) => x.trim()).filter(Boolean)
-      .map((x) => { const [a, b] = x.split('-').map((y) => y.trim()); return { start: a, end: b }; }).filter((r) => r.start && r.end);
+      .map((x) => { const [a, b] = x.split(/[-\u2013\u2014]/).map((y) => y.trim()); return { start: a, end: b }; }).filter((r) => r.start && r.end);
     const meeting = s(fd, 'booking_meeting', 300);
     const ics = s(fd, 'booking_ics', 1000);
     await setSetting('booking', normalizeBookingSettings({
@@ -342,9 +358,21 @@ export async function saveTemplate(fd: FormData) {
 
 export async function sendTestEmail(fd: FormData) {
   const admin = await requireAdmin();
-  await sendEmail(s(fd, 'key', 60), admin.email, { name: 'Test Partner', email: admin.email, invite_url: '#', url: '#', call_time: 'Tomorrow, 10:00 AM PT', net: '$490', offer: 'Business Registration', days: '7', month: 'November', pending: '$0', approved: '$0', paid: '$0', reason: 'a review', message: 'Example question', clicks: '120', conversions: '3', expires: 'in 7 days', new_apps: '2', calls_today: '1', waiting: '3', top_partner: 'Jordan', sync: 'ok', title: 'Test alert' });
-  await audit(admin, 'email.test', s(fd, 'key', 60));
-  redirect(`/admin/emails?tested=${s(fd, 'key', 60)}`);
+  const key = s(fd, 'key', 60);
+  // Sample values for every variable the default templates use, so a test looks like the real email (button URLs must be non-empty).
+  const id = await sendEmail(key, admin.email, {
+    name: 'Test Partner', email: admin.email, invite_url: '#', url: '#', call_time: 'Tomorrow, 10:00 AM PT', net: '$490', offer: 'Business Registration',
+    days: '7', month: 'November', pending: '$0', approved: '$0', paid: '$0', reason: 'a review', message: 'Example question', clicks: '120', conversions: '3',
+    expires: 'in 7 days', new_apps: '2', calls_today: '1', waiting: '3', top_partner: 'Jordan', sync: 'ok', title: 'Test alert',
+    duration: '15', meeting_line: 'Google Meet (link in the invite)', gcal_url: '#', manage_url: '#', creator_page: '#',
+    links: '1. Business Registration: #', count: '2', reason_block: '', action: 'Booked', action_lower: 'booked', score: '78',
+    audience: '35k Instagram', niche: 'personal finance', note: 'Example note', admin_url: '#', when: 'tomorrow', week: 'this week',
+    stats: '120 clicks · 3 conversions', report: 'All good', platforms: 'TikTok, YouTube', insights_url: '#', goal: 'Reach $1k/month', blockers: 'Time',
+  });
+  await audit(admin, 'email.test', key);
+  // Only claim "sent" when the provider accepted it; otherwise open the log entry, which shows 'failed' or 'logged'.
+  const row = await one<{ status: string }>(`select status from emails where id=$1`, [id]);
+  redirect(row?.status === 'sent' ? `/admin/emails?tested=${encodeURIComponent(key)}` : `/admin/emails/${id}`);
 }
 
 export async function demoAction(fd: FormData) {
@@ -352,7 +380,7 @@ export async function demoAction(fd: FormData) {
   if (s(fd, 'op') === 'wipe') await wipeDemo(); else await seedDemo();
   await audit(admin, `demo.${s(fd, 'op') || 'seed'}`);
   revalidatePath('/admin', 'layout');
-  redirect('/admin?demo=1');
+  redirect(s(fd, 'op') === 'wipe' ? '/admin?view=real' : '/admin?view=demo');
 }
 
 // One action per decision button (the clicked button's name/value is not reliably sent with server actions).

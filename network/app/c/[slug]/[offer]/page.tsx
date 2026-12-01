@@ -75,6 +75,8 @@ export default async function CreatorOfferPage({ params, searchParams }: { param
   const list = companies ?? [];
   const { partner } = d;
   const first = partner.display_name.split(' ')[0];
+  const retryQs = new URLSearchParams(Object.entries(sp).filter(([, v]) => typeof v === 'string') as [string, string][]).toString();
+  const retryHref = `/c/${encodeURIComponent(slug)}/${encodeURIComponent(offer)}${retryQs ? `?${retryQs}` : ''}`;
   const href = (key: string) => `/go/${partner.slug}/${target.offerSlug}${subPath}?co=${encodeURIComponent(key)}&src=${encodeURIComponent(source)}`;
 
   return (
@@ -139,7 +141,9 @@ export default async function CreatorOfferPage({ params, searchParams }: { param
           <section className="mt-8" aria-live="polite">
             <div className="flow-card rounded-[22px] p-6 text-center">
               <p className="font-semibold">Loading the latest offers…</p>
-              <p className="mt-1 text-sm text-muted">This takes a second. The page refreshes on its own.</p>
+              <p className="mt-1 text-sm text-muted">This usually takes a second.</p>
+              {/* Server-rendered fallback: ComparisonRefresh only retries a few times, so the visitor always has something to tap. */}
+              <a href={retryHref} className="btn-ghost mt-4 inline-flex h-11 px-6 text-sm">Still waiting? Try again</a>
             </div>
             {cat.length > 0 && (
               <ul className="mt-4 grid gap-3 sm:grid-cols-2" aria-label="Providers">

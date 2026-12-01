@@ -1,5 +1,5 @@
 'use client';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import CompanyLogo from '@/components/CompanyLogo';
 import CopyButton from '@/components/CopyButton';
 import { getMainLink } from '@/app/app/actions';
@@ -104,13 +104,21 @@ export default function OffersExplorer({ offers }: { offers: ExplorerOffer[] }) 
     return [...rows].sort((a, b) => Number(b.linkReady) - Number(a.linkReady) || by[sort](a, b));
   }, [offers, tab, query, sort]);
 
+  // Scroll after the filters reset has rendered, so a featured offer hidden by a tab or search is in the DOM.
+  const [scrollTo, setScrollTo] = useState<string | null>(null);
+  useEffect(() => {
+    if (!scrollTo) return;
+    document.getElementById(`offer-${scrollTo}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    setScrollTo(null);
+  }, [scrollTo, list]);
+
   return (
     <div className="min-w-0">
       {featured.length > 0 && (
         <section aria-label="Featured offers" className="-mx-4 mb-8 overflow-x-auto px-4 pb-2 [scrollbar-width:none]">
           <div className="flex snap-x snap-mandatory gap-4">
             {featured.map((o, i) => (
-              <button key={o.id} type="button" onClick={() => { setTab('All'); setQuery(''); setOpen(o.id); document.getElementById(`offer-${o.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}
+              <button key={o.id} type="button" onClick={() => { setTab('All'); setQuery(''); setOpen(o.id); setScrollTo(o.id); }}
                 className={`group relative w-[78%] max-w-[340px] shrink-0 snap-start overflow-hidden rounded-3xl p-5 text-left transition-transform duration-300 motion-safe:hover:-translate-y-0.5 sm:w-[300px] ${i === 0 ? 'bg-ink text-pearl' : 'card'}`}>
                 {i === 0 && <span aria-hidden className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-uv/40 blur-3xl" />}
                 <div className="relative flex items-center justify-between"><span className={`text-[11px] font-semibold uppercase tracking-[0.18em] ${i === 0 ? 'text-iris' : 'text-muted'}`}>{i === 0 ? 'Top pick' : o.vertical}</span><LogoStack companies={o.companies} size={28} /></div>

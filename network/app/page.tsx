@@ -14,6 +14,7 @@ import { landingData } from '@/lib/public';
 import { landingCatalogLive, EPC_CATEGORIES, netEpcRange } from '@/lib/landing-catalog';
 import { fmt } from '@/lib/money';
 import { JsonLd } from '@/components/JsonLd';
+import { getBookingSettings } from '@/lib/booking/service';
 import { organizationLd, websiteLd, faqLd, GUIDES } from '@/lib/seo';
 
 export const dynamic = 'force-dynamic';
@@ -30,7 +31,7 @@ export const metadata = {
   twitter: { card: 'summary_large_image', title: LANDING_TITLE, description: LANDING_DESC, images: ['/og.png'] },
 };
 
-const FAQ: [string, string][] = [
+const faq = (mins: number): [string, string][] => [
   ['How much can I earn?', "It depends on your audience, your content and the offers you pick, and anyone who promises a number is guessing. What we promise is clarity: every offer shows exactly what you earn per approved action before you post, and the estimator above uses the network's real earnings per click, not a best case."],
   ['What exactly do I get paid for?', 'An approved action, defined per offer: a completed business registration, an approved card, a funded account, a qualified lead. Each offer card spells out what counts before you post.'],
   ['When do I get paid?', "Revenue posts to your dashboard the next morning, matched line by line to the advertiser network. Approved earnings are paid net 30: on the 30th of the month after they're earned (December earnings pay on January 30). Your dashboard shows the status of every conversion and your next payout date."],
@@ -40,12 +41,12 @@ const FAQ: [string, string][] = [
   ['Does it cost anything?', 'No. There are no fees to apply, join or stay. You get paid from the advertiser payout on approved actions.'],
   ['Do I have to disclose that I earn money?', 'Yes. FTC rules require a clear disclosure such as "I may earn a commission if you sign up through my link." Every offer comes with approved wording you can copy.'],
   ["What can't I say about these offers?", "Don't promise approval, rates you haven't confirmed, or debt and credit results. Don't call anything free money or risk-free. Each offer has a short do and don't guide."],
-  ['Why an application and a call?', 'The network is invite-only to keep offer quality and advertiser trust high. The call is 15 minutes to match you to the right offers and get you set up.'],
+  ['Why an application and a call?', `The network is invite-only to keep offer quality and advertiser trust high. The call is ${mins} minutes to match you to the right offers and get you set up.`],
   ['Who do I contact if something looks wrong?', 'A real person on the partnerships team. Message us from your dashboard; we aim to reply within one business day.'],
 ];
 
-const STEPS = [
-  { n: '01', icon: I.apply, t: 'Apply in three minutes', b: 'Tell us who you reach and what you make. Pick a time for a 15-minute fit call before you leave the page.' },
+const steps = (mins: number) => [
+  { n: '01', icon: I.apply, t: 'Apply in three minutes', b: `Tell us who you reach and what you make. Pick a time for a ${mins}-minute fit call before you leave the page.` },
   { n: '02', icon: I.link, t: 'Get your links and kit', b: 'Approved creators get a tracked link for every offer, a personal creator page, QR codes, proven hooks and copy-paste disclosures.' },
   { n: '03', icon: I.payout, t: 'Post, track, get paid', b: 'Clicks show up live. Revenue posts the next morning, matched to the advertiser network. Approved earnings pay out on schedule.' },
 ];
@@ -62,6 +63,12 @@ const COMPARE: [string, boolean, boolean][] = [
 
 export default async function Landing() {
   const { brand, cohort, tiers, cutPct } = await landingData();
+  const mins = await getBookingSettings().then((b) => b.slot_minutes).catch(() => 15);
+  const FAQ = faq(mins);
+  const STEPS = steps(mins);
+  // Progress bar: at most 30 segments, scaled to the cap so a large cohort isn't shown as nearly full.
+  const segments = Math.max(0, Math.min(cohort.cap, 30));
+  const litSegments = cohort.cap > 0 && cohort.filled > 0 ? Math.max(1, Math.round((Math.min(cohort.filled, cohort.cap) / cohort.cap) * segments)) : 0;
   const cutBps = Math.round(cutPct * 100);
   const cat = await landingCatalogLive(cutBps);
   const spotsLeft = Math.max(0, cohort.cap - cohort.filled);
@@ -333,12 +340,12 @@ export default async function Landing() {
               <div>
                 <div className="text-[11px] font-semibold uppercase tracking-label text-pearl/55">Founding cohort · {cohort.cap} creators</div>
                 <h2 className="h2x mt-4">Your audience is already asking. <span className="font-serif font-normal italic text-iris">Get paid for it.</span></h2>
-                <p className="mt-5 max-w-lg text-[16px] text-pearl/70">Apply in three minutes, book a 15-minute call, and get your links the same day you&apos;re approved.</p>
+                <p className="mt-5 max-w-lg text-[16px] text-pearl/70">Apply in three minutes, book a {mins}-minute call, and get your links the same day you&apos;re approved.</p>
               </div>
               <div>
                 <div className="flex items-baseline justify-between text-[14px]"><span className="text-pearl/60">Spots filled</span><span className="num font-semibold">{cohort.filled} / {cohort.cap}</span></div>
                 <div className="mt-3 flex gap-1" role="progressbar" aria-valuemin={0} aria-valuemax={cohort.cap} aria-valuenow={cohort.filled} aria-label={`${cohort.filled} of ${cohort.cap} spots filled`}>
-                  {Array.from({ length: Math.min(cohort.cap, 30) }).map((_, i) => <span key={i} className={`h-2 flex-1 rounded-full ${i < cohort.filled ? 'bg-iris' : 'bg-white/10'}`} />)}
+                  {Array.from({ length: segments }).map((_, i) => <span key={i} className={`h-2 flex-1 rounded-full ${i < litSegments ? 'bg-iris' : 'bg-white/10'}`} />)}
                 </div>
                 <Link href="/apply" className="btn mt-7 w-full !min-h-[54px] bg-pearl text-[16px] text-ink hover:bg-white">{spotsLeft > 0 ? 'Apply now' : 'Join the waitlist'} <I.arrow className="h-4 w-4" /></Link>
                 <p className="mt-3 text-center text-[12px] text-pearl/50">No fees. No minimum following.</p>

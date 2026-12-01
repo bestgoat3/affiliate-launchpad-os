@@ -19,7 +19,7 @@ export default async function AdminPayouts({ searchParams }: { searchParams: Pro
       {sp.paid && <Banner tone="good">Marked paid: {fmt(Number(sp.paid))}.</Banner>}
       {sp.nothing && <Banner tone="warn">Nothing approved to pay for that partner.</Banner>}
       <section className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Kpi feature label="Approved, owed" value={owed.reduce((a: number, r: any) => a + (r.is_demo ? 0 : r.owed), 0)} money hint="Real partners, ready to pay" />
+        <Kpi feature label="Approved, owed" value={owed.reduce((a: number, r: any) => a + (r.is_demo ? 0 : Math.max(0, r.owed)), 0)} money hint="Real partners, ready to pay" />
         <Kpi label="Still pending" value={owed.reduce((a: number, r: any) => a + (r.is_demo ? 0 : r.pending), 0)} money hint="Waiting on the network" />
         <Kpi label="Partners owed" value={owed.filter((r: any) => !r.is_demo && r.owed > 0).length} />
         <Kpi label="Paid, last 30 days" value={history.filter((h: any) => Date.now() - new Date(h.paid_at).getTime() < 30 * 86400_000).reduce((a: number, h: any) => a + h.amount_cents, 0)} money hint={`${history.length} payouts on record`} />

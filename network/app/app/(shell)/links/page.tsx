@@ -11,6 +11,7 @@ import { appUrl, linkBase } from '@/lib/settings';
 import { Header, Panel, EmptyState } from '@/components/partner/Kit';
 import { LinkBuilder, LinkActions } from '@/components/partner/Interactive';
 import { IconEye, IconLink } from '@/components/partner/Icons';
+import ConfirmDeleteButton from '@/lib/partner-confirm-delete';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Links' };
@@ -46,9 +47,9 @@ export default async function Links({ searchParams }: { searchParams: Promise<Re
 
       <section className="grid grid-cols-1 gap-4 lg:grid-cols-[1.5fr_1fr] [&>*]:min-w-0">
         <Panel title="Create a tracked link">
-          <LinkBuilder action={addSubLink} offers={cat.map((o: any) => ({ id: o.id, slug: o.slug, name: o.name }))} base={base} partnerSlug={partner.slug} error={sp.error ? ERR[sp.error] ?? 'Something was missing. Try again.' : undefined} />
+          <LinkBuilder action={addSubLink} offers={cat.filter((o: any) => o.link_ready).map((o: any) => ({ id: o.id, slug: o.slug, name: o.name }))} base={base} partnerSlug={partner.slug} error={sp.error ? ERR[sp.error] ?? 'Something was missing. Try again.' : undefined} />
         </Panel>
-        <Panel title="Your profile page" className="bg-gradient-to-br from-card/70 to-iris/25">
+        <Panel id="creator-page" title="Your profile page" className="bg-gradient-to-br from-card/70 to-iris/25">
           <div className="flex items-start gap-4">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={profileQr} alt="QR code for your profile page" width={104} height={104} className="rounded-[14px] border border-line/10 bg-white p-1" />
@@ -100,7 +101,7 @@ export default async function Links({ searchParams }: { searchParams: Promise<Re
                         </div>
                       </div>
                       <LinkActions short={l.short} qr={l.qr} fileName={`${l.offer_slug}-${l.sub_slug ?? 'main'}-qr.png`} code={l.code} test={testLink}
-                        deletable={l.sub_slug ? <form action={deleteSubLink}><input type="hidden" name="id" value={l.id} /><button className="btn-ghost btn-sm">Delete</button></form> : undefined} />
+                        deletable={l.sub_slug ? <form action={deleteSubLink}><input type="hidden" name="id" value={l.id} /><ConfirmDeleteButton label={l.label} /></form> : undefined} />
                     </li>
                   ))}
                 </ul>
