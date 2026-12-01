@@ -1,7 +1,7 @@
 import { q, one } from './db';
 import { parseDollars, fmt } from './money';
 import { getSetting } from './settings';
-import { setNetworkAdjustment } from './ledger';
+import { setNetworkAdjustment, offerForPartner } from './ledger';
 import { alertOwner } from './email';
 
 /** One row of AdsByMoney's SubID report for a single day. */
@@ -44,6 +44,8 @@ export async function syncAbmDay(date: string, rows: AbmRow[], source: 'api' | '
   // 1. Theirs, bucketed by click / partner / house.
   const byClick = new Map<string, { cents: number; partnerId: string; offerId: string | null }>();
   const byPartner = new Map<string, number>();
+  const partnerHints = new Map<string, AbmRow[]>();
+  const coveredUnmatched: { s1: string; pid: string; slug: string }[] = [];
   let house = 0;
   const partnersBySlug = new Map((await q<{ id: string; slug: string }>(`select id, slug from partners where not is_demo`)).map((p) => [p.slug.toLowerCase(), p.id]));
   for (const [i, r] of rows.entries()) {
@@ -61,7 +63,12 @@ export async function syncAbmDay(date: string, rows: AbmRow[], source: 'api' | '
       }
     }
     const pid = !EMPTY.test(s2) ? partnersBySlug.get(s2) : undefined;
-    if (pid) { byPartner.set(pid, (byPartner.get(pid) ?? 0) + c); continue; }
+    if (pid) {
+      byPartner.set(pid, (byPartner.get(pid) ?? 0) + c);
+      partnerHints.set(pid, [...(partnerHints.get(pid) ?? []), r]);
+      if (UUID.test(s1)) coveredUnmatched.push({ s1, pid, slug: s2 });
+      continue;
+    }
     house += c;
   }
   res.house_cents = house;
@@ -87,9 +94,17 @@ export async function syncAbmDay(date: string, rows: AbmRow[], source: 'api' | '
     `select c.partner_id, sum(c.gross_cents)::int g from conversions c where ${dayCond} and c.click_id is null and c.partner_id is not null group by c.partner_id`, [tz, date]))
     .map((r) => [r.partner_id, Number(r.g)]));
   for (const pid of new Set([...byPartner.keys(), ...oursPartner.keys()])) {
+    const offerId = await partnerLevelOffer(pid, partnerHints.get(pid) ?? [], tz, date, dayCond);
     const out = await setNetworkAdjustment({ key: `abm-day:${date}:p:${pid}`, targetCents: (byPartner.get(pid) ?? 0) - (oursPartner.get(pid) ?? 0), date, tz,
-      partnerId: pid, raw: { source, level: 'partner' } });
+      partnerId: pid, offerId, raw: { source, level: 'partner' } });
     bump(out); res.partner_keys++;
+  }
+  // An S1 we could not match (click row never written) whose postback sits unattributed: the S2 row above already
+  // credited that partner. Say so on the open flag; assigning it in admin moves the day's adjustments (no double credit).
+  for (const u of coveredUnmatched) {
+    await q(`update fraud_flags set detail = detail || $2 where kind='unattributed' and status='open' and position('day sync' in detail) = 0
+      and conversion_id in (select id from conversions where partner_id is null and raw->>'_unmatched_click_id' = $1)`,
+      [u.s1, ` Credited to ${u.slug} at partner level by the AdsByMoney day sync for ${date}; assigning it offsets that credit.`]);
   }
 
   // 4. House: owner's own traffic and anything with no creator.
@@ -108,6 +123,39 @@ export async function syncAbmDay(date: string, rows: AbmRow[], source: 'api' | '
   await q(`update sync_runs set status=$2, finished_at=now(), detail=$3 where id=$1`, [run.id, res.matched ? 'ok' : 'partial', JSON.stringify(res)]);
   if (!res.matched) await alertOwner(`AdsByMoney ${date} not matched`, `Ours ${fmt(res.ours_cents)} vs AdsByMoney ${fmt(res.theirs_cents)}. ${res.errors.join(' ')}`).catch(() => undefined);
   return res;
+}
+
+/**
+ * Offer for a partner-level (no S1) adjustment, so the split uses the right cut when a per-offer override exists:
+ *  1. the report rows' Campaign / Content Unit when they map to exactly one offer,
+ *  2. else the partner's most common offer among that day's conversions (the conversions this adjustment offsets),
+ *  3. else the partner's link for the row's S3 sub slug, or their only linked offer,
+ *  4. else null (partner rate).
+ */
+async function partnerLevelOffer(pid: string, rows: AbmRow[], tz: string, date: string, dayCond: string): Promise<string | null> {
+  const t = { query: q };
+  const mapped = new Set<string>();
+  let unmapped = false;
+  for (const r of rows) {
+    const o = r.campaign || r.content_unit ? await offerByName(r) : null;
+    if (o) mapped.add(o); else unmapped = true;
+  }
+  if (mapped.size === 1 && !unmapped) return [...mapped][0];
+  const common = await one<{ offer_id: string }>(`select c.offer_id from conversions c where ${dayCond} and c.partner_id=$3 and c.offer_id is not null
+    group by c.offer_id order by count(*) desc, sum(c.gross_cents) desc, c.offer_id limit 1`, [tz, date, pid]);
+  if (common) return common.offer_id;
+  if (mapped.size === 1) return [...mapped][0];
+  return offerForPartner(t, pid, { subSlug: rows.find((r) => r.s3)?.s3 ?? null });
+}
+
+async function offerByName(r: AbmRow): Promise<string | null> {
+  for (const name of [r.content_unit, r.campaign]) {
+    const n = String(name ?? '').trim();
+    if (!n || EMPTY.test(n)) continue;
+    const o = await q<{ id: string }>(`select id from offers where lower(slug)=lower($1) or lower(name)=lower($1) or lower(network_campaign)=lower($1)`, [n]);
+    if (o.length === 1) return o[0].id;
+  }
+  return null;
 }
 
 /** Day-by-day status for the admin Sync page. */
