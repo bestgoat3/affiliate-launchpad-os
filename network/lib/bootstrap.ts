@@ -250,7 +250,7 @@ export async function ensureDefaults(d: Exec): Promise<void> {
     // Every other AdsByMoney /pr/ link lands on a Money.com comparison page that can show the owner's name:
     // route those through our branded comparison page instead.
     await d.query(`update offers set destination_mode='comparison'
-      where destination_url ~* '//([a-z0-9-]+[.])*money[.]com/' and slug not in ('zenbusiness','payroll-software') and coalesce(link_safe, false) = false`);
+      where destination_url ~* '^https?://secure[.]money[.]com/pr/' and slug not in ('zenbusiness','payroll-software') and coalesce(link_safe, false) = false`);
     await d.query(`update offers set visible=false, featured=false, link_safe=false,
       redirect_to_offer_id=(select id from offers where slug='zenbusiness') where slug='business-registration'`);
   }

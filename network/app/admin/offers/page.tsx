@@ -6,6 +6,7 @@ import { checkOfferLink, confirmOfferLink } from '../actions';
 import { fmt, netFor } from '@/lib/money';
 import { ownerNameLeak, looksLikePersonalLandingPage, OPAQUE_LINK_HINT } from '@/lib/guard';
 import CompanyLogo from '@/components/CompanyLogo';
+import { isMoneyPr } from '@/lib/comparison';
 import { saveOffer, saveCompany, addCompany, deleteCompany, uploadLogo, refreshLogos } from '../actions';
 
 export const dynamic = 'force-dynamic';
@@ -23,7 +24,9 @@ export default async function AdminOffers({ searchParams }: { searchParams: Prom
   const reqs = new Map((await q(`select offer_id, count(distinct partner_id)::int n from offer_access_requests where status in ('requested','applied') group by offer_id`)).map((r: any) => [r.offer_id, r.n]));
   // Same rule as SQL offer_link_safe(): admin decision wins; otherwise anything on money.com needs review.
   const linkSafe = (o: any) => o.link_safe ?? !/(^|\.|\/\/)([a-z0-9-]+\.)*money\.com/i.test(o.destination_url ?? '');
-  const review = offers.filter((o: any) => o.destination_url && !o.redirect_to_offer_id && o.destination_mode !== 'comparison' && !linkSafe(o));
+  // Comparison mode only works for Money.com /pr/ links (lib/comparison.ts isMoneyPr); any other URL routes direct.
+  const comparison = (o: any) => o.destination_mode === 'comparison' && isMoneyPr(o.destination_url);
+  const review = offers.filter((o: any) => o.destination_url && !o.redirect_to_offer_id && !comparison(o) && !linkSafe(o));
   const pct = (v: any) => (v == null ? '' : String(Number(v)));
   const lines = (a: string[] | null) => (a ?? []).join('\n');
   return (
@@ -138,7 +141,7 @@ export default async function AdminOffers({ searchParams }: { searchParams: Prom
               <td className="space-x-1">{o.network_status === 'request' ? <Pill tone="warn">not approved yet</Pill> : null}{o.visible ? <Pill tone="good">live</Pill> : <Pill>hidden</Pill>}{counts.get(o.id) ? <Pill>{counts.get(o.id)} companies</Pill> : null}{reqs.get(o.id) ? <Pill tone="uv">{reqs.get(o.id)} requests</Pill> : null}{o.featured && <Pill tone="uv">featured</Pill>}{o.payout_is_estimate ? <Pill tone="warn">est.</Pill> : <Pill tone="good">confirmed</Pill>}</td>
               <td className="num text-right">{fmt(o.gross_payout_cents)}</td><td className="num text-right">{fmt(netFor(o.gross_payout_cents, cut))}</td>
               <td className="num text-xs">{o.epc_low_cents != null ? `${fmt(o.epc_low_cents, { cents: true })}–${fmt(o.epc_high_cents, { cents: true })}` : '—'}</td>
-              <td className="text-xs">{o.redirect_to_offer_id ? <span className="text-muted">Retired → redirects</span> : o.destination_mode === 'comparison' && o.destination_url ? <span className="text-uv">Comparison page (branded)</span> : o.destination_url ? (leak || !linkSafe(o) ? <span className="text-bad">Needs review</span> : <span className="text-good">Direct · safe</span>) : <span className="text-muted">Missing</span>}</td>
+              <td className="text-xs">{o.redirect_to_offer_id ? <span className="text-muted">Retired → redirects</span> : comparison(o) ? <span className="text-uv">Comparison page (branded)</span> : o.destination_url ? (leak || !linkSafe(o) ? <span className="text-bad">Needs review</span> : <span className="text-good">Direct · safe</span>) : <span className="text-muted">Missing</span>}</td>
               <td><Link href={`?edit=${o.id}`} className="btn-ghost btn-sm">Edit</Link></td></tr>;
           })}</tbody></table>
       </div>

@@ -14,6 +14,10 @@ import {
   offerMode, companiesForPage, outboundFor, resolveLp,
 } from '../lib/comparison';
 import { GET as goGET } from '../app/go/[...path]/route';
+import { loadCreatorPage, retiredReplacement, comparisonClickTarget } from '../lib/creator-page';
+import { db } from '../lib/db';
+import fs from 'node:fs';
+import path from 'node:path';
 
 // ---- fixtures: realistic shape of a network comparison page (no real names) ----
 const OWNER = 'test-owner-name';
@@ -74,10 +78,12 @@ describe('parser', () => {
 const realFetch = globalThis.fetch;
 let fetchLog: string[] = [];
 let lpDown = false;
+let prDown = false;
 function installFetch() {
   globalThis.fetch = (async (input: any) => {
     const url = String(input instanceof Request ? input.url : input);
     fetchLog.push(url);
+    if (url.startsWith('https://secure.money.com/pr/') && prDown) throw new Error('network down');
     if (url.startsWith('https://secure.money.com/pr/cmp-')) return new Response(null, { status: 302, headers: { location: LP } });
     if (url.startsWith('https://secure.money.com/pr/direct-')) return new Response(null, { status: 302, headers: { location: 'https://www.brand.example/signup' } });
     if (url.startsWith('https://www.brand.example/')) return new Response('ok', { status: 200 });
@@ -104,7 +110,7 @@ async function go(path: string, qs = '') {
 describe('comparison redirect (dual tracking)', () => {
   const errors: string[] = [];
   const spy = vi.spyOn(console, 'error').mockImplementation((...a: unknown[]) => { errors.push(a.map(String).join(' ')); });
-  beforeEach(() => { clearLinkCache(); clearComparisonCaches(); afterQueue.length = 0; fetchLog = []; lpDown = false; process.env.COMPARISON_FETCH = 'on'; installFetch(); });
+  beforeEach(() => { clearLinkCache(); clearComparisonCaches(); afterQueue.length = 0; fetchLog = []; lpDown = false; prDown = false; process.env.COMPARISON_FETCH = 'on'; installFetch(); });
 
   async function setup(token = 'cmp-1') {
     const p = await makePartner(); const o = await offer('high-yield-savings');
@@ -122,7 +128,10 @@ describe('comparison redirect (dual tracking)', () => {
     await q(`update offers set destination_url='https://secure.money.com/pr/direct-1' where id=$1`, [o.id]);
     clearComparisonCaches();
     expect(await offerMode(o.id, 'https://secure.money.com/pr/direct-1', null)).toBe('direct');
-    expect(await offerMode(o.id, 'https://secure.money.com/pr/direct-1', 'comparison')).toBe('comparison');
+    // An explicit 'comparison' whose link is known not to land on a comparison page can't show a list: direct rules apply.
+    expect(await offerMode(o.id, 'https://secure.money.com/pr/direct-1', 'comparison')).toBe('direct');
+    // ...but an explicit 'comparison' that is not resolved yet is honoured.
+    expect(await offerMode(o.id, 'https://secure.money.com/pr/cmp-77', 'comparison')).toBe('comparison');
     expect(await offerMode(o.id, 'https://secure.money.com/pr/cmp-2', 'direct')).toBe('direct');
   });
 
@@ -193,7 +202,10 @@ describe('comparison redirect (dual tracking)', () => {
   it('outboundFor never returns anything but a secure.money.com/p/ link', async () => {
     const { o } = await setup();
     const out = await outboundFor(o.id, o.destination_url, 'better-legal-review', { s1: 'x', s2: 'y', s3: 'z' });
-    expect(new URL(out!).pathname).toBe('/p/better-legal-review');
+    const u = new URL((out as { url: string }).url);
+    expect(u.pathname).toBe('/p/better-legal-review');
+    expect([u.searchParams.get('s1'), u.searchParams.get('s2'), u.searchParams.get('s3')]).toEqual(['x', 'y', 'z']);
+    expect(await outboundFor(o.id, o.destination_url, 'gone-bank-review', { s1: 'x' })).toEqual({ unknownCompany: true });
     expect(await resolveLp(o.id, 'https://not-money.example/pr/x')).toBeNull();
   });
 
@@ -214,8 +226,143 @@ describe('comparison redirect (dual tracking)', () => {
     expect(await ready()).toBe(true);
   });
 
+  // ---- merge-review regressions ----
+  const clicks = async (pid: string) => Number((await one(`select count(*) n from clicks where partner_id=$1`, [pid]))!.n);
+  const ready = async (id: string) => (await one(`select offer_link_ready(o) r from offers o where id=$1`, [id]))!.r;
+
+  it("'auto' offers keep using a stale comparison resolution when re-resolving fails (and back off instead of blocking)", async () => {
+    const { p, o } = await setup('cmp-stale');
+    expect(await offerMode(o.id, o.destination_url, 'auto')).toBe('comparison');
+    await q(`update offer_lp_cache set resolved_at = now() - interval '30 hours' where offer_id=$1`, [o.id]);
+    clearComparisonCaches(); prDown = true; fetchLog = [];
+    const r = await go(`${p.slug}/${o.slug}/tiktok-bio`);
+    expect(r.status).toBe(302);
+    expect(new URL(r.location!).pathname).toBe(`/c/${p.slug}/${o.slug}`);
+    expect(fetchLog.filter((x) => x.includes('/pr/')).length).toBe(1);
+    const r2 = await go(`${p.slug}/${o.slug}/tiktok-bio`, '?co=sofi-savings-review');
+    expect(r2.status).toBe(302);
+    expect(new URL(r2.location!).pathname).toBe('/p/sofi-savings-review');
+    expect(fetchLog.filter((x) => x.includes('/pr/')).length).toBe(1); // backed off: no second blocking resolve
+    expect(await ready(o.id)).toBe(true);
+    // The stored resolution was not overwritten by the failure.
+    expect((await one(`select lp_url from offer_lp_cache where offer_id=$1`, [o.id]))!.lp_url).toContain('/lp/');
+  });
+
+  it("explicit 'comparison' offers whose link resolves direct are not ready and never dead-end on a loading page", async () => {
+    const { p, o } = await setup('direct-7');
+    await q(`update offers set destination_mode='comparison' where id=$1`, [o.id]);
+    expect(await ready(o.id)).toBe(true); // not resolved yet: the admin override is honoured
+    await resolveLp(o.id, o.destination_url, { force: true });
+    clearComparisonCaches(); clearLinkCache();
+    expect(await ready(o.id)).toBe(false);
+    const before = await clicks(p.id);
+    const r = await go(`${p.slug}/${o.slug}/tiktok-bio`, '?co=sofi-savings-review');
+    expect(r.status).toBe(410);
+    expect(r.body).toContain('Link being upgraded');
+    expect(r.location).toBeNull();
+    expect(await clicks(p.id)).toBe(before);
+  });
+
+  it("explicit 'comparison' on a money.com URL that is not a /pr/ link is not listed as ready", async () => {
+    const { o } = await setup();
+    await q(`update offers set destination_mode='comparison', destination_url='https://secure.money.com/p/some-review?x=1' where id=$1`, [o.id]);
+    expect(await ready(o.id)).toBe(false);
+    await q(`update offers set destination_url='https://www.money.com/best-savings' where id=$1`, [o.id]);
+    expect(await ready(o.id)).toBe(false);
+    await q(`update offers set destination_url='https://secure.money.com/pr/cmp-55' where id=$1`, [o.id]);
+    expect(await ready(o.id)).toBe(true);
+  });
+
+  it('an unknown or removed company never sends the visitor to a different provider and records no click', async () => {
+    const { p, o } = await setup();
+    const before = await clicks(p.id);
+    const r = await go(`${p.slug}/${o.slug}/tiktok-bio`, '?co=acme-bank-review');
+    expect(r.status).toBe(302);
+    const u = new URL(r.location!);
+    expect(u.pathname).toBe(`/c/${p.slug}/${o.slug}`);
+    expect(u.searchParams.get('sub')).toBe('tiktok-bio');
+    expect(await clicks(p.id)).toBe(before);
+  });
+
+  it("the main link hands off as main=1, so a sub link named 'main' keeps its own attribution", async () => {
+    const { p, o } = await setup();
+    await createLink(p.id, o.id, null);
+    await createLink(p.id, o.id, 'Main');
+    const main = new URL((await go(`${p.slug}/${o.slug}`)).location!);
+    expect(main.searchParams.get('main')).toBe('1');
+    expect(main.searchParams.has('sub')).toBe(false);
+    const sub = new URL((await go(`${p.slug}/${o.slug}/main`)).location!);
+    expect(sub.searchParams.get('sub')).toBe('main');
+    expect(sub.searchParams.has('main')).toBe(false);
+    expect(await comparisonClickTarget(p.id, o as any, null, { main: true })).toEqual({ offerSlug: o.slug, sub: null });
+    expect(await comparisonClickTarget(p.id, o as any, null, { sub: 'main' })).toEqual({ offerSlug: o.slug, sub: 'main' });
+    // A ?co click through the 'main' sub link is recorded on that link with s3=main.
+    const r = await go(`${p.slug}/${o.slug}/main`, '?co=sofi-savings-review');
+    const clickId = new URL(r.location!).searchParams.get('s1')!;
+    const c = await one(`select l.sub_slug from clicks c join links l on l.id = c.link_id where c.id=$1`, [clickId]);
+    expect(c!.sub_slug).toBe('main');
+  });
+
+  it('a retired offer redirected into a comparison offer keeps its sub and works with access to the retired offer only', async () => {
+    const { p, o } = await setup();
+    const a = await offer('business-registration');
+    await q(`update offers set redirect_to_offer_id=$2, visible=false where id=$1`, [a.id, o.id]);
+    await q(`update partners set offer_access=$2 where id=$1`, [p.id, JSON.stringify([a.id])]);
+    await createLink(p.id, a.id, 'TikTok');
+    clearLinkCache();
+    try {
+      const r = await go(`${p.slug}/${a.slug}/tiktok`);
+      const u = new URL(r.location!);
+      expect(u.pathname).toBe(`/c/${p.slug}/${o.slug}`);
+      expect(u.searchParams.get('sub')).toBe('tiktok');
+      // The page exists for this partner (only the retired offer is in their access) and buttons go through the retired link.
+      expect((await loadCreatorPage(p.slug))!.offers.find((x) => x.id === o.id)).toBeUndefined();
+      expect((await retiredReplacement(o.slug, [a.id]))?.id).toBe(o.id);
+      const t = await comparisonClickTarget(p.id, o as any, [a.id], { sub: 'tiktok' });
+      expect(t).toEqual({ offerSlug: a.slug, sub: 'tiktok' });
+      const click = await go(`${p.slug}/${t!.offerSlug}/${t!.sub}`, '?co=sofi-savings-review');
+      const cu = new URL(click.location!);
+      expect(cu.pathname).toBe('/p/sofi-savings-review');
+      expect(cu.searchParams.get('s3')).toBe('tiktok');
+      expect(cu.searchParams.get('s2')).toBe(p.slug);
+      const c = await one(`select c.offer_id, l.sub_slug from clicks c join links l on l.id = c.link_id where c.id=$1`, [cu.searchParams.get('s1')]);
+      expect(c).toMatchObject({ offer_id: o.id, sub_slug: 'tiktok' });
+    } finally {
+      await q(`update offers set redirect_to_offer_id=null, visible=true where id=$1`, [a.id]);
+    }
+  });
+
   it('never logs the comparison page address or the owner name', () => {
     for (const e of errors) { expect(e).not.toContain('/lp/'); expect(e).not.toContain(OWNER); }
     spy.mockRestore();
+  });
+});
+
+describe('scraped company names', () => {
+  it("never use the page title or the publisher's name (owner_name_tokens)", () => {
+    const html = `<h1>Karl Yombom's Best Savings Accounts</h1><div class=card><img alt="logo"><span>SoFi</span>
+      <a href="/p/sofi-savings-review?bidid=1&amp;url=https%3A%2F%2Fsofi.com">Visit</a></div>
+      <div class=card><a href="/p/ally-bank-review?bidid=1">Visit</a></div><footer><img alt="Karl Yombom"> About the author</footer>`;
+    const names = parseCompanies(html, ['yombom']).map((c) => c.name);
+    expect(names).toEqual([prettifySlug('sofi-savings-review'), prettifySlug('ally-bank-review')]);
+    for (const n of names) expect(n.toLowerCase()).not.toContain('yombom');
+    // Even without tokens, the page <h1> is never taken as a company name.
+    expect(parseCompanies(html)[0].name).toBe(prettifySlug('sofi-savings-review'));
+  });
+});
+
+describe('schema upgrade from the comparison branch', () => {
+  it('applies on a database with the nullable 2-value destination_mode column and NULL rows', async () => {
+    const o = await offer('high-yield-savings');
+    await q(`update offers set destination_mode='direct' where destination_mode not in ('direct','comparison')`);
+    await q(`alter table offers alter column destination_mode drop not null`);
+    await q(`alter table offers drop constraint if exists offers_destination_mode_check`);
+    await q(`alter table offers add constraint offers_destination_mode_check check (destination_mode in ('direct','comparison'))`);
+    await q(`update offers set destination_mode = null where id=$1`, [o.id]);
+    await (await db()).exec(fs.readFileSync(path.join(process.cwd(), 'db', 'schema.sql'), 'utf8'));
+    expect((await one(`select destination_mode from offers where id=$1`, [o.id]))!.destination_mode).toBe('auto');
+    const col = await one(`select is_nullable from information_schema.columns where table_name='offers' and column_name='destination_mode'`);
+    expect(col!.is_nullable).toBe('NO');
+    await q(`update offers set destination_mode='direct' where id=$1`, [o.id]);
   });
 });

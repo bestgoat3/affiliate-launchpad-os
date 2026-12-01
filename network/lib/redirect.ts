@@ -43,6 +43,21 @@ function clickInput(req: NextRequest, link: ResolvedLink, clickId: string, ip: s
 }
 
 /**
+ * A shared offer link (or an unknown company): the creator's branded comparison page, which records the view and
+ * source. No click is recorded here. The main link is passed as main=1 (not sub=main) so a sub link whose slug happens
+ * to be "main" keeps its own attribution.
+ */
+function toBrandedPage(req: NextRequest, link: ResolvedLink, utm: Record<string, string>): NextResponse {
+  const sp = req.nextUrl.searchParams;
+  const ua = req.headers.get('user-agent') ?? '';
+  const u = new URL(`/c/${encodeURIComponent(link.partnerSlug)}/${encodeURIComponent(link.offerSlug)}`, appUrl());
+  if (link.subSlug) u.searchParams.set('sub', link.subSlug); else u.searchParams.set('main', '1');
+  u.searchParams.set('src', sourceFrom(req.headers.get('referer') ?? '', utm.utm_source, parseUA(ua).browser, ua, sp.get('src')));
+  for (const [k, v] of Object.entries(utm)) u.searchParams.set(k, v);
+  return NextResponse.redirect(u, { status: 302, headers: { 'cache-control': 'no-store' } });
+}
+
+/**
  * Effective routing for a partner link (the link already points at the retired offer's replacement, see tracking.ts):
  *  - comparison (explicit, or 'auto' and the Money.com /pr/ link lands on a comparison page): our branded page, or with
  *    ?co={company} a fresh secure.money.com/p/ link carrying s1=click_id, s2=partner slug, s3=sub. Never the raw
@@ -66,20 +81,14 @@ export async function handleRedirect(req: NextRequest, link: ResolvedLink | null
   if (mode === 'comparison') {
     const sub = link.subSlug ?? 'main';
     const co = (sp.get('co') ?? '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 80);
-    if (!co) {
-      // A shared offer link: show the creator's branded comparison page (it records the view and source).
-      const ua = req.headers.get('user-agent') ?? '';
-      const u = new URL(`/c/${encodeURIComponent(link.partnerSlug)}/${encodeURIComponent(link.offerSlug)}`, appUrl());
-      u.searchParams.set('sub', sub);
-      u.searchParams.set('src', sourceFrom(req.headers.get('referer') ?? '', utm.utm_source, parseUA(ua).browser, ua, sp.get('src')));
-      for (const [k, v] of Object.entries(utm)) u.searchParams.set(k, v);
-      return NextResponse.redirect(u, { status: 302, headers: { 'cache-control': 'no-store' } });
-    }
+    if (!co) return toBrandedPage(req, link, utm);
     const out = await outboundFor(link.offerId, link.offerUrl!, co, { s1: clickId, s2: link.partnerSlug, s3: sub }, 2500);
     if (!out) return tryAgain(req.nextUrl.toString());
+    // The company is no longer on the list (stale page / typo): back to the branded list, never a different provider.
+    if ('unknownCompany' in out) return toBrandedPage(req, link, utm);
     const input = clickInput(req, link, clickId, ip, { ...utm, co });
     after(() => logClick(input).catch((e) => console.error('click log failed', e)));
-    return NextResponse.redirect(out, { status: 302, headers: { 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' } });
+    return NextResponse.redirect(out.url, { status: 302, headers: { 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' } });
   }
 
   // Direct: only confirmed direct brand links (link.destination is empty unless offer_link_safe).

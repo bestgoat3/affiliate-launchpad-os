@@ -11,10 +11,9 @@ import '@/components/flows/flows.css';
 import ComparisonRefresh from '@/components/ComparisonRefresh';
 import { q, one } from '@/lib/db';
 import { brand } from '@/lib/settings';
-import { loadCreatorPage, recordPageEvent } from '@/lib/creator-page';
+import { loadCreatorPage, recordPageEvent, partnerOfferAccess, retiredReplacement, comparisonClickTarget } from '@/lib/creator-page';
 import { classifySource } from '@/lib/sources';
-import { ownHosts, slugify } from '@/lib/tracking';
-import { createLink } from '@/lib/links';
+import { ownHosts } from '@/lib/tracking';
 import { offerMode, companiesForPage, type PublicCompany } from '@/lib/comparison';
 
 export const dynamic = 'force-dynamic';
@@ -22,10 +21,12 @@ export const dynamic = 'force-dynamic';
 async function load(slug: string, offerSlug: string) {
   const d = await loadCreatorPage(slug.toLowerCase());
   if (!d) return null;
-  const o = d.offers.find((x) => x.slug === offerSlug.toLowerCase());
+  const access = await partnerOfferAccess(d.partner.id);
+  // Retired offers (redirect_to_offer_id) land here too, even when the partner's access lists only the retired offer.
+  const o = d.offers.find((x) => x.slug === offerSlug.toLowerCase()) ?? (await retiredReplacement(offerSlug.toLowerCase(), access));
   if (!o) return null;
   const row = await one<{ destination_url: string; destination_mode: string | null }>(`select destination_url, destination_mode from offers where id=$1`, [o.id]);
-  return row ? { d, o, destination: row.destination_url, explicit: row.destination_mode } : null;
+  return row ? { d, o, access, destination: row.destination_url, explicit: row.destination_mode } : null;
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string; offer: string }> }): Promise<Metadata> {
@@ -64,19 +65,17 @@ export default async function CreatorOfferPage({ params, searchParams }: { param
   const source = classifySource({ utmSource: sp.utm_source, src: sp.src, ua: h.get('user-agent'), referrer: h.get('referer'), ownHosts: ownHosts() });
   after(() => recordPageEvent(d.partner.id, o.id, 'view', source, 'offer').catch(() => undefined));
 
-  // Sub-link the clicks are attributed to: the one the visitor arrived with, else "profile".
-  const wanted = slugify(sp.sub || 'profile') || 'profile';
-  const sub = wanted === 'main' ? null : wanted;
-  if (sub === 'profile') await createLink(d.partner.id, o.id, 'profile', 'Profile page');
-  const subOk = sub == null || !!(await one(`select 1 from links where partner_id=$1 and offer_id=$2 and sub_slug=$3`, [d.partner.id, o.id, sub]));
-  const subPath = subOk && sub ? `/${sub}` : subOk ? '' : '/profile';
-  if (!subOk) await createLink(d.partner.id, o.id, 'profile', 'Profile page');
+  // Sub-link the clicks are attributed to: the one the visitor arrived with (main=1 = the main link), else "profile";
+  // it may live on a retired offer that redirects here, so retired links keep their own attribution.
+  const target = await comparisonClickTarget(d.partner.id, o, r.access, { sub: sp.sub, main: sp.main === '1' });
+  if (!target) notFound();
+  const subPath = target.sub ? `/${target.sub}` : '';
 
   const [b, cat, companies] = await Promise.all([brand(), catalog(o.id), companiesForPage(o.id, r.destination, 2500)]);
   const list = companies ?? [];
   const { partner } = d;
   const first = partner.display_name.split(' ')[0];
-  const href = (key: string) => `/go/${partner.slug}/${o.slug}${subPath}?co=${encodeURIComponent(key)}&src=${encodeURIComponent(source)}`;
+  const href = (key: string) => `/go/${partner.slug}/${target.offerSlug}${subPath}?co=${encodeURIComponent(key)}&src=${encodeURIComponent(source)}`;
 
   return (
     <div className="min-h-screen">

@@ -627,16 +627,17 @@ alter table offers add column if not exists redirect_to_offer_id uuid references
 -- branded per-creator comparison page (see comparison mode), so the network's comparison page is never shown.
 alter table offers add column if not exists destination_mode text not null default 'direct';
 -- 'auto' = detect automatically (lib/comparison.ts: comparison when the Money.com /pr/ link lands on a comparison page).
--- Older dev databases may have the nullable variant: normalise to NOT NULL with 'auto' standing in for "automatic".
-update offers set destination_mode = 'auto' where destination_mode is null;
-alter table offers alter column destination_mode set default 'direct';
-alter table offers alter column destination_mode set not null;
+-- Older dev databases may have the nullable variant (with a 2-value check constraint): widen the constraint FIRST,
+-- then normalise to NOT NULL with 'auto' standing in for "automatic".
 do $$ begin
   if not exists (select 1 from pg_constraint where conname = 'offers_destination_mode_check' and pg_get_constraintdef(oid) like '%auto%') then
     alter table offers drop constraint if exists offers_destination_mode_check;
     alter table offers add constraint offers_destination_mode_check check (destination_mode in ('direct','comparison','auto'));
   end if;
 end $$;
+update offers set destination_mode = 'auto' where destination_mode is null;
+alter table offers alter column destination_mode set default 'direct';
+alter table offers alter column destination_mode set not null;
 create or replace function offer_link_safe(o offers) returns boolean language sql immutable as $$
   select coalesce(o.link_safe, o.destination_url !~* '(^|\.)money\.com(/|$)' and o.destination_url !~* '//([a-z0-9-]+\.)*money\.com')
 $$;
@@ -652,13 +653,17 @@ create table if not exists offer_lp_cache (
 alter table offer_lp_cache enable row level security;   -- no policy, no grant: app_partner can never read it
 
 -- A partner link is usable when the offer has a destination that is either a confirmed direct brand link or runs in
--- comparison mode (explicitly, or 'auto' with the /pr/ link last resolved to a comparison page). Returns only a boolean;
--- security definer so callers never need (and never get) read access to offer_lp_cache.
+-- comparison mode. Comparison only works for a Money.com /pr/ link (lib/comparison.ts isMoneyPr): explicitly, unless its
+-- last resolution says it does not land on a comparison page; or 'auto' with the last resolution (however old: /go
+-- falls back to it when a re-resolve fails) being a comparison page. Returns only a boolean; security definer so callers
+-- never need (and never get) read access to offer_lp_cache.
 create or replace function offer_link_ready(o offers) returns boolean language sql stable security definer set search_path = public as $$
   select o.destination_url <> '' and (
-    o.destination_mode = 'comparison'
-    or (o.destination_mode = 'auto' and exists (select 1 from offer_lp_cache c
-          where c.offer_id = o.id and c.destination = o.destination_url and c.lp_url is not null))
+    (o.destination_url ~* '^https?://secure[.]money[.]com/pr/' and (
+      (o.destination_mode = 'comparison' and not exists (select 1 from offer_lp_cache c
+          where c.offer_id = o.id and c.destination = o.destination_url and c.lp_url is null))
+      or (o.destination_mode = 'auto' and exists (select 1 from offer_lp_cache c
+          where c.offer_id = o.id and c.destination = o.destination_url and c.lp_url is not null))))
     or offer_link_safe(o))
 $$;
 

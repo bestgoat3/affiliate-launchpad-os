@@ -1,4 +1,5 @@
 import { q, one } from './db';
+import { getSetting } from './settings';
 
 /**
  * Branded comparison pages with dual tracking.
@@ -19,6 +20,8 @@ export const MONEY_HOST = 'secure.money.com';
 const UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
 const LP_TTL_MS = 24 * 3600_000;
 const LIST_TTL_MS = 10 * 60_000;
+/** After a failed network resolve, use the last known resolution (if any) instead of blocking every click again. */
+const FAIL_BACKOFF_MS = 60_000;
 
 export type DestinationMode = 'direct' | 'comparison';
 /** offers.destination_mode: an admin override, or 'auto' for automatic detection (NULL is treated as 'auto'). */
@@ -75,7 +78,13 @@ export function brandDomain(advertiserUrl: string | null | undefined): string | 
   return /^(co|com|org|net)\.[a-z]{2}$/.test(two) ? parts.slice(-3).join('.') : two;
 }
 
-function nameNear(html: string, from: number, idx: number, until: number): string | null {
+/** True when a scraped name contains one of the publisher's own name words (owner_name_tokens). */
+export function hasBlockedToken(text: string, blocked: string[]): boolean {
+  const hay = text.toLowerCase();
+  return blocked.some((t) => { const k = t.trim().toLowerCase(); return k.length >= 3 && hay.includes(k); });
+}
+
+function nameNear(html: string, from: number, idx: number, until: number, blocked: string[]): string | null {
   // Only look inside this company's own card: after the previous company's link, before the next one.
   const before = html.slice(Math.max(from, idx - 2500), idx);
   const after = html.slice(idx, Math.min(until, idx + 1500));
@@ -83,17 +92,22 @@ function nameNear(html: string, from: number, idx: number, until: number): strin
   const clean = (t: string) => stripTags(t).replace(/\s*(logo|image)$/i, '').trim();
   const cands: { pos: number; text: string }[] = [];
   for (const m of before.matchAll(/<img[^>]*\balt="([^"]{2,80})"/gi)) cands.push({ pos: m.index ?? 0, text: clean(m[1]) });
-  for (const m of before.matchAll(/<h[1-6][^>]*>([\s\S]{1,200}?)<\/h[1-6]>/gi)) cands.push({ pos: m.index ?? 0, text: clean(m[1]) });
+  // h2-h6 only: the page's <h1> is its title (and can carry the publisher's name), never a company name.
+  for (const m of before.matchAll(/<h([2-6])[^>]*>([\s\S]{1,200}?)<\/h\1>/gi)) cands.push({ pos: m.index ?? 0, text: clean(m[2]) });
   for (const m of before.matchAll(/data-(?:company|brand|name)="([^"]{2,60})"/gi)) cands.push({ pos: m.index ?? 0, text: clean(m[1]) });
-  const ok = cands.filter((c) => c.text && c.text.length <= 60 && !bad.test(c.text)).sort((a, b) => b.pos - a.pos);
+  const usable = (t: string) => !!t && t.length <= 60 && !bad.test(t) && !hasBlockedToken(t, blocked);
+  const ok = cands.filter((c) => usable(c.text)).sort((a, b) => b.pos - a.pos);
   if (ok.length) return ok[0].text;
   const alt = after.match(/<img[^>]*\balt="([^"]{2,80})"/i);
-  if (alt) { const t = clean(alt[1]); if (t && !bad.test(t)) return t; }
+  if (alt) { const t = clean(alt[1]); if (usable(t)) return t; }
   return null;
 }
 
-/** Parse the lp page's company buttons. Unique per company, in page order. Outbound links are absolute. */
-export function parseCompanies(html: string): Company[] {
+/**
+ * Parse the lp page's company buttons. Unique per company, in page order. Outbound links are absolute.
+ * `blocked` = owner_name_tokens: a name containing one of them is replaced by the prettified company slug.
+ */
+export function parseCompanies(html: string, blocked: string[] = []): Company[] {
   const out: Company[] = [];
   const seen = new Set<string>();
   const re = /href=["']((?:https:\/\/secure\.money\.com)?\/p\/([a-z0-9-]+)\?[^"']+)["']/gi;
@@ -114,7 +128,9 @@ export function parseCompanies(html: string): Company[] {
     try { abs = new URL(decodeEntities(m[1]), `https://${MONEY_HOST}`); } catch { continue; }
     if (abs.hostname !== MONEY_HOST || !abs.pathname.startsWith('/p/')) continue;
     seen.add(key);
-    const name = nameNear(html, from, idx, until) ?? prettifySlug(key);
+    let name = nameNear(html, from, idx, until, blocked) ?? prettifySlug(key);
+    if (hasBlockedToken(name, blocked)) name = prettifySlug(key);
+    if (hasBlockedToken(name, blocked)) name = 'Provider';
     out.push({ key, name, logoDomain: brandDomain(abs.searchParams.get('url')), rank: out.length + 1, outbound: abs.toString() });
   }
   return out;
@@ -167,46 +183,57 @@ export async function followToLp(prUrl: string, timeoutMs = 8000): Promise<{ lp:
 const lpMem = new Map<string, { lp: string | null; at: number; destination: string }>();
 const listMem = new Map<string, { list: PublicCompany[]; at: number }>();
 const outMem = new Map<string, { list: Company[]; at: number }>();
-export function clearComparisonCaches(): void { lpMem.clear(); listMem.clear(); outMem.clear(); }
+const failMem = new Map<string, number>();
+export function clearComparisonCaches(): void { lpMem.clear(); listMem.clear(); outMem.clear(); failMem.clear(); }
 
 /**
  * The offer's lp URL (cached 24h in memory + DB), or null when the offer's link is direct.
- * `undefined` = unknown (not resolved yet and resolving is not possible/failed) — callers treat it as direct.
+ * When a re-resolve fails (slow/down network) the last stored resolution is used, however old, so a missed refresh
+ * never turns a comparison offer into a dead link; failures back off for a minute so clicks don't keep blocking.
+ * `undefined` = unknown (never resolved, and resolving is not possible/failed) — callers treat it as direct.
  */
 export async function resolveLp(offerId: string, destination: string, opts: { force?: boolean; timeoutMs?: number; allowNetwork?: boolean } = {}): Promise<string | null | undefined> {
   if (!isMoneyPr(destination)) return null;
   const mem = lpMem.get(offerId);
   if (!opts.force && mem && mem.destination === destination && Date.now() - mem.at < LP_TTL_MS) return mem.lp;
+  let stale: string | null | undefined;
   if (!opts.force) {
     const row = await one<{ lp_url: string | null; resolved_at: string; destination: string }>(
       `select lp_url, resolved_at, destination from offer_lp_cache where offer_id=$1`, [offerId]);
-    if (row && row.destination === destination && Date.now() - new Date(row.resolved_at).getTime() < LP_TTL_MS) {
-      lpMem.set(offerId, { lp: row.lp_url, at: new Date(row.resolved_at).getTime(), destination });
-      return row.lp_url;
+    if (row && row.destination === destination) {
+      if (Date.now() - new Date(row.resolved_at).getTime() < LP_TTL_MS) {
+        lpMem.set(offerId, { lp: row.lp_url, at: new Date(row.resolved_at).getTime(), destination });
+        return row.lp_url;
+      }
+      stale = row.lp_url;
     }
-    if (row && row.destination === destination && !(opts.allowNetwork ?? networkEnabled())) return row.lp_url; // stale but usable offline
-  }
-  if (!(opts.allowNetwork ?? networkEnabled())) return undefined;
+    if (!(opts.allowNetwork ?? networkEnabled())) return stale; // stale but usable offline
+    if (Date.now() - (failMem.get(offerId) ?? 0) < FAIL_BACKOFF_MS) return stale;
+  } else if (!(opts.allowNetwork ?? networkEnabled())) return undefined;
   try {
     const { lp } = await followToLp(destination, opts.timeoutMs ?? 8000);
     await q(`insert into offer_lp_cache(offer_id, destination, lp_url, resolved_at) values ($1,$2,$3,now())
       on conflict (offer_id) do update set destination=excluded.destination, lp_url=excluded.lp_url, resolved_at=now()`, [offerId, destination, lp]);
     lpMem.set(offerId, { lp, at: Date.now(), destination });
+    failMem.delete(offerId);
     return lp;
   } catch {
+    failMem.set(offerId, Date.now());
     console.error('comparison: could not resolve offer link', offerId); // never log the URL
-    return undefined;
+    return opts.force ? undefined : stale;
   }
 }
 
 /**
  * Effective mode: an explicit admin choice ('direct' | 'comparison') wins; 'auto' (or NULL) = comparison iff the /pr/
  * link resolves to an lp page. Unknown resolution counts as direct, and direct only ever redirects to a link-safe URL.
+ * An explicit 'comparison' whose /pr/ link is known to land somewhere other than an lp page (stored resolution = direct)
+ * cannot show a comparison list, so it is treated as direct (link-safe redirect, else the "being upgraded" page).
  */
 export async function offerMode(offerId: string, destination: string, explicit: string | null | undefined, opts: { allowNetwork?: boolean; timeoutMs?: number } = {}): Promise<DestinationMode> {
   if (explicit === 'direct') return 'direct';
   if (!isMoneyPr(destination)) return 'direct';
-  if (explicit === 'comparison') return 'comparison';
+  if (explicit === 'comparison') return (await resolveLp(offerId, destination, { allowNetwork: false })) === null ? 'direct' : 'comparison';
   const lp = await resolveLp(offerId, destination, opts);
   return lp ? 'comparison' : 'direct';
 }
@@ -220,7 +247,8 @@ export async function fetchCompanies(offerId: string, destination: string, subs:
   const left = Math.max(400, timeoutMs - (Date.now() - t0));
   const r = await timedFetch(withSubs(lp, subs), left);
   if (!r.ok) throw new Error(`lp ${r.status}`);
-  const list = parseCompanies(await r.text());
+  const blocked = (await getSetting<string[]>('owner_name_tokens').catch(() => [])) ?? [];
+  const list = parseCompanies(await r.text(), blocked);
   if (list.length) {
     outMem.set(offerId, { list, at: Date.now() });
     listMem.set(offerId, { list: publicList(list), at: Date.now() });
@@ -247,22 +275,24 @@ export function cachedOutbound(offerId: string): Company[] {
   return hit && Date.now() - hit.at < LIST_TTL_MS ? hit.list : [];
 }
 
+export type Outbound = { url: string } | { unknownCompany: true } | null;
+
 /**
- * The URL a click on company `key` should go to: a fresh secure.money.com/p/ link with our sub-IDs,
- * else the last cached one with the sub-IDs replaced, else null. Never the lp page.
+ * Where a click on company `key` should go: a fresh secure.money.com/p/ link, else the last cached one, always with
+ * s1/s2/s3 set to exactly `subs`. `{ unknownCompany }` when the list is known but has no such company (stale page or
+ * typo: never swap in a different provider); null when no list is available. Never the lp page.
  */
-export async function outboundFor(offerId: string, destination: string, key: string | null, subs: Subs, timeoutMs = 2500): Promise<string | null> {
+export async function outboundFor(offerId: string, destination: string, key: string | null, subs: Subs, timeoutMs = 2500): Promise<Outbound> {
   let list: Company[] = [];
   try { list = await fetchCompanies(offerId, destination, subs, timeoutMs); } catch { console.error('comparison: fresh fetch failed', offerId); }
-  let pick = pickCompany(list, key);
-  if (!pick) {
-    const cached = cachedOutbound(offerId);
-    const c = pickCompany(cached, key);
-    if (c) pick = { ...c, outbound: withSubs(c.outbound, subs) };
-  }
-  if (!pick) return null;
-  const u = new URL(pick.outbound);
-  return u.hostname === MONEY_HOST && u.pathname.startsWith('/p/') ? pick.outbound : null;
+  if (!list.length) list = cachedOutbound(offerId);
+  if (!list.length) return null;
+  const k = (key ?? '').toLowerCase();
+  const pick = k ? list.find((c) => c.key === k) : list[0];
+  if (!pick) return { unknownCompany: true };
+  const url = withSubs(pick.outbound, subs);
+  const u = new URL(url);
+  return u.hostname === MONEY_HOST && u.pathname.startsWith('/p/') ? { url } : null;
 }
 
 /** Comparison status for the admin, without the lp path (never shown). */
