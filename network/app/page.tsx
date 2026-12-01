@@ -236,7 +236,7 @@ export default async function Landing() {
 
 function Progress2({ filled, cap }: { filled: number; cap: number }) {
   return (
-    <div className="flex max-w-md gap-1.5" aria-label={`${filled} of ${cap} spots filled`}>
+    <div className="flex max-w-md gap-1.5" role="progressbar" aria-valuemin={0} aria-valuemax={cap} aria-valuenow={filled} aria-label={`${filled} of ${cap} spots filled`}>
       {Array.from({ length: Math.min(cap, 30) }).map((_, i) => <span key={i} className={`h-2 flex-1 rounded-full ${i < filled ? 'bg-uv' : 'bg-line/10'}`} />)}
     </div>
   );

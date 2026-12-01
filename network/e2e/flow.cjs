@@ -142,8 +142,12 @@ function totp(secret) {
   await page.fill('[name=signature]', 'Erin Test'); await page.check('[name=agree]'); await submit('button:has-text("Sign agreement")');
   // Profile is already done when the creator came through the guided invite profile.
   if (await page.locator('button:has-text("Save profile")').count()) await submit('button:has-text("Save profile")');
-  await submit('button:has-text("Continue")');
-  await submit('button:has-text("Continue")');
+  // Payout + tax steps: click Continue until the offer picker is on screen (each step re-renders in place).
+  for (let i = 0; i < 4 && !(await page.locator('input[name=offers]').count()); i++) {
+    const before = await page.locator('text=/\\d of 6 done/i').first().innerText().catch(() => '');
+    await submit('button:has-text("Continue")');
+    await page.waitForFunction((b) => !document.body.innerText.includes(b) || !!document.querySelector('input[name=offers]'), before, { timeout: 15000 }).catch(() => undefined);
+  }
   await page.locator('input[name=offers]').first().check(); await page.click('button:has-text("Create my links")');
   await page.waitForURL(/\/app\?welcome=1/); step('onboarding complete -> dashboard');
   // First week: Start-here card pinned + soft lock until video/tour/skip.
@@ -169,7 +173,8 @@ function totp(secret) {
   await page.waitForSelector('text=Requested', { timeout: 15000 });
   step('marketplace shows companies + estimates; Request access changes state');
   await page.goto(B + '/app/links'); await page.fill('[name=label]', 'TikTok bio'); await page.click('button:has-text("Create link")'); await page.waitForURL(/added=1/);
-  if (!(await page.textContent('body')).includes('TikTok bio')) throw new Error('sub-link missing'); step('partner pages + sub-link with QR');
+  // The links page streams in behind its loading boundary: wait for the new sub-link rather than reading the page instantly.
+  if (!(await page.waitForSelector('text=TikTok bio', { timeout: 20000 }).then(() => true, () => false))) throw new Error('sub-link missing'); step('partner pages + sub-link with QR');
   const body = await page.textContent('body');
   if (/gross|platform fee of|cut_bps/i.test(await page.content()) && /\$700/.test(body)) throw new Error('gross leaked to partner');
   const adm = await page.goto(B + '/admin'); if (!page.url().includes('/app')) throw new Error('partner reached admin'); step('partner cannot open admin');

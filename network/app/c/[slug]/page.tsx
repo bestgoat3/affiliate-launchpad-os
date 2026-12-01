@@ -98,20 +98,20 @@ export default async function CreatorProfile({ params, searchParams }: { params:
           <h2 className="text-[22px] font-semibold tracking-[-0.02em] sm:text-[26px]">{first}&apos;s <span className="pop">picks</span></h2>
           <span className="text-[13px] text-muted">{offers.length} {offers.length === 1 ? 'pick' : 'picks'}</span>
         </div>
-        <section className="mt-5 grid gap-4 sm:grid-cols-2" aria-label="Recommended offers">
+        <section className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2" aria-label="Recommended offers">
           {offers.map((o) => {
             const logos = prov.get(o.id) ?? [];
             return (
-              <article key={o.id} className="flow-card flow-offer flex flex-col rounded-[22px] p-5 sm:p-6">
+              <article key={o.id} className="flow-card flow-offer flex min-w-0 flex-col rounded-[22px] p-5 sm:p-6 [overflow-wrap:anywhere]">
                 <div className="flex items-center justify-between gap-3">
                   <span className="label">{o.vertical}</span>
                   {o.featured && <span className="rounded-full bg-ink px-2.5 py-1 text-[10.5px] font-semibold uppercase tracking-label text-pearl">Top pick</span>}
                 </div>
                 <h3 className="mt-3 text-[19px] font-semibold leading-snug tracking-[-0.01em]">{o.name}</h3>
                 {logos.length > 0 && (
-                  <div className="mt-3 flex items-center gap-2" aria-label="Providers">
-                    <div className="flex -space-x-1.5">{logos.map((l) => <BrandLogo key={l.company} name={l.company} domain={l.domain} size={30} rounded={9} />)}</div>
-                    <span className="truncate text-[12.5px] text-muted">{logos.map((l) => l.company).slice(0, 2).join(', ')}{logos.length > 2 ? ' and more' : ''}</span>
+                  <div className="mt-3 flex min-w-0 items-center gap-2" role="group" aria-label="Providers">
+                    <div className="flex shrink-0 -space-x-1.5">{logos.map((l) => <BrandLogo key={l.company} name={l.company} domain={l.domain} size={30} rounded={9} />)}</div>
+                    <span className="min-w-0 truncate text-[12.5px] text-muted">{logos.map((l) => l.company).slice(0, 2).join(', ')}{logos.length > 2 ? ' and more' : ''}</span>
                   </div>
                 )}
                 <ul className="mt-4 flex-1 space-y-2 text-[14px] leading-snug text-muted">
