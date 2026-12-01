@@ -17,6 +17,7 @@ export default async function Book({ searchParams }: { searchParams: Promise<Rec
   let src = '';
   if (booking) {
     const u = new URL(booking);
+    if (/calendly\.com$/.test(u.hostname)) {
     u.searchParams.set('name', app.name);
     u.searchParams.set('email', app.email);
     u.searchParams.set('utm_source', 'application');
@@ -24,6 +25,7 @@ export default async function Book({ searchParams }: { searchParams: Promise<Rec
     u.searchParams.set('hide_gdpr_banner', '1');
     u.searchParams.set('embed_type', 'Inline');
     u.searchParams.set('embed_domain', new URL(appUrl()).host);
+    } // Google Calendar appointment pages take no prefill params.
     src = u.toString();
   }
   return (

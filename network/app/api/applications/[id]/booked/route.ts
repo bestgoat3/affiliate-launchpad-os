@@ -17,7 +17,10 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
   const inviteeUri = URI.test(body.invitee_uri ?? '') ? body.invitee_uri : null;
   // Optional: with a Calendly API token we can read the start time (enables 24h/1h reminders).
   let start: string | null = null;
-  if (eventUri && process.env.CALENDLY_API_TOKEN) {
+  // Google Calendar booking pages expose no event: the applicant confirms the time they picked (must be in the next 60 days).
+  const t = Date.parse(String(body.start_time ?? ''));
+  if (!Number.isNaN(t) && t > Date.now() - 3600_000 && t < Date.now() + 60 * 86400_000) start = new Date(t).toISOString();
+  if (!start && eventUri && process.env.CALENDLY_API_TOKEN) {
     try {
       const r = await fetch(eventUri, { headers: { authorization: `Bearer ${process.env.CALENDLY_API_TOKEN}` } });
       start = (await r.json())?.resource?.start_time ?? null;
@@ -25,7 +28,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string
   }
   await q(`update applications set call_event_uri=$2, call_at=coalesce($3::timestamptz, call_at), answers = answers || jsonb_build_object('calendly_invitee_uri', $4::text), updated_at=now() where id=$1`, [id, eventUri, start, inviteeUri]);
   if (['applied', 'auto_scored', 'info_requested', 'started'].includes(app.stage)) {
-    await setStage(id, 'call_booked', 'calendly-embed');
+    await setStage(id, 'call_booked', eventUri ? 'calendly-embed' : 'applicant-confirmed');
     const when = start ? new Date(start).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Los_Angeles' }) + ' PT' : 'the time you picked';
     await sendEmail('booking_confirmed', app.email, { name: app.name, call_time: when }, id);
     await alertOwner(`Call booked: ${app.name}`, `${app.name} booked a call (${when}). Score ${app.score ?? '-'}.`);

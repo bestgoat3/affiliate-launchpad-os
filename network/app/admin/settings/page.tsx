@@ -29,7 +29,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
             <Field label="Default cut"><select name="default_cut_bps" className="input" defaultValue={String(s.default_cut_bps)}><option value="3000">30%</option><option value="2500">25%</option></select></Field>
             <Field label="Cohort cap"><input name="cohort_cap" type="number" className="input" defaultValue={s.cohort_cap} /></Field>
           </div>
-          <Field label="Booking URL (Calendly)" hint={'Calendly shows the host name on the booking page. Use a brand-named Calendly user or team page (e.g. "' + s.brand.name + ' Partnerships"), not a personal one.'}><input name="booking_url" className="input" defaultValue={s.booking_url} /></Field>
+          <Field label="Booking URL" hint="Google Calendar appointment schedule link (calendar.app.google/...) or a Calendly link. Calendly bookings are detected automatically; with Google Calendar the applicant confirms the time they picked."><input name="booking_url" className="input" defaultValue={s.booking_url} /></Field>
           <Field label="Calendly webhook" hint="Create a webhook subscription for invitee.created, invitee.canceled and invitee_no_show.created pointing here, and set CALENDLY_WEBHOOK_SIGNING_KEY."><input readOnly className="input font-mono text-xs" value={`${appUrl()}/api/webhooks/calendly`} /></Field>
           <Field label="Slack webhook for alerts (optional)"><input name="slack_webhook_url" className="input" defaultValue={s.alerts?.slack_webhook_url ?? ''} /></Field>
         </section>
