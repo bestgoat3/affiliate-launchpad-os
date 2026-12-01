@@ -139,7 +139,7 @@ const EXTRA: Extra[] = [
 const STD_DISCLOSURE = 'I may earn a commission if you sign up through my link. Terms and eligibility apply; not financial advice.';
 
 export async function ensureDefaults(d: Exec): Promise<void> {
-  const defaults = { ...DEFAULT_SETTINGS, booking_url: process.env.BOOKING_URL ?? privateConfig().booking_url ?? '', owner_name_tokens: privateConfig().owner_name_tokens ?? [] };
+  const defaults = { ...DEFAULT_SETTINGS, booking_url: process.env.BOOKING_URL ?? privateConfig().booking_url ?? '', owner_name_tokens: process.env.OWNER_NAME_TOKENS ? process.env.OWNER_NAME_TOKENS.split(',').map((x) => x.trim().toLowerCase()).filter(Boolean) : (privateConfig().owner_name_tokens ?? []) };
   // Brand was chosen: replace the placeholder brand in existing databases.
   await d.query(`update settings set value=$1 where key='brand' and (value->>'pending_choice')::boolean is true`, [JSON.stringify(DEFAULT_SETTINGS.brand)]);
   await d.query(`update settings set value=$1 where key='legal_entity' and value = '""'::jsonb`, [JSON.stringify(DEFAULT_SETTINGS.legal_entity)]);
