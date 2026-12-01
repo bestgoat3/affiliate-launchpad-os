@@ -22,6 +22,8 @@ export async function runHourly(): Promise<Record<string, number>> {
   // Revenue posts next day: announce conversions whose revenue just posted.
   out.conversions_notified = await notifyPostedConversions();
   out.abm_stale_alert = await abmStaleAlert();
+  // Mondays from 06:00 report-tz: snapshot last week once + email the owners the brand-safe weekly report.
+  out.weekly_report = await (await import('./insights')).weeklySnapshotJob().catch((e) => { console.error('[weekly report]', e); return 0; });
   const fmtTime = (d: Date) => d.toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Los_Angeles' }) + ' PT';
 
   // Booking nudges at 1, 3, 7 days for applicants who never booked.

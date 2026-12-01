@@ -79,6 +79,8 @@ export const DEFAULT_TEMPLATES: Record<string, { subject: string; body: string }
     subject: '{{offer}} is unlocked for you',
     body: `Good news, {{name}}. You asked for {{offer}}, and it is now live on your account.\n\nYour tracked link is ready on the Offers page, along with hooks and the required disclosure.\n\n[button: Get your link | {{app_url}}/offers]`,
   },
+  // Read by the weekly pitch-deck research task from Gmail: keep the subject prefix and the JSON markers stable.
+  weekly_network_report: { subject: '{{brand}} weekly network report — week of {{week}}', body: `{{report}}\n\n[button: Open insights | {{insights_url}}]` },
   owner_alert: { subject: '{{title}}', body: `{{message}}\n\n[button: Open admin | {{app_url}}/admin]` },
   verify_email: { subject: 'Confirm your email', body: `Confirm your email to continue your {{brand}} application.\n\n[button: Confirm email | {{url}}]` },
   password_reset: { subject: 'Reset your password', body: `Use this link to set a new password. It expires in 1 hour.\n\n[button: Reset password | {{url}}]` },

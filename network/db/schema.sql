@@ -723,3 +723,27 @@ create index if not exists emails_created on emails(created_at desc);
 create index if not exists audit_log_at on audit_log(at desc);
 create index if not exists fraud_flags_open on fraud_flags(status) where status = 'open';
 create index if not exists page_events_partner_ts on page_events(partner_id, ts);
+
+-- ============ Advertiser insights: shareable media kits + weekly network snapshots ============
+create table if not exists media_kits (
+  id uuid primary key default gen_random_uuid(),
+  token_hash text not null unique,     -- sha256 of the share token; the token itself is shown once
+  token_tail text not null,            -- last 6 chars, so the owner can tell links apart
+  title text not null,
+  range_key text not null,
+  options jsonb not null default '{}',
+  metrics jsonb not null,              -- frozen brand-safe snapshot (rounded, no PII, no money)
+  views integer not null default 0,
+  last_viewed_at timestamptz,
+  expires_at timestamptz not null,
+  revoked_at timestamptz,
+  created_by uuid,
+  created_at timestamptz not null default now()
+);
+create table if not exists network_snapshots (
+  week_start date primary key,         -- Monday, report timezone
+  metrics jsonb not null,
+  created_at timestamptz not null default now()
+);
+revoke all on media_kits from app_partner;
+revoke all on network_snapshots from app_partner;
