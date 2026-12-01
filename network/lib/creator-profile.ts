@@ -118,6 +118,25 @@ export function firstIncomplete(p: CreatorProfile): number {
   return i < 0 ? STEPS.length - 1 : i;
 }
 
+const STATE_NAMES: Record<string, string> = {
+  alabama: 'AL', alaska: 'AK', arizona: 'AZ', arkansas: 'AR', california: 'CA', colorado: 'CO', connecticut: 'CT', delaware: 'DE',
+  'district of columbia': 'DC', 'washington dc': 'DC', 'washington d c': 'DC', florida: 'FL', georgia: 'GA', hawaii: 'HI', idaho: 'ID', illinois: 'IL',
+  indiana: 'IN', iowa: 'IA', kansas: 'KS', kentucky: 'KY', louisiana: 'LA', maine: 'ME', maryland: 'MD', massachusetts: 'MA', michigan: 'MI',
+  minnesota: 'MN', mississippi: 'MS', missouri: 'MO', montana: 'MT', nebraska: 'NE', nevada: 'NV', 'new hampshire': 'NH', 'new jersey': 'NJ',
+  'new mexico': 'NM', 'new york': 'NY', 'north carolina': 'NC', 'north dakota': 'ND', ohio: 'OH', oklahoma: 'OK', oregon: 'OR', pennsylvania: 'PA',
+  'rhode island': 'RI', 'south carolina': 'SC', 'south dakota': 'SD', tennessee: 'TN', texas: 'TX', utah: 'UT', vermont: 'VT', virginia: 'VA',
+  washington: 'WA', 'west virginia': 'WV', wisconsin: 'WI', wyoming: 'WY',
+};
+
+/** Free-text state ("New York", "ny", "N.Y.") -> two-letter code; anything unrecognised -> '' so onboarding asks again. */
+export function stateCode(v: unknown): string {
+  const s = clean(v, 60).replace(/\./g, '').replace(/[,]/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
+  if (!s) return '';
+  const compact = s.replace(/\s/g, '').toUpperCase();
+  if (compact.length === 2 && US_STATES.includes(compact)) return compact;
+  return STATE_NAMES[s] ?? '';
+}
+
 /** Prefill from an /apply application so creators never answer twice. */
 export function fromApplication(app: { name?: string; phone?: string; country?: string; state?: string; answers?: any } | null): CreatorProfile {
   if (!app) return {};
@@ -131,7 +150,7 @@ export function fromApplication(app: { name?: string; phone?: string; country?: 
   }).filter((s: Social) => s.handle);
   const country = /^(us|usa|united states)/i.test(app.country ?? '') ? 'United States' : clean(app.country, 60);
   return {
-    legal_name: clean(app.name, 120), display_name: clean(app.name, 60), phone: clean(app.phone, 30), country, state: clean(app.state, 2).toUpperCase(),
+    legal_name: clean(app.name, 120), display_name: clean(app.name, 60), phone: clean(app.phone, 30), country, state: stateCode(app.state),
     socials, primary_platform: socials[0]?.platform ?? '', niche: clean(a.niche, 160),
     audience_age: a.audience_age ? [String(a.audience_age)].filter((x) => AGE_RANGES.includes(x)) : [], audience_location: clean(a.audience_location, 160),
     interests: clean(a.interests, 300), content_styles: (a.content_styles ?? []).filter((c: string) => CONTENT_STYLES.includes(c)),

@@ -258,8 +258,9 @@ export async function importConversionsCsv(text: string, reportDate?: string): P
 
 /** Compare our totals with the network's for a period. Gap > tolerance alerts the admin. */
 export async function reconcile(periodStart: string, periodEnd: string, theirsConversions: number, theirsGrossCents: number) {
-  const ours = await one(`select count(*) filter (where status <> 'reversed') n, coalesce(sum(gross_cents) filter (where status <> 'reversed'),0) g
-    from conversions where not is_demo and occurred_at::date between $1::date and $2::date`, [periodStart, periodEnd]);
+  // Report-timezone days (like AdsByMoney); day-sync adjustment rows carry money only, so they count in gross, not in conversions.
+  const ours = await one(`select count(*) filter (where status <> 'reversed' and dedupe_key not like 'net:abm-day:%') n, coalesce(sum(gross_cents) filter (where status <> 'reversed'),0) g
+    from conversions where not is_demo and (occurred_at at time zone report_tz())::date between $1::date and $2::date`, [periodStart, periodEnd]);
   const r = (await q(`insert into reconciliations(period_start, period_end, ours_conversions, theirs_conversions, ours_gross_cents, theirs_gross_cents)
     values ($1,$2,$3,$4,$5,$6) returning *`, [periodStart, periodEnd, Number(ours?.n ?? 0), theirsConversions, Number(ours?.g ?? 0), theirsGrossCents]))[0];
   if (r.ours_conversions !== r.theirs_conversions || r.ours_gross_cents !== r.theirs_gross_cents) {

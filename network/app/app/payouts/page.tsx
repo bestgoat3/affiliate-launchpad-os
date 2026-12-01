@@ -16,6 +16,10 @@ const STATUS: Record<string, { label: string; cls: string; dot: string }> = {
 };
 const SHOW = 20;
 const KIND: Record<string, string> = { commission: 'Conversion', reversal: 'Reversal', adjustment: 'Adjustment' };
+/** Network day-sync corrections are money-only commission rows, never conversions.
+ *  ledger has no sync_adj column yet (and app_partner cannot read conversions.dedupe_key); once db/schema.sql
+ *  adds and grants one, select l.sync_adj in the query below and this label turns on. */
+const kindLabel = (r: any) => (r.sync_adj ? 'Network correction' : KIND[r.kind] ?? r.kind);
 
 /** Payouts run monthly after advertiser approval; shown as an estimate (the 15th of next month). */
 function nextPayoutDate(now = new Date()): Date { return new Date(now.getFullYear(), now.getMonth() + 1, 15); }
@@ -125,7 +129,7 @@ export default async function Payouts() {
                   return (
                     <li key={r.id} className="flex items-center gap-3 py-3">
                       <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${st.dot}`} aria-hidden />
-                      <div className="min-w-0 flex-1"><div className="truncate text-sm font-medium">{r.offer ?? '—'}</div><div className="text-xs text-muted">{new Date(r.occurred_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} · {KIND[r.kind] ?? r.kind} · {st.label}</div></div>
+                      <div className="min-w-0 flex-1"><div className="truncate text-sm font-medium">{r.offer ?? '—'}</div><div className="text-xs text-muted">{new Date(r.occurred_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} · {kindLabel(r)} · {st.label}</div></div>
                       <div className={`num text-right font-semibold ${r.net_cents < 0 ? 'text-bad' : ''}`}>{fmt(r.net_cents)}</div>
                     </li>
                   );
@@ -140,7 +144,7 @@ export default async function Payouts() {
                       <tr key={r.id} className="transition-colors hover:bg-line/[.03]">
                         <td className="num whitespace-nowrap text-muted">{new Date(r.occurred_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</td>
                         <td className="font-medium">{r.offer ?? '—'}</td>
-                        <td className="text-muted">{KIND[r.kind] ?? r.kind}</td>
+                        <td className="text-muted">{kindLabel(r)}</td>
                         <td><span className={`chip border-transparent ${st.cls}`}>{st.label}</span></td>
                         <td className={`num text-right font-semibold ${r.net_cents < 0 ? 'text-bad' : ''}`}>{fmt(r.net_cents)}</td>
                       </tr>
@@ -157,7 +161,7 @@ export default async function Payouts() {
                       return (
                         <li key={r.id} className="flex items-center gap-3 py-2.5">
                           <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${st.dot}`} aria-hidden />
-                          <div className="min-w-0 flex-1"><div className="truncate text-sm font-medium">{r.offer ?? '—'}</div><div className="text-xs text-muted">{new Date(r.occurred_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} · {KIND[r.kind] ?? r.kind} · {st.label}</div></div>
+                          <div className="min-w-0 flex-1"><div className="truncate text-sm font-medium">{r.offer ?? '—'}</div><div className="text-xs text-muted">{new Date(r.occurred_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} · {kindLabel(r)} · {st.label}</div></div>
                           <div className={`num text-right font-semibold ${r.net_cents < 0 ? 'text-bad' : ''}`}>{fmt(r.net_cents)}</div>
                         </li>
                       );

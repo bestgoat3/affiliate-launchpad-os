@@ -3,7 +3,7 @@ import { q } from '@/lib/db';
 import { getSetting } from '@/lib/settings';
 import { PageHead, Pill, Field } from '@/components/ui';
 import { checkOfferLink, confirmOfferLink } from '../actions';
-import { fmt, netFor } from '@/lib/money';
+import { fmt, netFor, DEFAULT_CUT_BPS } from '@/lib/money';
 import { ownerNameLeak, looksLikePersonalLandingPage, OPAQUE_LINK_HINT } from '@/lib/guard';
 import CompanyLogo from '@/components/CompanyLogo';
 import { isMoneyPr } from '@/lib/comparison';
@@ -26,7 +26,9 @@ export default async function AdminOffers({ searchParams }: { searchParams: Prom
   const linkSafe = (o: any) => o.link_safe ?? !/(^|\.|\/\/)([a-z0-9-]+\.)*money\.com/i.test(o.destination_url ?? '');
   // Comparison mode only works for Money.com /pr/ links (lib/comparison.ts isMoneyPr); any other URL routes direct.
   const comparison = (o: any) => o.destination_mode === 'comparison' && isMoneyPr(o.destination_url);
-  const review = offers.filter((o: any) => o.destination_url && !o.redirect_to_offer_id && !comparison(o) && !linkSafe(o));
+  // A URL that trips the owner-name guard (saved via "Save anyway") needs review until an admin confirms it.
+  const leaks = (o: any) => o.link_safe !== true && (ownerNameLeak(o.destination_url, tokens).length > 0 || looksLikePersonalLandingPage(o.destination_url));
+  const review = offers.filter((o: any) => o.destination_url && !o.redirect_to_offer_id && !comparison(o) && (!linkSafe(o) || leaks(o)));
   const pct = (v: any) => (v == null ? '' : String(Number(v)));
   const lines = (a: string[] | null) => (a ?? []).join('\n');
   return (
@@ -37,7 +39,7 @@ export default async function AdminOffers({ searchParams }: { searchParams: Prom
       {sp.error === 'logo' && <p role="alert" className="mb-4 rounded-xl bg-[#fde2df] px-4 py-2 text-sm text-bad">Upload a PNG, JPEG, WebP or GIF up to 300 KB.</p>}
       <section id="review" className="card mb-6 border border-bad/30">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-lg font-semibold">Link review <span className="ml-1 text-sm font-normal text-muted">{review.length ? `${review.length} offer${review.length === 1 ? '' : 's'} paused for creators` : 'all clear'}</span></h2>
+          <h2 className="text-lg font-semibold">Link review <span className="ml-1 text-sm font-normal text-muted">{review.length ? (() => { const paused = review.filter((o: any) => !linkSafe(o)).length; return `${review.length} offer${review.length === 1 ? '' : 's'} to review${paused ? ` · ${paused} paused for creators` : ''}`; })() : 'all clear'}</span></h2>
           <p className="max-w-xl text-xs text-muted">AdsByMoney comparison pages can print your name. Offers in comparison mode route creators through our own branded page instead. Direct-mode offers need a link you confirm as a direct brand link; until then their links show “being upgraded”.</p>
         </div>
         {review.length ? (
@@ -134,14 +136,13 @@ export default async function AdminOffers({ searchParams }: { searchParams: Prom
         </section>
       )}
       <div className="card overflow-x-auto">
-        <table className="table"><thead><tr><th>Offer</th><th>Status</th><th className="text-right">Gross</th><th className="text-right">Partner (30%)</th><th>EPC</th><th>Link</th><th></th></tr></thead>
+        <table className="table"><thead><tr><th>Offer</th><th>Status</th><th className="text-right">Gross</th><th className="text-right">Partner net ({Number(cut ?? DEFAULT_CUT_BPS) / 100}% cut)</th><th>EPC</th><th>Link</th><th></th></tr></thead>
           <tbody>{offers.map((o: any) => {
-            const leak = ownerNameLeak(o.destination_url, tokens).length > 0 || looksLikePersonalLandingPage(o.destination_url);
             return <tr key={o.id}><td className="font-medium">{o.name}<div className="text-xs text-muted">{o.network_campaign ?? o.vertical}</div></td>
               <td className="space-x-1">{o.network_status === 'request' ? <Pill tone="warn">not approved yet</Pill> : null}{o.visible ? <Pill tone="good">live</Pill> : <Pill>hidden</Pill>}{counts.get(o.id) ? <Pill>{counts.get(o.id)} companies</Pill> : null}{reqs.get(o.id) ? <Pill tone="uv">{reqs.get(o.id)} requests</Pill> : null}{o.featured && <Pill tone="uv">featured</Pill>}{o.payout_is_estimate ? <Pill tone="warn">est.</Pill> : <Pill tone="good">confirmed</Pill>}</td>
               <td className="num text-right">{fmt(o.gross_payout_cents)}</td><td className="num text-right">{fmt(netFor(o.gross_payout_cents, cut))}</td>
               <td className="num text-xs">{o.epc_low_cents != null ? `${fmt(o.epc_low_cents, { cents: true })}–${fmt(o.epc_high_cents, { cents: true })}` : '—'}</td>
-              <td className="text-xs">{o.redirect_to_offer_id ? <span className="text-muted">Retired → redirects</span> : comparison(o) ? <span className="text-uv">Comparison page (branded)</span> : o.destination_url ? (leak || !linkSafe(o) ? <span className="text-bad">Needs review</span> : <span className="text-good">Direct · safe</span>) : <span className="text-muted">Missing</span>}</td>
+              <td className="text-xs">{o.redirect_to_offer_id ? <span className="text-muted">Retired → redirects</span> : comparison(o) ? <span className="text-uv">Comparison page (branded)</span> : o.destination_url ? (leaks(o) || !linkSafe(o) ? <span className="text-bad">Needs review</span> : <span className="text-good">Direct · safe</span>) : <span className="text-muted">Missing</span>}</td>
               <td><Link href={`?edit=${o.id}`} className="btn-ghost btn-sm">Edit</Link></td></tr>;
           })}</tbody></table>
       </div>

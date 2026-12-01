@@ -75,7 +75,7 @@ export default async function Coaching({ searchParams }: { searchParams: Promise
               <div data-testid="coaching-slots">
                 <SlotPicker slots={slots.map((s) => s.start.toISOString())} minutes={settings.slot_minutes} token="coaching" name={me?.display_name ?? ''} email={me?.email ?? ''} phone={live?.phone ?? ''}
                   current={live ? new Date(live.starts_at).toISOString() : null} action={bookCoachingSlot} />
-                <Link href="/app/coaching" className="mt-4 inline-block text-sm text-muted underline underline-offset-4">Edit my answers</Link>
+                <Link href="/app/coaching?step=1" className="mt-4 inline-block text-sm text-muted underline underline-offset-4">Edit my answers</Link>
               </div>
             )}
           </Panel>

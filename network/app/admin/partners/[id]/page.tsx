@@ -118,7 +118,7 @@ export default async function PartnerDetail({ params, searchParams }: { params: 
           <div className="card space-y-2"><div className="label">Account</div>
             <div className="flex flex-wrap gap-2">
               {p.status !== 'paused' && p.status !== 'removed' && <form action={updatePartner}><input type="hidden" name="id" value={id} /><input type="hidden" name="op" value="pause" /><button className="btn-ghost btn-sm">Pause</button></form>}
-              {p.status !== 'active' && <form action={updatePartner}><input type="hidden" name="id" value={id} /><input type="hidden" name="op" value="reactivate" /><button className="btn-ghost btn-sm">Reactivate</button></form>}
+              {(p.status === 'paused' || p.status === 'removed') && <form action={updatePartner}><input type="hidden" name="id" value={id} /><input type="hidden" name="op" value="reactivate" /><button className="btn-ghost btn-sm">Reactivate</button></form>}
               {p.status !== 'removed' && <form action={updatePartner}><input type="hidden" name="id" value={id} /><input type="hidden" name="op" value="remove" /><button className="btn-ghost btn-sm text-bad">Remove</button></form>}
             </div>
             <p className="text-xs text-muted">Removed partners&apos; links show a neutral page. Earned commissions stay in the ledger.</p></div>

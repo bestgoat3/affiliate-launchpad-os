@@ -87,6 +87,8 @@ export default async function AppDetail({ params, searchParams }: { params: Prom
           )}
           <form action={decideApplication} className="card space-y-3">
             <input type="hidden" name="id" value={id} /><input type="hidden" name="back" value={back} />
+            {/* Disabled default button: pressing Enter in a field (e.g. the decline reason) submits nothing instead of clicking "Approve". */}
+            <button type="submit" disabled hidden aria-hidden="true" tabIndex={-1} />
             <div className="label">Decision</div>
             {a.call_at && <p className="text-sm">Call: <b>{fmtInTz(new Date(a.call_at), bset.timezone)}</b></p>}
             <p className="text-xs text-muted">Cohort: {cohort.filled} of {cohort.cap} spots filled. When full, approvals go to the waitlist unless you override.</p>

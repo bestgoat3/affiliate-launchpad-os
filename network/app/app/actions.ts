@@ -39,7 +39,8 @@ export async function deleteSubLink(fd: FormData) {
 export async function setGoal(fd: FormData) {
   const { partner } = await requirePartner();
   let cents: number | null = null;
-  try { cents = Math.max(0, Math.min(100_000_000, parseDollars(String(fd.get('goal') ?? '0')))); } catch { cents = null; }
+  // An unparseable value (e.g. "2k") keeps the existing goal; an empty input clears it.
+  try { cents = Math.max(0, Math.min(100_000_000, parseDollars(String(fd.get('goal') || '0')))); } catch { return; }
   await q(`update partners set goal_monthly_cents=$2 where id=$1`, [partner.id, cents || null]);
   revalidatePath('/app');
 }

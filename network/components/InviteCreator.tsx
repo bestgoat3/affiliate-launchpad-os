@@ -3,7 +3,7 @@ import { q } from '@/lib/db';
 import { Field, Pill } from '@/components/ui';
 import CopyButton from '@/components/CopyButton';
 import { addCreator, resendInvite, revokeInvite } from '@/app/admin/actions';
-import { appUrl } from '@/lib/settings';
+import { appUrl, getSetting } from '@/lib/settings';
 
 const ONBOARD_STEPS: [string, string][] = [['agreement', 'Agreement'], ['payout', 'Payout'], ['tax', 'Tax'], ['quiz', 'Compliance check'], ['first_links', 'First links']];
 
@@ -23,6 +23,10 @@ export function InviteCreatorForm({ back = '/admin/applications?tab=invites', li
 
 async function InviteFormInner({ back, link, invited }: { back: string; link?: string; invited?: string }) {
   const offers = await q<{ id: string; name: string; vertical: string }>(`select id, name, vertical from offers where visible order by sort, name`);
+  // Same tier list as the decision form and the partner page (editable in Settings).
+  const tierSetting = await getSetting<{ name: string }[]>('tiers');
+  const tiers = (Array.isArray(tierSetting) ? tierSetting.map((t) => t?.name).filter(Boolean) : []) as string[];
+  const tierNames = tiers.length ? tiers : ['Associate'];
   return (
     <form action={addCreator} className="card space-y-3">
       <input type="hidden" name="back" value={back} />
@@ -38,7 +42,7 @@ async function InviteFormInner({ back, link, invited }: { back: string; link?: s
         <Field label="Name"><input name="name" className="input" required autoComplete="off" /></Field>
         <Field label="Email"><input name="email" type="email" className="input" required autoComplete="off" /></Field>
         <Field label="Cut"><select name="cut_bps" className="input"><option value="3000">30% (creator keeps 70%)</option><option value="2500">25% (creator keeps 75%)</option></select></Field>
-        <Field label="Starting tier"><select name="tier" className="input">{['Associate', 'Partner', 'Senior Partner', 'Elite', 'Founders Circle'].map((t) => <option key={t}>{t}</option>)}</select></Field>
+        <Field label="Starting tier"><select name="tier" className="input">{tierNames.map((t) => <option key={t}>{t}</option>)}</select></Field>
       </div>
       <details className="text-sm"><summary className="cursor-pointer text-muted">Limit which offers they see (default: all)</summary>
         <div className="mt-2 flex flex-wrap gap-2">{offers.map((o) => <label key={o.id} className="chip cursor-pointer py-1.5 text-xs"><input type="checkbox" name="offers" value={o.id} className="accent-[#5B2EFF]" />{o.name}</label>)}</div>
@@ -77,7 +81,7 @@ export async function InviteProgressTable({ back = '/admin/applications?tab=invi
               <td>{progress}</td>
               <td className="text-xs">{last ? new Date(last).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' }) : '—'}</td>
               <td><div className="flex justify-end gap-2">
-                {!i.used_at && <form action={resendInvite}><input type="hidden" name="id" value={i.id} /><input type="hidden" name="back" value={back} /><button className="btn-ghost btn-sm">Resend</button></form>}
+                {!i.used_at && !i.partner_id && <form action={resendInvite}><input type="hidden" name="id" value={i.id} /><input type="hidden" name="back" value={back} /><button className="btn-ghost btn-sm">Resend</button></form>}
                 {st === 'open' && <form action={revokeInvite}><input type="hidden" name="id" value={i.id} /><input type="hidden" name="back" value={back} /><button className="btn-ghost btn-sm">Revoke</button></form>}
               </div></td>
             </tr>

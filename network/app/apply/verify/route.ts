@@ -8,7 +8,12 @@ export async function GET(req: NextRequest) {
   const a = await one(`select id, answers, stage from applications where resume_token=$1`, [t]);
   if (a && a.answers?.verify_hash && a.answers.verify_hash === sha256(v)) {
     await q(`update applications set answers = (answers - 'verify_hash') || jsonb_build_object('email_verified_at', now()) where id=$1`, [a.id]);
-    return NextResponse.redirect(new URL(a.stage === 'started' ? `/apply?t=${t}&step=2` : '/apply/booked?verified=1', req.url));
+    const tok = encodeURIComponent(t);
+    // Submitted but not yet booked: send them to the booking page, not a dead-end confirmation.
+    const dest = a.stage === 'started' ? `/apply?t=${tok}&step=2`
+      : ['applied', 'auto_scored', 'info_requested'].includes(a.stage) ? `/apply/book?t=${tok}`
+      : `/apply/booked?t=${tok}&verified=1`;
+    return NextResponse.redirect(new URL(dest, req.url));
   }
   return NextResponse.redirect(new URL('/apply?error=expired', req.url));
 }

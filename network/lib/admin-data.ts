@@ -1,6 +1,13 @@
 import { q, one } from './db';
 
-export type Range = { key: string; label: string; from: string; to: string; prevFrom: string; prevTo: string };
+export type Range = { key: string; label: string; from: string; to: string; prevFrom: string; prevTo: string; fromDay?: string; toDay?: string };
+
+/** True only for a real calendar day in YYYY-MM-DD form (rejects 2026-02-31, which Date.parse accepts). */
+export const realDay = (d?: string): d is string => {
+  if (!d || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return false;
+  const t = new Date(d + 'T00:00:00Z');
+  return !Number.isNaN(t.getTime()) && t.toISOString().slice(0, 10) === d;
+};
 
 /** Local wall-clock (timestamp without tz) in the report timezone -> timestamptz. */
 const atTz = (local: string) => `((${local}) at time zone report_tz())`;
@@ -17,14 +24,23 @@ export function rangeFor(key: string, from?: string, to?: string): Range {
     month: [`date_trunc('month', ${localNow})`, `interval '1 month'`], quarter: [`date_trunc('quarter', ${localNow})`, `interval '3 months'`],
     year: [`date_trunc('year', ${localNow})`, `interval '1 year'`],
   };
-  if (key === 'custom' && from && to && /^\d{4}-\d{2}-\d{2}$/.test(from) && /^\d{4}-\d{2}-\d{2}$/.test(to) && !Number.isNaN(Date.parse(from)) && !Number.isNaN(Date.parse(to))) {
+  if (key === 'custom' && realDay(from) && realDay(to)) {
+    if (from > to) [from, to] = [to, from];
     const day = (d: string) => atTz(`(${d})::timestamp`);
-    return { key, label: `${from} to ${to}`, from: day(`'${from}'::date`), to: day(`'${to}'::date + 1`),
+    return { key, label: `${from} to ${to}`, fromDay: from, toDay: to, from: day(`'${from}'::date`), to: day(`'${to}'::date + 1`),
       prevFrom: day(`'${from}'::date - ('${to}'::date - '${from}'::date + 1)`), prevTo: day(`'${from}'::date`) };
   }
   if (key === 'all') return { key, label: 'All time', from: `'2000-01-01'::timestamptz`, to: `now() + interval '1 day'`, prevFrom: `'2000-01-01'::timestamptz`, prevTo: `'2000-01-01'::timestamptz` };
   const [start, len] = R[key] ?? R.month;
-  return { key: R[key] ? key : 'month', label: key, from: atTz(start), to: `now() + interval '1 day'`, prevFrom: atTz(`${start} - ${len}`), prevTo: atTz(`${localNow} - ${len}`) };
+  return { key: R[key] ? key : 'month', label: R[key] ? key : 'month', from: atTz(start), to: `now() + interval '1 day'`, prevFrom: atTz(`${start} - ${len}`), prevTo: atTz(`${localNow} - ${len}`) };
+}
+
+/** First and last local day (YYYY-MM-DD, report timezone) the range covers, for prefilling the custom date inputs. */
+export async function rangeDays(r: Range, demo: boolean): Promise<{ from: string; to: string }> {
+  if (r.fromDay && r.toDay) return { from: r.fromDay, to: r.toDay };
+  const start = r.key === 'all' ? `coalesce((select min(ts) from clicks where is_demo=$1 and not is_bot), now())` : r.from;
+  const row = await one(`select to_char((${start} at time zone report_tz())::date, 'YYYY-MM-DD') f, to_char(${localNow}::date, 'YYYY-MM-DD') t`, r.key === 'all' ? [demo] : []);
+  return { from: row?.f, to: row?.t };
 }
 
 export async function totals(r: Range, demo: boolean) {
@@ -85,7 +101,7 @@ export async function activity(demo: boolean, limit = 25) {
 
 export async function syncHealth() {
   return one(`select
-    (select max(finished_at) from sync_runs where status in ('ok','partial') and kind in ('postback','csv_import')) last_sync,
+    (select max(finished_at) from sync_runs where status in ('ok','partial') and kind in ('postback','csv_import','abm_day_sync')) last_sync,
     (select count(*)::int from sync_runs where status='failed' and started_at > now() - interval '7 days') failed_7d,
     (select count(*)::int from fraud_flags where status='open') open_flags,
     (select count(*)::int from fraud_flags where status='open' and kind='unattributed') unattributed,
