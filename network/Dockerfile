@@ -19,7 +19,7 @@ COPY --from=build --chown=app:app /srv/noblevant/node_modules ./node_modules
 COPY --from=build --chown=app:app /srv/noblevant/.next ./.next
 COPY --from=build --chown=app:app /srv/noblevant/public ./public
 COPY --from=build --chown=app:app /srv/noblevant/db ./db
-COPY --from=build --chown=app:app /srv/noblevant/package.json /app/next.config.mjs ./
+COPY --from=build --chown=app:app /srv/noblevant/package.json /srv/noblevant/next.config.mjs ./
 USER app
 EXPOSE 3000
 CMD ["sh", "-c", "node_modules/.bin/next start -H 0.0.0.0 -p ${PORT:-3000}"]
