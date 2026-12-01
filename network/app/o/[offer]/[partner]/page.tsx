@@ -25,7 +25,8 @@ export default async function Bridge({ params, searchParams }: { params: Promise
   after(() => q(`insert into page_events(partner_id, offer_id, kind, source, page) values ($1,$2,'view',$3,'bridge')`, [r.partner_id, r.offer_id, source]).catch(() => undefined));
   const b = await brand();
   const logos = await q<{ company: string; domain: string }>(
-    `select distinct on (company) company, domain from offer_companies where visible and offer_id=$1 order by company, featured desc, gross_payout_cents desc nulls last limit 6`, [r.offer_id]).catch(() => []);
+    `select company, domain from (select distinct on (company) company, domain, featured, gross_payout_cents from offer_companies where visible and offer_id=$1
+       order by company, featured desc, gross_payout_cents desc nulls last) x order by featured desc, gross_payout_cents desc nulls last, company limit 6`, [r.offer_id]).catch(() => []);
   return (
     <div className="min-h-screen">
       <Aurora dense />

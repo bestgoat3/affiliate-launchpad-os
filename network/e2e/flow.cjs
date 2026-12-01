@@ -13,6 +13,7 @@ function totp(secret) {
   const errors = [];
   const ctx = await browser.newContext();
   const page = await ctx.newPage();
+  globalThis.__e2ePage = page; // failure screenshot target
   page.on('console', (m) => { if (m.type() === 'error') errors.push(`${page.url()} :: ${m.text().slice(0, 200)}`); });
   page.on('pageerror', (e) => errors.push(`${page.url()} :: PAGEERROR ${e.message}`));
   const step = (s) => console.log('✓', s);
@@ -180,4 +181,8 @@ function totp(secret) {
   step('mobile landing no horizontal scroll');
   console.log('console errors:', errors.length ? errors : 'none');
   await browser.close();
-})().catch((e) => { console.error('FAIL', e.message); process.exit(1); });
+})().catch(async (e) => {
+  console.error('FAIL', e.message);
+  try { const p = globalThis.__e2ePage; if (p) { console.error('at', p.url()); await p.screenshot({ path: './e2e/fail.png', fullPage: true }); } } catch { /* best effort */ }
+  process.exit(1);
+});

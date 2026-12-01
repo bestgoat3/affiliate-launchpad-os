@@ -29,8 +29,10 @@ async function providers(offerIds: string[]): Promise<Map<string, { company: str
   if (!offerIds.length) return m;
   try {
     const rows = await q<{ offer_id: string; company: string; domain: string }>(
-      `select distinct on (offer_id, company) offer_id, company, domain from offer_companies
-       where visible and offer_id = any($1::uuid[]) order by offer_id, company, featured desc, gross_payout_cents desc nulls last`, [offerIds]);
+      `select offer_id, company, domain from (
+         select distinct on (offer_id, company) offer_id, company, domain, featured, gross_payout_cents from offer_companies
+         where visible and offer_id = any($1::uuid[]) order by offer_id, company, featured desc, gross_payout_cents desc nulls last) x
+       order by offer_id, featured desc, gross_payout_cents desc nulls last, company`, [offerIds]);
     for (const r of rows) { const list = m.get(r.offer_id) ?? []; if (list.length < 4) list.push({ company: r.company, domain: r.domain }); m.set(r.offer_id, list); }
   } catch { /* catalog not loaded yet: cards render without the logo row */ }
   return m;
