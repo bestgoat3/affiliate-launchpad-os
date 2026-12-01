@@ -82,6 +82,43 @@ function totp(secret) {
   if (/gross|platform fee of|cut_bps/i.test(await page.content()) && /\$700/.test(body)) throw new Error('gross leaked to partner');
   const adm = await page.goto(B + '/admin'); if (!page.url().includes('/app')) throw new Error('partner reached admin'); step('partner cannot open admin');
 
+  // 4b. Creator profile page: socials, views, CTA clicks through the tracked link, source attribution
+  await page.goto(B + '/app/links');
+  const profileUrl = (await page.locator('section[aria-label="Your profile page"] code').innerText()).trim();
+  const slug = profileUrl.split('/c/')[1];
+  await page.selectOption('[name=social_platform_0]', 'instagram'); await page.fill('[name=social_handle_0]', '@erin.money');
+  await submit('button:has-text("Save socials")');
+  const visitor = await browser.newPage({ userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1' });
+  visitor.on('pageerror', (e) => errors.push('profile PAGEERROR ' + e.message));
+  // Never leave localhost: external offer pages and avatar lookups are stubbed.
+  await visitor.route((url) => !url.href.startsWith(B), (r) => r.request().url().includes('unavatar') ? r.fulfill({ status: 404, body: '' }) : r.fulfill({ status: 200, contentType: 'text/html', body: '<html><body>offer page</body></html>' }));
+  const VIEWS = 3, CTAS = 2;
+  for (let i = 0; i < VIEWS; i++) {
+    const r = await visitor.goto(B + '/c/' + slug + '?utm_source=tiktok'); if (r.status() !== 200) throw new Error('profile page ' + r.status());
+  }
+  const pbody = await visitor.textContent('body');
+  if (!pbody.includes('@erin.money') || !/Advertiser disclosure/.test(pbody)) throw new Error('profile page missing socials or disclosure');
+  if (/payout|per click|\bEPC\b|you earn|net per/i.test(pbody)) throw new Error('profile page shows payout information');
+  for (let i = 0; i < CTAS; i++) {
+    await visitor.goto(B + '/c/' + slug + '?utm_source=tiktok');
+    // Follow the CTA's redirect chain hop by hop (profile CTA -> /go tracked link -> offer) without leaving localhost.
+    let next = B + (await visitor.locator('a[data-offer]').first().getAttribute('href'));
+    for (let hop = 0; hop < 3 && next.startsWith(B); hop++) {
+      const res = await visitor.request.get(next, { maxRedirects: 0, headers: { referer: B + '/c/' + slug } });
+      if (res.status() !== 302) throw new Error(`hop ${hop} ${next} -> ${res.status()}`);
+      next = new URL(res.headers()['location'], next).href;
+    }
+    const u = new URL(next);
+    if (!/^[0-9a-f-]{36}$/.test(u.searchParams.get('s1') ?? '') || u.searchParams.get('s2') !== slug || u.searchParams.get('s3') !== 'profile') throw new Error('bad sub-IDs ' + visitor.url());
+  }
+  step(`creator profile page: ${VIEWS} views, ${CTAS} CTA clicks with s1/s2/s3`);
+  await new Promise((r) => setTimeout(r, 800)); // click rows are written right after the redirect
+  await page.goto(B + '/app/stats?tab=source');
+  const ts = await page.locator('[data-testid=traffic-sources]').innerText();
+  const tiktokRow = ts.split('\n').find((l) => l.startsWith('TikTok')) ?? '';
+  if (!tiktokRow || Number((tiktokRow.match(/TikTok\s+(\d+)/) ?? [])[1]) < CTAS) throw new Error('TikTok clicks not attributed: ' + ts.slice(0, 300));
+  step('clicks attributed to TikTok in the traffic sources table');
+
   // 5. Mobile landing
   const m = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true });
   m.on('pageerror', (e) => errors.push('mobile PAGEERROR ' + e.message));
