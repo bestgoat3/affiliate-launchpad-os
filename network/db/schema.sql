@@ -435,3 +435,30 @@ grant execute on function posted_cutoff() to app_partner;
 -- Admin revenue reads go through this view so unposted revenue never leaks into totals.
 drop view if exists posted_ledger;
 create view posted_ledger as select * from ledger where occurred_at < posted_cutoff();
+
+-- ============ Creator onboarding (admin invite -> guided profile -> account) ============
+alter table partners add column if not exists socials jsonb not null default '[]';   -- [{platform, handle, url, followers, avg_views}]
+alter table partners add column if not exists avatar_url text;
+alter table partners add column if not exists profile jsonb not null default '{}';   -- legal name, phone, location, niche, audience, goals...
+alter table invites add column if not exists profile jsonb not null default '{}';    -- onboarding answers saved as the creator types (autosave/resume)
+alter table invites add column if not exists progress jsonb not null default '{}';   -- {step, step_name, opened_at}
+alter table invites add column if not exists last_activity_at timestamptz;
+alter table invites add column if not exists kind text not null default 'approval';  -- approval | admin
+-- Profile photos: validated PNG/JPEG/WebP <= 2MB, served by /api/avatar/{partnerId}. Key: invite:{id} before the account exists, partner:{id} after.
+create table if not exists avatars (
+  key text primary key,
+  mime text not null check (mime in ('image/png','image/jpeg','image/webp')),
+  data bytea not null,
+  sha text not null,
+  updated_at timestamptz not null default now()
+);
+grant select (socials, avatar_url, profile) on partners to app_partner;
+
+-- One row per scheduled job period (e.g. hourly:2026-12-01T07). Claimed under an advisory lock, so a job
+-- runs at most once per period across replicas, restarts, and overlapping triggers (scheduler + /api/cron).
+create table if not exists job_claims (
+  kind text not null,
+  period text not null,
+  claimed_at timestamptz not null default now(),
+  primary key (kind, period)
+);

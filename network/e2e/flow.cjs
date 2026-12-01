@@ -45,12 +45,19 @@ function totp(secret) {
     const r = await page.goto(B + p); if (r.status() !== 200) throw new Error(p + ' ' + r.status());
   }
   step('all admin pages 200');
+  await page.goto(B + '/admin/partners');
+  await page.fill('form:has(input[name=back]) [name=name]', 'Dana Direct'); await page.fill('form:has(input[name=back]) [name=email]', `direct${Date.now()}@example.com`);
+  await submit('button:has-text("Send invite")'); await page.waitForURL(/link=/, { timeout: 15000 }); await page.waitForSelector('text=Link for DMs', { timeout: 15000 }).catch(() => undefined);
+  if (!(await page.textContent('body')).includes('Link for DMs')) throw new Error('direct invite link not shown: ' + page.url() + ' :: ' + (await page.textContent('main')).slice(0, 400));
+  await page.goto(B + '/admin/applications?tab=invites');
+  if (!(await page.textContent('body')).includes('Not opened yet')) throw new Error('invite progress not shown');
+  step('admin direct invite: branded email + DM link + progress tracking');
   await page.goto(B + '/admin/applications?tab=table&q=' + encodeURIComponent(email));
   await page.click('text=Erin Test'); await page.waitForURL(/applications\/[0-9a-f-]{36}/);
   await submit('button:has-text("Approve and send invite")');
   step('approved from applicant card');
   await page.goto(B + '/admin/emails');
-  await page.click(`tr:has-text("${email}") >> text=Set up your`);
+  await page.click(`tr:has-text("${email}") >> text=Start your`);
   const html = await page.locator('iframe[title="Desktop preview"]').getAttribute('srcdoc');
   const invite = html.match(/href="([^"]*\/invite\/[^"]+)"/)[1];
   step('invite email logged with one-time link');
@@ -63,11 +70,34 @@ function totp(secret) {
 
   // 4. Account setup via invite
   await page.goto(invite.replace(/^https?:\/\/[^/]+/, B));
+  // Guided onboarding: answers from the application are prefilled and answered steps are skipped.
+  for (let guard = 0; guard < 10; guard++) {
+    const stepId = await page.locator('input[name=step]').first().getAttribute('value').catch(() => null);
+    if (await page.locator('[name=password2]').count()) break;
+    if (stepId === 'about') {
+      await page.fill('[name=legal_name]', 'Erin Test'); await page.fill('[name=phone]', '+15551234567'); await page.selectOption('[name=state]', 'CA');
+    } else if (stepId === 'socials') {
+      await page.fill('[name=instagram_handle]', '@erinmoney'); await page.fill('[name=instagram_followers]', '35k');
+    } else if (stepId === 'audience') {
+      await page.fill('[name=niche]', 'personal finance'); await page.check('input[name=content_styles][value="Short-form video"]');
+    } else if (stepId === 'goals') {
+      await page.selectOption('[name=experience]', { index: 1 }); await page.locator('input[name=offer_categories]').first().check();
+      await page.fill('[name=hours_per_week]', '10'); await page.fill('[name=goal_90d]', '$3,000');
+    } else if (await page.locator('button:has-text("Use my Instagram picture"), button:has-text("Skip for now")').count()) {
+      const b0 = page.url(); await submit('button:has-text("Use my Instagram picture"), button:has-text("Skip for now")');
+      await page.waitForURL((u) => u.toString() !== b0, { timeout: 15000 }); continue;
+    } else throw new Error('unknown onboarding step at ' + page.url());
+    const before = page.url(); await submit('button:has-text("Continue")');
+    await page.waitForURL((u) => u.toString() !== before, { timeout: 15000 });
+    if (page.url().includes('error=')) throw new Error('onboarding step rejected: ' + decodeURIComponent(page.url()));
+  }
+  step('guided creator profile (prefilled from application, autosave, photo fallback)');
   await page.fill('[name=password]', 'creatorpass123'); await page.fill('[name=password2]', 'creatorpass123'); await page.click('button:has-text("Create my account")');
   await page.waitForURL(/onboarding/); step('account set up from invite -> onboarding');
   const blocked = await page.goto(B + '/app/links'); if (!page.url().includes('onboarding')) throw new Error('links not locked during onboarding'); step('links locked until onboarding done');
   await page.fill('[name=signature]', 'Erin Test'); await page.check('[name=agree]'); await submit('button:has-text("Sign agreement")');
-  await submit('button:has-text("Save profile")');
+  // Profile is already done when the creator came through the guided invite profile.
+  if (await page.locator('button:has-text("Save profile")').count()) await submit('button:has-text("Save profile")');
   await submit('button:has-text("Continue")');
   await submit('button:has-text("Continue")');
   const answers = [1, 2, 1, 1, 1];
@@ -75,6 +105,8 @@ function totp(secret) {
   await submit('button:has-text("Check my answers")');
   await page.locator('input[name=offers]').first().check(); await page.click('button:has-text("Create my links")');
   await page.waitForURL(/\/app\?welcome=1/); step('onboarding complete -> dashboard');
+  await page.goto(B + '/app/links');
+  if ((await page.locator('text=Profile page').count()) < 1) throw new Error('default Profile page sub-links not auto-created'); step('every offer auto-linked + Profile page sub-links');
   for (const p of ['/app', '/app/offers', '/app/links', '/app/stats', '/app/stats?tab=source', '/app/payouts']) { const r = await page.goto(B + p); if (r.status() !== 200) throw new Error(p + ' ' + r.status()); }
   await page.goto(B + '/app/links'); await page.fill('[name=label]', 'TikTok bio'); await page.click('button:has-text("Create link")'); await page.waitForURL(/added=1/);
   if (!(await page.textContent('body')).includes('TikTok bio')) throw new Error('sub-link missing'); step('partner pages + sub-link with QR');

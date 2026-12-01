@@ -11,6 +11,16 @@ export function fill(tpl: string, vars: Record<string, string>): string {
 export function renderEmail(brandName: string, body: string): string {
   const blocks = body.split(/\n{2,}/).map((para) => {
     const btn = para.trim().match(/^\[button:\s*(.+?)\s*\|\s*(\S+)\s*\]$/);
+    const lines = para.trim().split('\n');
+    if (lines.every((l) => /^\d+\.\s/.test(l))) {
+      // Numbered steps: badge + text rows (table layout renders in every mail client).
+      return `<tr><td style="padding:0 0 16px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${lines.map((l) => {
+        const [, n, text] = l.match(/^(\d+)\.\s+(.*)$/) ?? ['', '', l];
+        const [head, ...rest] = text.split(': ');
+        const body = rest.length ? `<b>${esc(head)}:</b> ${esc(rest.join(': '))}` : esc(text);
+        return `<tr><td valign="top" style="width:32px;padding:0 10px 12px 0"><div style="width:26px;height:26px;border-radius:13px;background:#5B2EFF;color:#fff;font-size:13px;font-weight:700;line-height:26px;text-align:center">${esc(n)}</div></td><td style="padding:2px 0 12px;font-size:15px;line-height:1.55;color:#0E0B1A">${body}</td></tr>`;
+      }).join('')}</table></td></tr>`;
+    }
     if (btn) {
       return `<tr><td style="padding:8px 0 20px"><a href="${esc(btn[2])}" style="display:inline-block;background:#5B2EFF;color:#ffffff;text-decoration:none;font-weight:600;font-size:16px;padding:14px 28px;border-radius:999px">${esc(btn[1])}</a></td></tr>`;
     }
@@ -46,7 +56,7 @@ export async function sendEmail(template: string, to: string, vars: Record<strin
       const r = await fetch('https://api.resend.com/emails', {
         method: 'POST',
         headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ from: process.env.EMAIL_FROM ?? `${b.name} Partnerships <partners@${b.domain}>`, reply_to: b.support_email, to, subject, html }),
+        body: JSON.stringify({ from: process.env.EMAIL_FROM ?? `${b.name} Partnerships <partners@${b.domain}>`, reply_to: process.env.EMAIL_REPLY_TO ?? b.support_email, to, subject, html }),
       });
       const j: any = await r.json().catch(() => ({}));
       await q(`update emails set status=$2, provider_id=$3, error=$4 where id=$1`, [row.id, r.ok ? 'sent' : 'failed', j.id ?? null, r.ok ? null : JSON.stringify(j).slice(0, 500)]);

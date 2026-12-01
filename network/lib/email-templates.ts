@@ -20,8 +20,12 @@ export const DEFAULT_TEMPLATES: Record<string, { subject: string; body: string }
     body: `Looks like the call did not happen. No problem. Pick a new time that works:\n\n[button: Rebook | {{booking_url}}]`,
   },
   approved_invite: {
-    subject: "You're in. Set up your {{brand}} account",
-    body: `Welcome to {{brand}}, {{name}}.\n\nYou have been approved as a partner. Set up your account to get your links. This button works once, only for {{email}}, and expires in 7 days.\n\n[button: Set up your account | {{invite_url}}]`,
+    subject: "You're in, {{name}}. Start your {{brand}} onboarding",
+    body: `Welcome to {{brand}}, {{name}}.\n\nYou've been approved as a partner. Your onboarding takes about 10 minutes and you can stop and come back at any time — your answers save as you go.\n\n[button: Start your onboarding | {{invite_url}}]\n\nWhat happens next:\n\n1. Your profile (3 min): your name, your platforms (Instagram, TikTok, YouTube and more), your audience and your goals.\n2. Your login: create a password or continue with Google.\n3. Partner agreement: a short e-signature.\n4. Payout and tax: done on our payment partner's secure pages. We never see your bank details.\n5. Compliance check: 5 quick questions on disclosure rules.\n6. Pick your offers: your tracked links unlock instantly.\n\nThis link is private to {{email}} and expires on {{expires}}. Questions? Just reply to this email.`,
+  },
+  creator_invite: {
+    subject: '{{name}}, your private invite to {{brand}}',
+    body: `Hi {{name}},\n\nYou've been personally invited to join {{brand}}, our private network for finance creators. You keep 70% of every commission on top personal finance offers, with tracked links, a real-time dashboard, and a team in your corner.\n\n[button: Start your onboarding | {{invite_url}}]\n\nWhat happens next (about 10 minutes, saves as you go):\n\n1. Your profile: your name, your platforms (Instagram first, then TikTok, YouTube, Facebook, X, Threads, Snapchat), followers and typical views.\n2. Your audience and goals: niche, who watches you, how you create, and your 90-day income goal, so we match the right offers.\n3. Your photo: upload one, or we use your Instagram picture.\n4. Your login: create a password or continue with Google.\n5. Partner agreement and a 5-question compliance check (FTC disclosure basics).\n6. Payout and tax on our payment partner's secure pages. We never store bank details.\n7. Pick your first offers: your personal tracked links unlock right away.\n\nThis invite is private to {{email}} and expires on {{expires}}. Questions? Just reply to this email and the partnerships team will get back to you.`,
   },
   invite_reminder: {
     subject: 'Your {{brand}} invite is waiting',
@@ -38,6 +42,10 @@ export const DEFAULT_TEMPLATES: Record<string, { subject: string; body: string }
   info_requested: {
     subject: 'A quick question about your application',
     body: `Thanks for applying, {{name}}. Before we decide, we need a bit more information:\n\n{{message}}\n\nJust reply to this email.`,
+  },
+  welcome_links: {
+    subject: "You're live, {{name}}. Here are your links",
+    body: `Your {{brand}} account is active and your {{count}} offer links are ready.\n\nYour creator page (put this in your bio):\n{{creator_page}}\n\n[button: Open your dashboard | {{app_url}}]\n\nYour links:\n\n{{links}}\n\nEvery link tracks clicks instantly. Earnings post the next day, matched to the network's report. Always disclose that you earn a commission. Questions? Just reply to this email.`,
   },
   welcome_day0: {
     subject: 'Quick start: your first link in 5 minutes',

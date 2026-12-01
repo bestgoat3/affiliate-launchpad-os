@@ -3,6 +3,10 @@ import { notFound } from 'next/navigation';
 import { q, one } from '@/lib/db';
 import { getSetting } from '@/lib/settings';
 import { PageHead, Pill, Stat, Field, Empty, pct, epc } from '@/components/ui';
+import CreatorProfileCard from '@/components/CreatorProfileCard';
+import AnswersPanel from '@/components/AnswersPanel';
+import { Tabs } from '@/components/Shell';
+import { creatorRecord } from '@/lib/creator-answers';
 import { fmt } from '@/lib/money';
 import { linkUrls } from '@/lib/links';
 import { updatePartner, setConversionStatus } from '../../actions';
@@ -17,6 +21,18 @@ export default async function PartnerDetail({ params, searchParams }: { params: 
   if (!p) notFound();
   const dim = ['source', 'device', 'country', 'hour', 'link', 'offer', 'os'].includes(sp.dim) ? sp.dim : 'offer';
   const DIM: Record<string, string> = { source: `coalesce(c.utm->>'source','direct')`, device: `coalesce(c.device,'?')`, country: `coalesce(c.country,'??')`, hour: `lpad(extract(hour from c.ts)::text,2,'0')||':00'`, link: `coalesce(lk.label,'Main link')`, offer: `o.name`, os: `coalesce(c.os,'?')` };
+  if (sp.tab === 'answers') {
+    const rec = await creatorRecord({ partnerId: id });
+    const apps = await one(`select id from applications where partner_id=$1 or lower(email)=lower($2) limit 1`, [id, p.email]);
+    return (
+      <>
+      <PageHead title={p.display_name} sub={`${p.email} · /${p.slug} · joined ${new Date(p.created_at).toLocaleDateString('en-US')}${p.is_demo ? ' · demo' : ''}`} right={<div className="flex gap-2"><Pill tone={p.status === 'active' ? 'good' : 'warn'}>{p.status}</Pill>{apps && <Link className="btn-ghost btn-sm" href={`/admin/applications/${apps.id}`}>Application</Link>}</div>} />
+      <Tabs items={[['overview', 'Overview'], ['answers', 'Profile & answers']]} current="overview" />
+        <Tabs items={[['overview', 'Overview'], ['answers', 'Profile & answers']]} current="answers" />
+        <AnswersPanel sections={rec?.sections ?? []} exportQuery={`partner=${id}`} />
+      </>
+    );
+  }
   const [sum, bd, links, conv, offers, overrides, flags, apps] = await Promise.all([
     one(`select (select count(*)::int from clicks where partner_id=$1 and not is_bot) clicks, (select count(*)::int from clicks where partner_id=$1 and not is_bot and is_unique) uniques,
       count(*) filter (where kind='commission' and status <> 'reversed')::int conv, coalesce(sum(gross_cents) filter (where status <> 'reversed'),0)::int gross,
@@ -38,6 +54,8 @@ export default async function PartnerDetail({ params, searchParams }: { params: 
     <>
       <PageHead title={p.display_name} sub={`${p.email} · /${p.slug} · joined ${new Date(p.created_at).toLocaleDateString('en-US')}${p.is_demo ? ' · demo' : ''}`} right={<div className="flex gap-2"><Pill tone={p.status === 'active' ? 'good' : 'warn'}>{p.status}</Pill>{apps && <Link className="btn-ghost btn-sm" href={`/admin/applications/${apps.id}`}>Application</Link>}</div>} />
       {sp.saved && <p className="mb-4 rounded-xl bg-aqua/50 px-4 py-2 text-sm">Saved.</p>}
+      <CreatorProfileCard p={p} />
+      <div className="mt-6" />
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-6">
         <Stat label="Clicks" value={sum!.clicks} hint={`${sum!.uniques} unique`} /><Stat label="Conversions" value={sum!.conv} hint={`CVR ${pct(sum!.conv, sum!.clicks)}`} />
         <Stat label="Gross" value={sum!.gross} money /><Stat label="Partner net" value={sum!.net} money /><Stat label="Your profit" value={sum!.profit} money /><Stat label="Owed now" value={sum!.owed} money />

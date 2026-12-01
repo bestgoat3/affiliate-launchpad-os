@@ -30,6 +30,9 @@ export default async function Onboarding({ searchParams }: { searchParams: Promi
         <form action="/api/auth/logout" method="post"><button className="text-sm text-muted hover:text-fg">Log out</button></form></header>
       <main className="mx-auto max-w-3xl px-4 pb-24">
         <div className="label">Get set up · {steps.filter(([, d]) => d).length} of 6 done</div>
+        <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-line/10" role="progressbar" aria-valuenow={Math.round((steps.filter(([, d]) => d).length / 6) * 100)} aria-valuemin={0} aria-valuemax={100} aria-label="Setup progress">
+          <div className="h-full rounded-full bg-uv" style={{ width: `${Math.max(4, Math.round((steps.filter(([, d]) => d).length / 6) * 100))}%` }} />
+        </div>
         <h1 className="mt-3 text-[30px] font-semibold tracking-tight sm:text-[38px]">Six quick steps, then your <span className="pop">links unlock.</span></h1>
         {sp.error && <p role="alert" className="mt-4 rounded-xl bg-[#fde2df] px-4 py-3 text-sm text-bad">{({ sign: 'Type your full name and tick the box to sign.', profile: 'Add a display name.', steps: 'Finish the earlier steps first.', offers: 'Pick at least one offer.' } as any)[sp.error] ?? 'Please try again.'}</p>}
         <ol className="mt-8 space-y-4">

@@ -3,14 +3,17 @@ import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { q, one } from '@/lib/db';
 import { requirePartner, ipHashFromHeaders } from '@/lib/auth';
-import { alertOwner } from '@/lib/email';
+import { alertOwner, sendEmail } from '@/lib/email';
 import { setStage } from '@/lib/vetting';
 import { createLink } from '@/lib/links';
+import { ensureDefaultLinks } from '@/lib/autolinks';
+import { appUrl } from '@/lib/settings';
 import { QUIZ } from '@/lib/quiz';
 
 
 async function patch(partnerId: string, obj: Record<string, unknown>) {
-  await q(`update partners set onboarding = onboarding || $2::jsonb where id=$1`, [partnerId, JSON.stringify(obj)]);
+  // last_activity_at feeds the admin's onboarding progress view.
+  await q(`update partners set onboarding = onboarding || $2::jsonb where id=$1`, [partnerId, JSON.stringify({ ...obj, last_activity_at: new Date().toISOString() })]);
   revalidatePath('/app/onboarding');
 }
 
@@ -42,9 +45,13 @@ export async function confirmTax() {
 
 export async function submitQuiz(fd: FormData) {
   const { partner } = await requirePartner({ allowOnboarding: true });
-  const correct = QUIZ.filter((x, i) => Number(fd.get(`q${i}`)) === x.a).length;
+  const picked = QUIZ.map((_, i) => Number(fd.get(`q${i}`)));
+  const correct = QUIZ.filter((x, i) => picked[i] === x.a).length;
+  // Every attempt is kept for the admin record (answers + score), not only the passing one.
+  const attempt = { at: new Date().toISOString(), score: correct, answers: picked };
+  await q(`update partners set onboarding = jsonb_set(onboarding, '{quiz_attempts}', coalesce(onboarding->'quiz_attempts','[]'::jsonb) || $2::jsonb) where id=$1`, [partner.id, JSON.stringify([attempt])]);
   if (correct < QUIZ.length) redirect(`/app/onboarding?quiz=${correct}`);
-  await patch(partner.id, { quiz: { passed_at: new Date().toISOString(), score: correct } });
+  await patch(partner.id, { quiz: { passed_at: attempt.at, score: correct, answers: picked, version: '2026-12' } });
 }
 
 export async function finishOnboarding(fd: FormData) {
@@ -54,10 +61,19 @@ export async function finishOnboarding(fd: FormData) {
   if (!ob.agreement || !ob.profile || !ob.payout || !ob.tax || !ob.quiz) redirect('/app/onboarding?error=steps');
   const offers = fd.getAll('offers').map(String).slice(0, 10);
   if (!offers.length) redirect('/app/onboarding?error=offers');
+  await q(`update partners set status='active', onboarding = onboarding || jsonb_build_object('completed_at', now(), 'picked_offers', $2::jsonb, 'last_activity_at', now()) where id=$1`, [partner.id, JSON.stringify(offers)]);
+  // Every accessible offer gets a main link + "Profile page" sub-link automatically; picked ones are their focus offers.
   for (const offerId of offers) await createLink(partner.id, offerId, null, 'Main link');
-  await q(`update partners set status='active', onboarding = onboarding || jsonb_build_object('completed_at', now(), 'picked_offers', $2::jsonb) where id=$1`, [partner.id, JSON.stringify(offers)]);
+  const links = await ensureDefaultLinks(partner.id);
   const app = await one(`select id from applications where partner_id=$1`, [partner.id]);
   if (app) { await setStage(app.id, 'onboarded'); await setStage(app.id, 'active'); }
-  if (!partner.is_demo) await alertOwner(`${partner.display_name} finished onboarding`, `${partner.display_name} is active and generated ${offers.length} link(s).`);
+  if (!partner.is_demo) {
+    const me = await one<{ slug: string }>(`select slug from partners where id=$1`, [partner.id]);
+    const focus = (await q<{ id: string; name: string }>(`select id, name from offers where id = any($1::uuid[])`, [offers])).map((o) => o.name);
+    const list = links.filter((l) => focus.includes(l.offer)).concat(links.filter((l) => !focus.includes(l.offer))).slice(0, 12)
+      .map((l, i) => `${i + 1}. ${l.offer}: ${l.full}`).join('\n');
+    await sendEmail('welcome_links', partner.email, { name: partner.display_name, creator_page: `${appUrl()}/c/${me?.slug ?? ''}`, links: list || 'Open your dashboard to copy your links.', count: String(links.length) }, partner.id).catch(() => undefined);
+    await alertOwner(`${partner.display_name} finished onboarding`, `${partner.display_name} is active with ${links.length} offers linked (focus: ${focus.join(', ')}).`);
+  }
   redirect('/app?welcome=1');
 }

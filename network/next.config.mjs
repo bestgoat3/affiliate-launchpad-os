@@ -12,7 +12,7 @@ const securityHeaders = [
       "default-src 'self'",
       "script-src 'self' 'unsafe-inline'",
       "style-src 'self' 'unsafe-inline'",
-      "img-src 'self' data: blob:",
+      "img-src 'self' data: blob: https://unavatar.io",
       "font-src 'self' data:",
       "connect-src 'self'",
       "frame-src https://calendly.com https://*.calendly.com https://calendar.google.com https://calendar.app.google",
@@ -27,5 +27,7 @@ const securityHeaders = [
 export default {
   serverExternalPackages: ['@electric-sql/pglite', 'pg'],
   poweredByHeader: false,
+  // Profile photo uploads (validated to <= 2 MB in lib/avatars.ts) go through server actions.
+  experimental: { serverActions: { bodySizeLimit: '3mb' } },
   async headers() { return [{ source: '/:path*', headers: securityHeaders }]; },
 };

@@ -1,21 +1,18 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { runHourly, runDaily } from '@/lib/jobs';
-import { q } from '@/lib/db';
+import { runJob, tick, laParts } from '@/lib/scheduler';
 
 export const dynamic = 'force-dynamic';
 
-// Vercel Cron: GET /api/cron?job=hourly|daily with Authorization: Bearer CRON_SECRET
+// Optional external trigger (the in-process scheduler already runs everything). Same claim/lock as the
+// scheduler, so calling this never double-runs a period. GET /api/cron?job=hourly|daily|due  Authorization: Bearer CRON_SECRET
 export async function GET(req: NextRequest) {
   const secret = process.env.CRON_SECRET;
   if (!secret || req.headers.get('authorization') !== `Bearer ${secret}`) return NextResponse.json({ ok: false }, { status: 401 });
-  const job = req.nextUrl.searchParams.get('job') ?? 'hourly';
-  const run = (await q(`insert into sync_runs(kind) values ($1) returning id`, [`cron_${job}`]))[0];
-  try {
-    const out = job === 'daily' ? await runDaily() : await runHourly();
-    await q(`update sync_runs set status='ok', finished_at=now(), detail=$2 where id=$1`, [run.id, JSON.stringify(out)]);
-    return NextResponse.json({ ok: true, job, out });
-  } catch (e: any) {
-    await q(`update sync_runs set status='failed', finished_at=now(), detail=$2 where id=$1`, [run.id, JSON.stringify({ error: String(e?.message ?? e) })]);
-    return NextResponse.json({ ok: false }, { status: 500 });
-  }
+  const job = req.nextUrl.searchParams.get('job') ?? 'due';
+  if (job === 'due') return NextResponse.json({ ok: true, job, out: await tick(new Date(), 'cron') });
+  const t = laParts();
+  const kind = job === 'daily' ? 'daily' : 'hourly';
+  const period = kind === 'daily' ? t.date : `${t.date}T${String(t.hour).padStart(2, '0')}`;
+  const r = await runJob(kind, period, 'cron');
+  return NextResponse.json({ ok: !r.error, job: kind, period, ...r }, { status: r.error ? 500 : 200 });
 }

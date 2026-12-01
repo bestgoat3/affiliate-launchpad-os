@@ -1,4 +1,5 @@
 'use server';
+import { ensureLinksForOffer } from '@/lib/autolinks';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { q, one } from '@/lib/db';
@@ -51,22 +52,29 @@ export async function saveApplicationNotes(fd: FormData) {
 export async function addCreator(fd: FormData) {
   const admin = await requireAdmin();
   const email = s(fd, 'email', 200).toLowerCase();
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) redirect('/admin/applications?error=email');
-  if (await one(`select 1 from users where email=$1`, [email])) redirect('/admin/applications?error=exists');
-  await createInvite({ email, name: s(fd, 'name', 120), cutBps: bps(s(fd, 'cut_bps') || '3000'), tier: s(fd, 'tier') || 'Associate', createdBy: admin.id });
-  await audit(admin, 'invite.manual', email);
-  redirect('/admin/applications?invited=1');
+  const backTo = s(fd, 'back', 100).startsWith('/admin/') ? s(fd, 'back', 100) : '/admin/applications?tab=invites';
+  const sep = backTo.includes('?') ? '&' : '?';
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) redirect(`${backTo}${sep}error=email`);
+  if (await one(`select 1 from users where email=$1`, [email])) redirect(`${backTo}${sep}error=exists`);
+  const offers = fd.getAll('offers').map(String).filter((x) => /^[0-9a-f-]{36}$/.test(x)).slice(0, 50);
+  const name = s(fd, 'name', 120);
+  const url = await createInvite({ email, name, cutBps: bps(s(fd, 'cut_bps') || '3000'), tier: s(fd, 'tier', 40) || 'Associate', offerAccess: offers.length ? offers : null, createdBy: admin.id, kind: 'admin' });
+  await audit(admin, 'invite.creator', email, { cut_bps: s(fd, 'cut_bps'), offers: offers.length });
+  // The link is shown once (we only store its hash) so it can be pasted into a DM.
+  redirect(`${backTo}${sep}invited=${encodeURIComponent(email)}&link=${encodeURIComponent(url)}`);
 }
 
 export async function resendInvite(fd: FormData) {
   const admin = await requireAdmin();
   const inv = await one(`select * from invites where id=$1`, [s(fd, 'id')]);
+  let url = '';
   if (inv) {
-    await createInvite({ email: inv.email, name: inv.name, applicationId: inv.application_id, cutBps: inv.cut_bps, tier: inv.tier, offerAccess: inv.offer_access, createdBy: admin.id });
+    url = await createInvite({ email: inv.email, name: inv.name, applicationId: inv.application_id, cutBps: inv.cut_bps, tier: inv.tier, offerAccess: inv.offer_access, createdBy: admin.id, kind: inv.kind === 'admin' ? 'admin' : 'approval' });
     await audit(admin, 'invite.resend', inv.email);
   }
   revalidatePath('/admin/applications');
-  redirect(back(fd, '/admin/applications'));
+  const to = back(fd, '/admin/applications');
+  redirect(url ? `${to}${to.includes('?') ? '&' : '?'}invited=${encodeURIComponent(inv?.email ?? "")}&link=${encodeURIComponent(url)}` : to);
 }
 
 export async function revokeInvite(fd: FormData) {
@@ -143,7 +151,9 @@ export async function saveOffer(fd: FormData) {
       fd.get('visible') === 'on' && url !== '', fd.get('featured') === 'on', s(fd, 'conversion_event', 500), lines('key_points'), lines('hooks'),
       s(fd, 'rules', 2000), s(fd, 'disclosure', 500), s(fd, 'network_campaign', 120) || null, lo, hi, Number(s(fd, 'monthly_cap')) || null, lines('best_traffic'), lines('banned_traffic')]);
   clearLinkCache();
-  await audit(admin, 'offer.save', id, { gross: gross!, url_set: !!url, leak_ack: leak.length > 0 });
+  // New or re-enabled offer: every active partner with access gets their default links automatically.
+  const linked = await ensureLinksForOffer(id);
+  await audit(admin, 'offer.save', id, { gross: gross!, url_set: !!url, leak_ack: leak.length > 0, partners_linked: linked });
   redirect('/admin/offers?saved=1');
 }
 

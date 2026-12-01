@@ -38,3 +38,16 @@ Admin → **Emails**: every send is logged and previewable on mobile and desktop
 
 ## 9. Demo mode
 Admin → Overview → *Reseed demo* / *Wipe demo*. Demo data is flagged and never mixed into real totals.
+
+## Inviting a creator (zero manual steps after the click)
+1. Admin → Partners (or Applications → Invites & codes) → **Invite creator**: name + email, optional cut (25/30), tier, offer limits → **Send invite**.
+2. They get a branded email from `Noblevant Partnerships <partners@noblevant.com>` (reply-to the same inbox) with **Start your onboarding** and the full step list. The one-time link is also shown once in admin to paste into a DM. Resend/revoke from the Invites table.
+3. The link opens a guided profile (about you, platforms with followers/views — Instagram first, audience, experience and goals, photo). Answers autosave; the same link resumes. Anything they already told us on /apply is prefilled and skipped.
+4. They create a login (password or Google), e-sign the agreement, pass the compliance check, confirm payout/tax on the hosted pages, and pick focus offers.
+5. On finish: every offer they can access gets a main link + a "Profile page" sub-link, they receive a welcome email with their creator page and links, and you get an alert.
+6. Admin → Applications → Invites & codes shows each creator's step and last activity; the partner page shows their full profile, platforms and photo.
+
+## Scheduled jobs (built in)
+The server runs its own scheduler (instrumentation.ts): hourly at :05 (nudges, invite reminders, conversion notifications once revenue posts, inactivity, "AdsByMoney report missing" alert) and daily at 07:00 Los Angeles (owner digest, monthly statements on the 1st, reconciliation check, housekeeping). Each run is claimed under a Postgres advisory lock with one row per period, so a second replica or an external `/api/cron` call can never double-send. Runs are listed in Admin → Sync → Recent jobs. `DISABLE_SCHEDULER=1` turns it off.
+
+New or re-enabled offers automatically get default links for every active creator with access.

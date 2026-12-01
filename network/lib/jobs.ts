@@ -19,6 +19,7 @@ export async function runHourly(): Promise<Record<string, number>> {
   const out: Record<string, number> = {};
   // Revenue posts next day: announce conversions whose revenue just posted.
   out.conversions_notified = await notifyPostedConversions();
+  out.abm_stale_alert = await abmStaleAlert();
   const fmtTime = (d: Date) => d.toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Los_Angeles' }) + ' PT';
 
   // Booking nudges at 1, 3, 7 days for applicants who never booked.
@@ -113,7 +114,31 @@ export async function runDaily(): Promise<Record<string, unknown>> {
       from partners p left join posted_ledger l on l.partner_id=p.id where p.status='active' and not p.is_demo group by p.id`);
     for (const r of rows) await sendEmail('monthly_statement', r.email, { month, net: fmt(Number(r.net)), pending: fmt(Number(r.pending)), approved: fmt(Number(r.approved)), paid: fmt(Number(r.paid)) }, r.id);
   }
-  return { digest: owners.length };
+  // Reconciliation check: any of the last 7 days not matched to AdsByMoney.
+  const gaps = await q(`select period_start::text d, ours_gross_cents o, theirs_gross_cents t from reconciliations
+    where source='abm_day' and not matched and period_start >= current_date - 7 order by period_start`);
+  if (gaps.length) await alertOwner(`${gaps.length} day(s) not matched to AdsByMoney`, gaps.map((g: any) => `${g.d}: ours ${fmt(Number(g.o))} vs ${fmt(Number(g.t))}`).join('\n'));
+  // Housekeeping.
+  await q(`delete from sessions where expires_at < now()`);
+  await q(`delete from job_claims where claimed_at < now() - interval '45 days'`);
+  await q(`delete from sync_runs where started_at < now() - interval '180 days'`);
+  return { digest: owners.length, recon_gaps: gaps.length };
+}
+
+/** Once a day (after 9am LA): alert if yesterday's AdsByMoney report never arrived (Mac sync down / logged out). */
+export async function abmStaleAlert(now = new Date()): Promise<number> {
+  const la = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' }).formatToParts(now);
+  const v = Object.fromEntries(la.map((x) => [x.type, x.value]));
+  if (Number(v.hour) < 9) return 0;
+  const today = `${v.year}-${v.month}-${v.day}`;
+  const live = await one(`select (exists (select 1 from reconciliations where source='abm_day') or exists (select 1 from partners where status='active' and not is_demo)) as live`);
+  if (!live?.live) return 0;
+  const got = await one(`select 1 from reconciliations where source='abm_day' and period_start = $1::date - 1`, [today]);
+  if (got) return 0;
+  const first = await q(`insert into job_claims(kind, period) values ('abm_stale_alert', $1) on conflict do nothing returning kind`, [today]);
+  if (!first.length) return 0;
+  await alertOwner("Yesterday's AdsByMoney revenue hasn't synced", 'The daily sync runs on your Mac at 6:15am. Make sure the Mac is awake, Chrome is open, and AdsByMoney is logged in. Clicks are still tracking.');
+  return 1;
 }
 
 // ---------- CSV import (AdsByMoney report export) ----------

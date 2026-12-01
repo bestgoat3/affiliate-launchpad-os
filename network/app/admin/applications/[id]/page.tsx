@@ -3,13 +3,17 @@ import { notFound } from 'next/navigation';
 import { q, one } from '@/lib/db';
 import { getSetting, cohortStatus } from '@/lib/settings';
 import { PageHead, Pill, Field } from '@/components/ui';
+import AnswersPanel from '@/components/AnswersPanel';
+import { Tabs } from '@/components/Shell';
+import { creatorRecord } from '@/lib/creator-answers';
 import { decideApplication, saveApplicationNotes, decideApprove, decideWaitlist, decideDecline, decideInfo, decideCallDone } from '../../actions';
 
 export const dynamic = 'force-dynamic';
 const CHECK = ['Audience matches the offers', 'Content quality is good', 'Understands disclosure rules', 'Realistic expectations', 'Followers look real', 'Has a posting plan'];
 
-export default async function AppDetail({ params }: { params: Promise<{ id: string }> }) {
+export default async function AppDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string>> }) {
   const { id } = await params;
+  const sp = await searchParams;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
   const a = await one(`select * from applications where id=$1`, [id]);
   if (!a) notFound();
@@ -20,6 +24,17 @@ export default async function AppDetail({ params }: { params: Promise<{ id: stri
   const inv = await one(`select * from invites where application_id=$1 order by created_at desc limit 1`, [id]);
   const ans = a.answers ?? {};
   const back = `/admin/applications/${id}`;
+  if (sp.tab === 'answers') {
+    const rec = await creatorRecord({ applicationId: id, partnerId: a.partner_id ?? undefined });
+    return (
+      <>
+      <PageHead title={a.name || a.email} sub={`${a.email} · ${a.phone} · ${[a.state, a.country].filter(Boolean).join(', ')}`} right={<Link href="/admin/applications" className="btn-ghost btn-sm">Back to board</Link>} />
+      <Tabs items={[['overview', 'Applicant'], ['answers', 'Profile & answers']]} current="overview" />
+        <Tabs items={[['overview', 'Applicant'], ['answers', 'Profile & answers']]} current="answers" />
+        <AnswersPanel sections={rec?.sections ?? []} exportQuery={`application=${id}${a.partner_id ? `&partner=${a.partner_id}` : ''}`} />
+      </>
+    );
+  }
   return (
     <>
       <PageHead title={a.name || a.email} sub={`${a.email} · ${a.phone} · ${[a.state, a.country].filter(Boolean).join(', ')}`} right={<Link href="/admin/applications" className="btn-ghost btn-sm">Back to board</Link>} />

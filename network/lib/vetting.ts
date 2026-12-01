@@ -1,3 +1,4 @@
+import { fallbackAvatar } from './creator-profile';
 import { q, one, tx } from './db';
 import { sha256, randomToken, hashPassword } from './auth';
 import { sendEmail, alertOwner } from './email';
@@ -71,14 +72,19 @@ export async function scoreApplication(a: { email: string; phone: string; countr
 }
 
 // ---------- invites ----------
-export async function createInvite(opts: { email: string; name: string; applicationId?: string | null; cutBps: number; tier: string; offerAccess?: string[] | null; createdBy?: string | null }): Promise<string> {
+export async function createInvite(opts: { email: string; name: string; applicationId?: string | null; cutBps: number; tier: string; offerAccess?: string[] | null; createdBy?: string | null; kind?: 'approval' | 'admin'; profile?: Record<string, unknown> }): Promise<string> {
   const token = randomToken();
   await q(`update invites set revoked_at=now() where lower(email)=lower($1) and used_at is null and revoked_at is null`, [opts.email]);
-  await q(`insert into invites(email, name, token_hash, application_id, cut_bps, tier, offer_access, expires_at, created_by)
-           values (lower($1),$2,$3,$4,$5,$6,$7, now() + interval '7 days',$8)`,
-    [opts.email, opts.name, sha256(token), opts.applicationId ?? null, opts.cutBps, opts.tier, opts.offerAccess ? JSON.stringify(opts.offerAccess) : null, opts.createdBy ?? null]);
+  // Answers already given (an /apply application, or a previous invite's draft) carry over so nobody answers twice.
+  const prior = await one<{ profile: any }>(`select profile from invites where lower(email)=lower($1) and profile <> '{}'::jsonb order by created_at desc limit 1`, [opts.email]);
+  const kind = opts.kind ?? (opts.applicationId ? 'approval' : 'admin');
+  await q(`insert into invites(email, name, token_hash, application_id, cut_bps, tier, offer_access, expires_at, created_by, kind, profile)
+           values (lower($1),$2,$3,$4,$5,$6,$7, now() + interval '7 days',$8,$9,$10)`,
+    [opts.email, opts.name, sha256(token), opts.applicationId ?? null, opts.cutBps, opts.tier, opts.offerAccess ? JSON.stringify(opts.offerAccess) : null, opts.createdBy ?? null,
+      kind, JSON.stringify({ ...(prior?.profile ?? {}), ...(opts.profile ?? {}) })]);
   const url = `${appUrl()}/invite/${token}`;
-  await sendEmail('approved_invite', opts.email, { name: opts.name || 'there', email: opts.email, invite_url: url }, opts.applicationId ?? undefined);
+  const expires = new Date(Date.now() + 7 * 86400_000).toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+  await sendEmail(kind === 'admin' ? 'creator_invite' : 'approved_invite', opts.email, { name: (opts.name || 'there').split(' ')[0], email: opts.email, invite_url: url, expires }, opts.applicationId ?? undefined);
   if (opts.applicationId) await setStage(opts.applicationId, 'invited');
   return url;
 }
@@ -107,11 +113,23 @@ export async function acceptInvite(token: string, opts: { email: string; passwor
     if (existing) throw new Error('An account already exists for this email. Log in instead.');
     const user = (await t.query(`insert into users(email, name, password_hash, google_sub, role, email_verified_at) values (lower($1),$2,$3,$4,'partner',now()) returning id`,
       [inv.email, opts.displayName, opts.password ? hashPassword(opts.password) : null, opts.googleSub ?? null]))[0];
+    if (inv.profile?.display_name) opts = { ...opts, displayName: String(inv.profile.display_name) };
     let base = slugify(opts.displayName) || 'partner';
     let slug = base;
     for (let i = 2; (await t.query(`select 1 from partners where slug=$1`, [slug])).length; i++) slug = `${base}${i}`;
-    const partner = (await t.query(`insert into partners(user_id, slug, display_name, email, status, cut_bps, tier, offer_access) values ($1,$2,$3,lower($4),'onboarding',$5,$6,$7) returning id`,
-      [user.id, slug, opts.displayName, inv.email, inv.cut_bps, inv.tier, inv.offer_access ? JSON.stringify(inv.offer_access) : null]))[0];
+    const prof = inv.profile ?? {};
+    const socials = Array.isArray(prof.socials) ? prof.socials : [];
+    const { socials: _s, photo: _ph, ...profileRest } = prof;
+    const onboarding = prof.display_name ? { profile: { done_at: new Date().toISOString(), primary_platform: prof.primary_platform ?? '', from: 'invite' } } : {};
+    const partner = (await t.query(`insert into partners(user_id, slug, display_name, email, status, cut_bps, tier, offer_access, socials, profile, onboarding)
+      values ($1,$2,$3,lower($4),'onboarding',$5,$6,$7,$8,$9,$10) returning id`,
+      [user.id, slug, opts.displayName, inv.email, inv.cut_bps, inv.tier, inv.offer_access ? JSON.stringify(inv.offer_access) : null,
+        JSON.stringify(socials), JSON.stringify(profileRest), JSON.stringify({ ...onboarding, last_activity_at: new Date().toISOString(), step: 'agreement' })]))[0];
+    // Photo: uploaded during the invite steps -> moves to the partner; otherwise the Instagram picture.
+    const moved = (await t.query(`update avatars set key=$2, updated_at=now() where key=$1 returning key`, [`invite:${inv.id}`, `partner:${partner.id}`])).length > 0;
+    const avatar = moved ? `/api/avatar/${partner.id}` : fallbackAvatar(socials);
+    if (avatar) await t.query(`update partners set avatar_url=$2 where id=$1`, [partner.id, avatar]);
+    await t.query(`update invites set progress = progress || jsonb_build_object('step','account_created','step_name','Account created'), last_activity_at=now() where id=$1`, [inv.id]);
     if (inv.application_id) {
       await t.query(`update applications set stage='account_setup', partner_id=$2, updated_at=now() where id=$1`, [inv.application_id, partner.id]);
       await t.query(`insert into application_events(application_id, stage) values ($1,'account_setup')`, [inv.application_id]);
