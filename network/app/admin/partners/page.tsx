@@ -11,7 +11,7 @@ export default async function Partners({ searchParams }: { searchParams: Promise
   const rows = await q(`select p.id, p.display_name, p.email, p.status, p.cut_bps, p.tier, p.is_demo, p.compliance_status, p.last_click_at,
       coalesce(sum(l.net_cents) filter (where l.status <> 'reversed'),0)::int net, coalesce(sum(l.platform_cents) filter (where l.status <> 'reversed'),0)::int profit,
       (select count(*)::int from fraud_flags f where f.partner_id=p.id and f.status='open') flags
-    from partners p left join ledger l on l.partner_id=p.id where ($1 = '' or p.status=$1) and (p.is_demo = $2) group by p.id order by net desc`, [sp.status ?? '', sp.view === 'demo']);
+    from partners p left join posted_ledger l on l.partner_id=p.id where ($1 = '' or p.status=$1) and (p.is_demo = $2) group by p.id order by net desc`, [sp.status ?? '', sp.view === 'demo']);
   return (
     <>
       <PageHead title="Partners" sub="Click a partner for every link, click and conversion." right={<div className="flex gap-2 text-sm">{['', 'active', 'onboarding', 'paused', 'removed'].map((s) => <Link key={s} href={`?status=${s}${sp.view ? '&view=' + sp.view : ''}`} className={`chip ${(sp.status ?? '') === s ? 'bg-ink text-pearl' : ''}`}>{s || 'all'}</Link>)}<Link href={`?view=${sp.view === 'demo' ? 'real' : 'demo'}`} className="chip">{sp.view === 'demo' ? 'Show real' : 'Show demo'}</Link></div>} />

@@ -188,7 +188,8 @@ export async function importCsv(fd: FormData) {
   const f = fd.get('file');
   const text = f && typeof f !== 'string' ? await f.text() : s(fd, 'csv', 2_000_000);
   if (!text || text.length > 5_000_000) redirect('/admin/sync?error=csv');
-  const r = await importConversionsCsv(text);
+  const day = s(fd, 'report_date', 10);
+  const r = await importConversionsCsv(text, /^\d{4}-\d{2}-\d{2}$/.test(day) ? day : undefined);
   await audit(admin, 'sync.csv_import', '', { mode: r.mode, rows: r.rows, created: r.created, mismatches: r.mismatches.length });
   redirect(`/admin/sync?import=${encodeURIComponent(JSON.stringify({ mode: r.mode, rows: r.rows, created: r.created, updated: r.updated, matched: r.matched, mismatches: r.mismatches.length, partnerGaps: r.partnerGaps.length, unattributedCents: r.unattributedCents, errors: r.errors.slice(0, 3) }))}`);
 }
@@ -238,6 +239,9 @@ export async function saveSettings(fd: FormData) {
   if (!tpl.includes('{click_id}')) redirect('/admin/settings?error=subid');
   await setSetting('subid_template', tpl);
   await setSetting('postback_default_status', s(fd, 'postback_default_status') === 'approved' ? 'approved' : 'pending');
+  await setSetting('revenue_posting', s(fd, 'revenue_posting') === 'instant' ? 'instant' : 'next_day');
+  const tz = s(fd, 'report_timezone', 60);
+  if (tz) { try { new Intl.DateTimeFormat('en-US', { timeZone: tz }); await setSetting('report_timezone', tz); } catch { redirect('/admin/settings?error=tz'); } }
   await setSetting('owner_name_tokens', s(fd, 'owner_name_tokens', 300).split(',').map((x) => x.trim().toLowerCase()).filter(Boolean));
   try {
     await setSetting('tiers', JSON.parse(s(fd, 'tiers', 5000)));

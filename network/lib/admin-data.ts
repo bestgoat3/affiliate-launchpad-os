@@ -29,11 +29,15 @@ export async function totals(r: Range, demo: boolean) {
       coalesce(sum(platform_cents) filter (where status <> 'reversed' and cut_bps=3000),0)::int profit_30,
       coalesce(sum(platform_cents) filter (where status <> 'reversed' and cut_bps not in (2500,3000)),0)::int profit_other,
       coalesce(sum(net_cents) filter (where status <> 'reversed' and cut_bps=2500),0)::int net_25,
-      coalesce(sum(net_cents) filter (where status <> 'reversed' and cut_bps=3000),0)::int net_30
-    from ledger where is_demo=$1 and occurred_at >= ${from} and occurred_at < ${to}`, [demo]))!;
-  const [cur, prev] = await Promise.all([block(r.from, r.to), block(r.prevFrom, r.prevTo)]);
+      coalesce(sum(net_cents) filter (where status <> 'reversed' and cut_bps=3000),0)::int net_30,
+      (select coalesce(sum(gross_cents),0)::int from conversions where partner_id is null and is_demo=$1 and status <> 'reversed'
+        and occurred_at >= ${from} and occurred_at < ${to} and occurred_at < posted_cutoff()) house_gross
+    from posted_ledger where is_demo=$1 and occurred_at >= ${from} and occurred_at < ${to}`, [demo]))!;
+  // House revenue = the owner's own traffic (no partner): counts toward gross and profit so admin totals equal the network's report.
+  const withHouse = (b: any) => ({ ...b, gross: b.gross + b.house_gross, profit: b.profit + b.house_gross });
+  const [cur, prev] = (await Promise.all([block(r.from, r.to), block(r.prevFrom, r.prevTo)])).map(withHouse);
   const owed = (await one(`select coalesce(sum(net_cents) filter (where status='approved' and payout_id is null),0)::int owed,
-      coalesce(sum(net_cents) filter (where status='pending'),0)::int pending from ledger where is_demo=$1`, [demo]))!;
+      coalesce(sum(net_cents) filter (where status='pending'),0)::int pending from posted_ledger where is_demo=$1`, [demo]))!;
   return { cur, prev, owed };
 }
 
@@ -43,8 +47,8 @@ export async function leaderboard(r: Range, demo: boolean) {
       coalesce(sum(l.platform_cents) filter (where l.status <> 'reversed'),0)::int profit,
       count(l.id) filter (where l.kind='commission' and l.status <> 'reversed')::int conversions,
       (select count(*)::int from clicks c where c.partner_id=p.id and not c.is_bot and c.ts >= ${r.from} and c.ts < ${r.to}) clicks,
-      (select coalesce(sum(net_cents),0)::int from ledger x where x.partner_id=p.id and x.status <> 'reversed' and x.occurred_at >= ${r.prevFrom} and x.occurred_at < ${r.prevTo}) prev_net
-    from partners p left join ledger l on l.partner_id=p.id and l.occurred_at >= ${r.from} and l.occurred_at < ${r.to}
+      (select coalesce(sum(net_cents),0)::int from posted_ledger x where x.partner_id=p.id and x.status <> 'reversed' and x.occurred_at >= ${r.prevFrom} and x.occurred_at < ${r.prevTo}) prev_net
+    from partners p left join posted_ledger l on l.partner_id=p.id and l.occurred_at >= ${r.from} and l.occurred_at < ${r.to}
     where p.is_demo=$1 and p.status <> 'removed' group by p.id order by net desc limit 50`, [demo]);
 }
 
@@ -54,9 +58,9 @@ export async function offerPerformance(r: Range, demo: boolean) {
       count(l.id) filter (where l.kind='commission' and l.status <> 'reversed')::int conversions,
       coalesce(sum(l.gross_cents) filter (where l.status <> 'reversed'),0)::int gross,
       coalesce(sum(l.platform_cents) filter (where l.status <> 'reversed'),0)::int profit,
-      (select p.display_name from ledger x join partners p on p.id=x.partner_id where x.offer_id=o.id and x.is_demo=$1 and x.status <> 'reversed' and x.occurred_at >= ${r.from} and x.occurred_at < ${r.to}
+      (select p.display_name from posted_ledger x join partners p on p.id=x.partner_id where x.offer_id=o.id and x.is_demo=$1 and x.status <> 'reversed' and x.occurred_at >= ${r.from} and x.occurred_at < ${r.to}
         group by p.display_name order by sum(x.gross_cents) desc limit 1) top_partner
-    from offers o left join ledger l on l.offer_id=o.id and l.is_demo=$1 and l.occurred_at >= ${r.from} and l.occurred_at < ${r.to}
+    from offers o left join posted_ledger l on l.offer_id=o.id and l.is_demo=$1 and l.occurred_at >= ${r.from} and l.occurred_at < ${r.to}
     group by o.id order by gross desc, clicks desc`, [demo]);
 }
 
@@ -64,7 +68,7 @@ export async function activity(demo: boolean, limit = 25) {
   return q(`(select 'click' kind, c.ts at, p.display_name partner, o.name offer, coalesce(c.source, c.utm->>'source','direct') || ' · ' || coalesce(c.device,'') || ' · ' || coalesce(c.country,'') detail, null::int amount
       from clicks c join partners p on p.id=c.partner_id join offers o on o.id=c.offer_id where c.is_demo=$1 order by c.ts desc limit $2)
     union all
-    (select 'conversion', l.occurred_at, p.display_name, o.name, l.status, l.gross_cents from ledger l join partners p on p.id=l.partner_id left join offers o on o.id=l.offer_id
+    (select 'conversion', l.occurred_at, p.display_name, o.name, l.status, l.gross_cents from posted_ledger l join partners p on p.id=l.partner_id left join offers o on o.id=l.offer_id
       where l.kind='commission' and l.is_demo=$1 order by l.occurred_at desc limit $2)
     order by at desc limit $2`, [demo, limit]);
 }
@@ -87,6 +91,6 @@ export async function isDemoMode(): Promise<boolean> {
 export async function sourceBreakdown(r: Range, demo: boolean) {
   return q(`select coalesce(c.source, c.utm->>'source','direct') k, count(c.id)::int clicks, count(c.id) filter (where c.is_unique)::int uniques,
       count(l.id)::int conv, coalesce(sum(l.gross_cents),0)::int gross
-    from clicks c left join ledger l on l.click_id=c.id and l.kind='commission' and l.status <> 'reversed'
+    from clicks c left join posted_ledger l on l.click_id=c.id and l.kind='commission' and l.status <> 'reversed'
     where not c.is_bot and c.is_demo=$1 and c.ts >= ${r.from} and c.ts < ${r.to} group by 1`, [demo]);
 }

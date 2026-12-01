@@ -1,9 +1,11 @@
+import { notifyPostedConversions } from './notify';
 import { q, one } from './db';
 import { sendEmail, alertOwner } from './email';
 import { appUrl } from './settings';
 import { fmt } from './money';
 import { ingestConversion, upsertNetworkAmount, type ConvStatus } from './ledger';
 import { parseDollars } from './money';
+import { syncAbmDay, type AbmRow } from './abm-sync';
 
 async function once(table: 'applications' | 'invites', id: string, key: string, current: string[]): Promise<boolean> {
   if (current.includes(key)) return false;
@@ -15,6 +17,8 @@ async function once(table: 'applications' | 'invites', id: string, key: string, 
 /** Runs every hour from cron. Every step is idempotent (sent markers stored on the row). */
 export async function runHourly(): Promise<Record<string, number>> {
   const out: Record<string, number> = {};
+  // Revenue posts next day: announce conversions whose revenue just posted.
+  out.conversions_notified = await notifyPostedConversions();
   const fmtTime = (d: Date) => d.toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Los_Angeles' }) + ' PT';
 
   // Booking nudges at 1, 3, 7 days for applicants who never booked.
@@ -60,7 +64,7 @@ export async function runHourly(): Promise<Record<string, number>> {
       const days = (Date.now() - new Date(ob.completed_at).getTime()) / 86400000;
       for (const [d, tpl] of [[7, 'welcome_day7'], [3, 'welcome_day3'], [1, 'welcome_day1'], [0, 'welcome_day0']] as const) {
         if (days >= d && !sent.includes(tpl)) {
-          const stats = await one(`select count(*) clicks, (select count(*) from ledger where partner_id=$1 and kind='commission') conversions from clicks where partner_id=$1`, [p.id]);
+          const stats = await one(`select count(*) clicks, (select count(*) from posted_ledger where partner_id=$1 and kind='commission') conversions from clicks where partner_id=$1`, [p.id]);
           await sendEmail(tpl, p.email, { name: p.display_name, clicks: String(stats?.clicks ?? 0), conversions: String(stats?.conversions ?? 0) }, p.id);
           await mark(tpl); out.welcome++; break;
         }
@@ -86,7 +90,7 @@ export async function runDaily(): Promise<Record<string, unknown>> {
       (select count(*) from applications where submitted_at > now() - interval '1 day') new_apps,
       (select count(*) from applications where call_at::date = (now() at time zone 'America/Los_Angeles')::date) calls_today,
       (select count(*) from applications where stage in ('call_done','call_booked','auto_scored')) waiting,
-      (select display_name || ' (' || sum_net || ')' from (select p.display_name, sum(l.net_cents) sum_net from ledger l join partners p on p.id=l.partner_id
+      (select display_name || ' (' || sum_net || ')' from (select p.display_name, sum(l.net_cents) sum_net from posted_ledger l join partners p on p.id=l.partner_id
           where l.occurred_at > now() - interval '7 days' and not p.is_demo group by p.display_name order by 2 desc limit 1) t) top_partner,
       (select max(finished_at) from sync_runs where status='ok') last_sync,
       (select count(*) from fraud_flags where status='open') open_flags`);
@@ -106,7 +110,7 @@ export async function runDaily(): Promise<Record<string, unknown>> {
         coalesce(sum(l.net_cents) filter (where l.status='pending'),0) pending,
         coalesce(sum(l.net_cents) filter (where l.status='approved' and l.payout_id is null),0) approved,
         coalesce(sum(l.net_cents) filter (where l.status='paid'),0) paid
-      from partners p left join ledger l on l.partner_id=p.id where p.status='active' and not p.is_demo group by p.id`);
+      from partners p left join posted_ledger l on l.partner_id=p.id where p.status='active' and not p.is_demo group by p.id`);
     for (const r of rows) await sendEmail('monthly_statement', r.email, { month, net: fmt(Number(r.net)), pending: fmt(Number(r.pending)), approved: fmt(Number(r.approved)), paid: fmt(Number(r.paid)) }, r.id);
   }
   return { digest: owners.length };
@@ -135,6 +139,7 @@ export interface ImportResult {
   mode: 'adsbymoney' | 'transactions'; rows: number; created: number; updated: number; unattributed: number; skipped: number;
   matched: number; mismatches: { key: string; ours: number; theirs: number }[]; partnerGaps: { partner: string; ours: number; theirs: number }[];
   unattributedCents: number; errors: string[];
+  days: { date: string; ours: number; theirs: number; matched: boolean }[];
 }
 
 const UUIDRE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -147,49 +152,41 @@ const UUIDRE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
  *  - S1 where totals differ -> reported as a mismatch (postback is the source of truth for amounts)
  *  - earnings without a valid S1 -> reported as unattributed dollars for the admin
  */
-export async function importConversionsCsv(text: string): Promise<ImportResult> {
+export async function importConversionsCsv(text: string, reportDate?: string): Promise<ImportResult> {
   const rows = parseCsv(text);
   const header = (rows.shift() ?? []).map((h) => h.trim().toLowerCase());
   const norm = (x: string) => x.replace(/[^a-z0-9]/g, '');
   const col = (...names: string[]) => header.findIndex((h) => names.some((n) => norm(h) === norm(n)));
-  const res: ImportResult = { mode: 'transactions', rows: rows.length, created: 0, updated: 0, unattributed: 0, skipped: 0, matched: 0, mismatches: [], partnerGaps: [], unattributedCents: 0, errors: [] };
+  const res: ImportResult = { mode: 'transactions', rows: rows.length, created: 0, updated: 0, unattributed: 0, skipped: 0, matched: 0, mismatches: [], partnerGaps: [], unattributedCents: 0, errors: [], days: [] };
   const iS1 = col('s1'), iS2 = col('s2'), iEarn = col('earnings', 'publisher payout');
   const run = (await q(`insert into sync_runs(kind, status) values ('csv_import','running') returning id`))[0];
 
   if (iS1 >= 0 && iEarn >= 0) {
+    // AdsByMoney SubID report: exact daily match (same logic as the automatic daily sync).
     res.mode = 'adsbymoney';
-    const iDate = col('date');
-    const byClick = new Map<string, { cents: number; date?: string; raw: Record<string, string> }>();
-    const byPartner = new Map<string, number>();
+    const iDate = col('date'), iS3 = col('s3'), iCamp = col('campaign'), iCu = col('content unit'), iClicks = col('clicks');
+    const byDay = new Map<string, AbmRow[]>();
     for (const [n, r] of rows.entries()) {
-      let cents = 0;
-      try { cents = r[iEarn]?.trim() ? parseDollars(r[iEarn]) : 0; } catch { res.errors.push(`Row ${n + 2}: bad earnings "${r[iEarn]}"`); continue; }
-      const s1 = (r[iS1] ?? '').trim();
-      const s2 = iS2 >= 0 ? (r[iS2] ?? '').trim().toLowerCase() : '';
-      if (/^(total|sum)/i.test(r[0] ?? '')) continue;
-      if (s2) byPartner.set(s2, (byPartner.get(s2) ?? 0) + cents);
-      if (!UUIDRE.test(s1)) { if (cents) { res.unattributedCents += cents; res.unattributed++; } continue; }
-      const cur = byClick.get(s1) ?? { cents: 0, raw: Object.fromEntries(header.map((h, i) => [h, r[i]])) };
-      cur.cents += cents;
-      if (iDate >= 0 && r[iDate]) cur.date = r[iDate];
-      byClick.set(s1, cur);
+      if (/^(total|sum)/i.test((r[0] ?? '').trim()) || r.every((x) => !x?.trim())) continue;
+      const raw = iDate >= 0 ? (r[iDate] ?? '').trim() : '';
+      const d = raw ? (/^\d{4}-\d{2}-\d{2}/.test(raw) ? raw.slice(0, 10) : (Number.isNaN(Date.parse(raw)) ? '' : new Date(raw).toISOString().slice(0, 10))) : (reportDate ?? '');
+      if (!d) { res.errors.push(`Row ${n + 2}: no report date. Pick the report date before importing.`); continue; }
+      const list = byDay.get(d) ?? [];
+      list.push({ s1: r[iS1], s2: iS2 >= 0 ? r[iS2] : null, s3: iS3 >= 0 ? r[iS3] : null, campaign: iCamp >= 0 ? r[iCamp] : null,
+        content_unit: iCu >= 0 ? r[iCu] : null, clicks: iClicks >= 0 ? r[iClicks] : null, earnings: r[iEarn] ?? '' });
+      byDay.set(d, list);
     }
-    for (const [clickId, v] of byClick) {
-      const ours = Number((await one(`select coalesce(sum(gross_cents) filter (where status <> 'reversed'),0) g, count(*) n from conversions where click_id=$1`, [clickId]))?.g ?? 0);
-      if (ours === v.cents) { res.matched++; continue; }
-      const hasOther = await one(`select 1 from conversions where click_id=$1 and dedupe_key <> $2`, [clickId, `net:csv-s1:${clickId}`]);
-      if (hasOther) { res.mismatches.push({ key: clickId, ours, theirs: v.cents }); continue; }
+    for (const [day, list] of byDay) {
       try {
-        const out = await upsertNetworkAmount({ source: 'csv', txid: `csv-s1:${clickId}`, clickId, amountCents: v.cents, occurredAt: v.date ? new Date(v.date) : undefined, raw: v.raw });
-        if (out.created) res.created++; else if (out.statusChanged) res.updated++; else res.skipped++;
-      } catch (e: any) { res.errors.push(`S1 ${clickId}: ${e.message}`); }
-    }
-    for (const [slug, theirs] of byPartner) {
-      const ours = Number((await one(`select coalesce(sum(c.gross_cents) filter (where c.status <> 'reversed'),0) g from conversions c join partners p on p.id=c.partner_id where p.slug=$1`, [slug]))?.g ?? 0);
-      if (ours !== theirs) res.partnerGaps.push({ partner: slug, ours, theirs });
-    }
-    if (res.mismatches.length || res.partnerGaps.length || res.unattributedCents) {
-      await alertOwner('CSV import found gaps', `${res.mismatches.length} click mismatches, ${res.partnerGaps.length} partner total gaps, ${fmt(res.unattributedCents)} earnings without an S1 click ID.`);
+        const out = await syncAbmDay(day, list, 'csv');
+        res.days.push({ date: day, ours: out.ours_cents, theirs: out.theirs_cents, matched: out.matched });
+        res.created += out.changes.created ?? 0;
+        res.updated += (out.changes.resplit ?? 0) + (out.changes.adjusted ?? 0) + (out.changes.updated ?? 0);
+        res.matched += out.matched ? 1 : 0;
+        res.unattributedCents += out.house_cents;
+        if (!out.matched) res.mismatches.push({ key: day, ours: out.ours_cents, theirs: out.theirs_cents });
+        res.errors.push(...out.errors);
+      } catch (e: any) { res.errors.push(`${day}: ${e.message}`); }
     }
   } else {
     const iSub = col('subid', 'sub id', 'sub1', 'click_id', 'clickid');

@@ -4,6 +4,7 @@ import { appUrl } from '@/lib/settings';
 import { PageHead, Pill, Field, Empty } from '@/components/ui';
 import CopyButton from '@/components/CopyButton';
 import { fmt } from '@/lib/money';
+import { abmDays } from '@/lib/abm-sync';
 import { importCsv, manualConversion, runReconcile, resolveFlag, assignUnattributed, approveAllPending, clearFlag, confirmFlag } from '../actions';
 
 export const dynamic = 'force-dynamic';
@@ -11,17 +12,30 @@ export const metadata = { title: 'Sync health' };
 
 export default async function Sync({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const sp = await searchParams;
-  const [h, runs, flags, recons, partners, offers, unattributed] = await Promise.all([
+  const [h, runs, flags, recons, partners, offers, unattributed, days] = await Promise.all([
     syncHealth(), q(`select * from sync_runs order by started_at desc limit 25`), q(`select f.*, p.display_name from fraud_flags f left join partners p on p.id=f.partner_id where f.status='open' and f.kind <> 'unattributed' order by f.created_at desc limit 50`),
     q(`select * from reconciliations order by created_at desc limit 10`), q(`select id, display_name from partners where status <> 'removed' order by is_demo, display_name`), q(`select id, name from offers order by sort`),
-    q(`select c.id, c.gross_cents, c.occurred_at, c.raw from conversions c where c.partner_id is null order by c.occurred_at desc limit 50`),
+    q(`select c.id, c.gross_cents, c.occurred_at, c.raw from conversions c where c.partner_id is null and c.dedupe_key not like 'net:abm-day:%' order by c.occurred_at desc limit 50`),
+    abmDays(14),
   ]);
+  const lastDay: any = days[0];
   const template = `${appUrl()}/api/postback?token=YOUR_POSTBACK_TOKEN&click_id={s1}&partner={s2}&sub={s3}&txid={transaction_id}&amount={amount}&event_time={event_time}&cu={content_unit_name}`;
   const imp = sp.import ? JSON.parse(sp.import) : null;
   return (
     <>
       <PageHead title="Sync health" sub={`Last conversion sync: ${h?.last_sync ? new Date(h.last_sync).toLocaleString('en-US') : 'never'} · ${h?.failed_7d ?? 0} failed jobs (7d) · ${h?.open_flags ?? 0} open flags`} />
-      {imp && <div className="card mb-4 text-sm"><b>CSV import ({imp.mode}):</b> {imp.rows} rows · {imp.created} created · {imp.updated} updated · {imp.matched ?? 0} matched · {imp.mismatches ?? 0} click mismatches · {imp.partnerGaps ?? 0} partner gaps · {fmt(imp.unattributedCents ?? 0)} without S1{imp.errors?.length ? <div className="mt-1 text-bad">{imp.errors.join(' · ')}</div> : null}</div>}
+      {imp && <div className="card mb-4 text-sm"><b>CSV import ({imp.mode}):</b> {imp.rows} rows · {imp.created} created · {imp.updated} updated · {imp.matched ?? 0} days matched · {imp.mismatches ?? 0} days with gaps · {imp.partnerGaps ?? 0} partner gaps · {fmt(imp.unattributedCents ?? 0)} without S1{imp.errors?.length ? <div className="mt-1 text-bad">{imp.errors.join(' · ')}</div> : null}</div>}
+      <div className="card mb-6 overflow-x-auto">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <div className="label">Daily match with AdsByMoney</div>
+          <span className="text-xs text-muted">{lastDay ? `Last synced ${new Date(lastDay.created_at).toLocaleString('en-US')}` : 'No daily sync yet. The Mac sync posts each morning; or import a SubID CSV below.'}</span>
+        </div>
+        <p className="mt-1 text-sm text-muted">Clicks are live. Revenue posts the next day and is set to equal the AdsByMoney SubID report to the cent: by click (S1), by creator (S2), and house traffic.</p>
+        {days.length > 0 && <table className="table mt-3 text-sm"><thead><tr><th>Day</th><th className="num">AdsByMoney</th><th className="num">Ours</th><th className="num">Clicks</th><th>Status</th></tr></thead><tbody>
+          {days.map((d: any) => <tr key={d.day}><td>{d.day}</td><td className="num">{fmt(d.theirs_gross_cents)}</td><td className="num">{fmt(d.ours_gross_cents)}</td><td className="num">{d.theirs_clicks ?? '—'}</td>
+            <td>{d.matched ? <Pill tone="good">Matched to the cent</Pill> : <Pill tone="bad">Gap {fmt(d.theirs_gross_cents - d.ours_gross_cents)}</Pill>}</td></tr>)}
+        </tbody></table>}
+      </div>
       {sp.approved && <p className="mb-4 rounded-xl bg-aqua/50 px-4 py-2 text-sm">Approved {sp.approved} conversions.</p>}
       <div className="grid gap-4 lg:grid-cols-2">
         <div className="card space-y-3">
@@ -37,8 +51,9 @@ export default async function Sync({ searchParams }: { searchParams: Promise<Rec
         </div>
         <form action={importCsv} className="card space-y-3">
           <div className="label">Import AdsByMoney report (CSV)</div>
-          <p className="text-sm text-muted">Export with the SubID dimension (columns S1, S2, S3, Earnings). We match by S1 (click ID), fill gaps, and report mismatches per click and per partner.</p>
+          <p className="text-sm text-muted">Export with the SubID dimension (columns S1, S2, S3, Earnings). Each day is matched to the cent: by S1 (click ID), S2 (creator), and house traffic.</p>
           <input type="file" name="file" accept=".csv,text/csv" className="text-sm" />
+          <Field label="Report date (if the CSV has no Date column)"><input type="date" name="report_date" className="input" /></Field>
           <button className="btn-dark btn-sm">Import</button>
         </form>
         <form action={approveAllPending} className="card space-y-3">

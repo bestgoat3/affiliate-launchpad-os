@@ -68,7 +68,11 @@ export async function ingestConversion(input: IngestInput): Promise<IngestResult
     await qualityChecks(t, conv, clickId);
     return { conversionId: conv.id, created: true, statusChanged: false };
   });
-  if (res.created && !res.unattributed && res.conversionId) await notifyConversion(res.conversionId).catch(() => undefined);
+  // Notify only once the revenue has posted (instant mode: now; next-day mode: the hourly job after midnight).
+  if (res.created && !res.unattributed && res.conversionId) {
+    const posted = (await q(`select occurred_at < posted_cutoff() as p from conversions where id=$1`, [res.conversionId]))[0]?.p;
+    if (posted) await notifyConversion(res.conversionId).catch(() => undefined);
+  }
   return res;
 }
 
@@ -191,7 +195,7 @@ export async function assignConversion(conversionId: string, partnerId: string, 
 /** Mark all approved, unpaid ledger rows for a partner as paid in one payout. */
 export async function recordPayout(partnerId: string, reference: string, actorId?: string): Promise<{ payoutId: string; amount: number } | null> {
   return tx(async (t) => {
-    const rows = await t.query(`select id, net_cents, conversion_id, kind from ledger where partner_id=$1 and status='approved' and payout_id is null for update`, [partnerId]);
+    const rows = await t.query(`select id, net_cents, conversion_id, kind from ledger where partner_id=$1 and status='approved' and payout_id is null and occurred_at < posted_cutoff() for update`, [partnerId]);
     const amount = rows.reduce((s, r) => s + Number(r.net_cents), 0);
     if (!rows.length || amount <= 0) return null;
     const p = (await t.query(`insert into payouts(partner_id, amount_cents, reference, created_by) values ($1,$2,$3,$4) returning id`, [partnerId, amount, reference, actorId ?? null]))[0];
@@ -206,7 +210,7 @@ export async function owedByPartner(): Promise<{ partner_id: string; display_nam
   return q(`select p.id partner_id, p.display_name, p.email,
       coalesce(sum(l.net_cents) filter (where l.status='approved' and l.payout_id is null),0)::int owed,
       coalesce(sum(l.net_cents) filter (where l.status='pending'),0)::int pending
-    from partners p left join ledger l on l.partner_id=p.id
+    from partners p left join posted_ledger l on l.partner_id=p.id
     where not p.is_demo or $1 group by p.id order by owed desc`, [true]);
 }
 
@@ -216,5 +220,50 @@ export async function setConversionStatusById(conversionId: string, status: Conv
     const conv = (await t.query(`select * from conversions where id=$1 for update`, [conversionId]))[0];
     if (!conv || conv.status === status) return;
     await applyStatus(t, conv, status, { admin_status_change: status });
+  });
+}
+
+/**
+ * Daily AdsByMoney matching: keep one adjustment conversion per (day, key) so that, for that key and day,
+ * our gross equals the network's report to the cent. `target` may be negative (we recorded more than the
+ * network paid). Partner adjustments are split with the partner's cut; house adjustments (owner traffic)
+ * have no ledger rows. Paid commissions are never rewritten: the difference is booked as an adjustment row.
+ */
+export async function setNetworkAdjustment(opts: {
+  key: string; targetCents: number; date: string; tz: string;
+  partnerId?: string | null; offerId?: string | null; clickId?: string | null; raw?: unknown;
+}): Promise<'none' | 'created' | 'unchanged' | 'resplit' | 'adjusted' | 'updated'> {
+  const dedupeKey = `net:${opts.key}`;
+  return tx(async (t) => {
+    const existing = (await t.query(`select * from conversions where dedupe_key=$1 for update`, [dedupeKey]))[0];
+    if (!existing) {
+      if (opts.targetCents === 0) return 'none';
+      const status = (await getSetting<ConvStatus>('postback_default_status', t)) ?? 'pending';
+      const conv = (await t.query(
+        `insert into conversions (source, dedupe_key, click_id, partner_id, offer_id, status, gross_cents, occurred_at, raw)
+         values ('api', $1, $2, $3, $4, $5, $6, ($7::date + time '12:00') at time zone $8, $9) returning *`,
+        [dedupeKey, opts.clickId ?? null, opts.partnerId ?? null, opts.offerId ?? null, status, opts.targetCents, opts.date, opts.tz,
+          JSON.stringify({ abm_day_sync: true, house: !opts.partnerId, ...((opts.raw as object) ?? {}) })],
+      ))[0];
+      if (opts.partnerId) await writeCommission(t, conv, opts.partnerId, opts.offerId ?? null, opts.targetCents, new Date(conv.occurred_at), false);
+      return 'created';
+    }
+    if (Number(existing.gross_cents) === opts.targetCents) return 'unchanged';
+    await t.query(`update conversions set gross_cents=$2, updated_at=now(), raw = raw || jsonb_build_object('resync_' || extract(epoch from clock_timestamp())::bigint, $3::jsonb) where id=$1`,
+      [existing.id, opts.targetCents, JSON.stringify(opts.raw ?? {})]);
+    const c = (await t.query(`select * from ledger where conversion_id=$1 and kind='commission'`, [existing.id]))[0];
+    if (!c) return 'updated';
+    if (c.status === 'paid' || c.payout_id) {
+      const booked = Number((await t.query(`select coalesce(sum(gross_cents),0)::int g from ledger where conversion_id=$1`, [existing.id]))[0].g);
+      const d = split(opts.targetCents - booked, c.cut_bps);
+      if (d.gross_cents !== 0) {
+        await t.query(`insert into ledger (conversion_id, partner_id, offer_id, kind, gross_cents, cut_bps, platform_cents, net_cents, status, occurred_at, is_demo, click_id)
+          values ($1,$2,$3,'adjustment',$4,$5,$6,$7,'approved',$8,false,$9)`, [existing.id, c.partner_id, c.offer_id, d.gross_cents, d.cut_bps, d.platform_cents, d.net_cents, existing.occurred_at, c.click_id]);
+      }
+      return 'adjusted';
+    }
+    const s = split(opts.targetCents, c.cut_bps);
+    await t.query(`update ledger set gross_cents=$2, platform_cents=$3, net_cents=$4 where id=$1`, [c.id, s.gross_cents, s.platform_cents, s.net_cents]);
+    return 'resplit';
   });
 }

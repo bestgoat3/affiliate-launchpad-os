@@ -28,6 +28,8 @@ export default async function Settings({ searchParams }: { searchParams: Promise
           <div className="grid grid-cols-2 gap-3">
             <Field label="Default cut"><select name="default_cut_bps" className="input" defaultValue={String(s.default_cut_bps)}><option value="3000">30%</option><option value="2500">25%</option></select></Field>
             <Field label="Cohort cap"><input name="cohort_cap" type="number" className="input" defaultValue={s.cohort_cap} /></Field>
+            <Field label="Revenue posting" hint="Next day: clicks are live, revenue appears the next morning matched to the AdsByMoney report."><select name="revenue_posting" className="input" defaultValue={s.revenue_posting ?? 'next_day'}><option value="next_day">Next day (matched to report)</option><option value="instant">Instant (as postbacks arrive)</option></select></Field>
+            <Field label="Report timezone" hint="The day boundary AdsByMoney reports use."><input name="report_timezone" className="input" defaultValue={s.report_timezone ?? 'America/Los_Angeles'} /></Field>
           </div>
           <Field label="Booking URL" hint="Google Calendar appointment schedule link (calendar.app.google/...) or a Calendly link. Calendly bookings are detected automatically; with Google Calendar the applicant confirms the time they picked."><input name="booking_url" className="input" defaultValue={s.booking_url} /></Field>
           <Field label="Calendly webhook" hint="Create a webhook subscription for invitee.created, invitee.canceled and invitee_no_show.created pointing here, and set CALENDLY_WEBHOOK_SIGNING_KEY."><input readOnly className="input font-mono text-xs" value={`${appUrl()}/api/webhooks/calendly`} /></Field>

@@ -1,0 +1,117 @@
+import { q, one } from './db';
+import { parseDollars, fmt } from './money';
+import { getSetting } from './settings';
+import { setNetworkAdjustment } from './ledger';
+import { alertOwner } from './email';
+
+/** One row of AdsByMoney's SubID report for a single day. */
+export interface AbmRow {
+  s1?: string | null; s2?: string | null; s3?: string | null;
+  campaign?: string | null; content_unit?: string | null;
+  clicks?: number | string | null; earnings: string | number | null;
+}
+
+export interface DaySyncResult {
+  date: string; theirs_cents: number; ours_cents: number; matched: boolean; theirs_clicks: number;
+  click_keys: number; partner_keys: number; house_cents: number; changes: Record<string, number>; errors: string[];
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const EMPTY = /^(|null|none|-|n\/a)$/i;
+
+function cents(v: AbmRow['earnings']): number {
+  if (v == null) return 0;
+  if (typeof v === 'number') return parseDollars(v.toFixed(2));
+  const s = String(v).trim();
+  return EMPTY.test(s) ? 0 : parseDollars(s);
+}
+
+/**
+ * Make our revenue for `date` (report timezone) equal AdsByMoney's SubID report for that day, to the cent.
+ *  - S1 = our click id  -> attributed to the creator who owns that click (their account + dedicated link)
+ *  - no S1, S2 = creator slug -> attributed to that creator at partner level
+ *  - neither -> house revenue (owner's own traffic), counted in admin totals only
+ * Postback-created conversions stay as they are; the difference is held in one adjustment per key and day,
+ * so re-running the same report is a no-op.
+ */
+export async function syncAbmDay(date: string, rows: AbmRow[], source: 'api' | 'csv' = 'api'): Promise<DaySyncResult> {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date))) throw new Error(`bad date ${date}`);
+  const tz = (await getSetting<string>('report_timezone')) || 'America/Los_Angeles';
+  const res: DaySyncResult = { date, theirs_cents: 0, ours_cents: 0, matched: false, theirs_clicks: 0, click_keys: 0, partner_keys: 0, house_cents: 0, changes: {}, errors: [] };
+  const run = (await q(`insert into sync_runs(kind, status) values ('abm_day_sync','running') returning id`))[0];
+  const bump = (k: string) => { res.changes[k] = (res.changes[k] ?? 0) + 1; };
+
+  // 1. Theirs, bucketed by click / partner / house.
+  const byClick = new Map<string, { cents: number; partnerId: string; offerId: string | null }>();
+  const byPartner = new Map<string, number>();
+  let house = 0;
+  const partnersBySlug = new Map((await q<{ id: string; slug: string }>(`select id, slug from partners where not is_demo`)).map((p) => [p.slug.toLowerCase(), p.id]));
+  for (const [i, r] of rows.entries()) {
+    let c: number;
+    try { c = cents(r.earnings); } catch { res.errors.push(`row ${i + 1}: bad earnings "${r.earnings}"`); continue; }
+    res.theirs_cents += c;
+    res.theirs_clicks += Number(String(r.clicks ?? 0).replace(/[^0-9]/g, '')) || 0;
+    const s1 = String(r.s1 ?? '').trim();
+    const s2 = String(r.s2 ?? '').trim().toLowerCase();
+    if (UUID.test(s1)) {
+      const click = await one<{ partner_id: string; offer_id: string }>(`select partner_id, offer_id from clicks where id=$1 and not is_demo`, [s1]);
+      if (click) {
+        const cur = byClick.get(s1) ?? { cents: 0, partnerId: click.partner_id, offerId: click.offer_id };
+        cur.cents += c; byClick.set(s1, cur); continue;
+      }
+    }
+    const pid = !EMPTY.test(s2) ? partnersBySlug.get(s2) : undefined;
+    if (pid) { byPartner.set(pid, (byPartner.get(pid) ?? 0) + c); continue; }
+    house += c;
+  }
+  res.house_cents = house;
+
+  const dayCond = `not c.is_demo and c.status <> 'reversed' and (c.occurred_at at time zone $1)::date = $2::date and c.dedupe_key not like 'net:abm-day:%'`;
+
+  // 2. Click level: everything we hold for that click and day (postbacks) vs theirs.
+  const oursClick = new Map((await q<{ click_id: string; g: number; partner_id: string; offer_id: string | null }>(
+    `select c.click_id, sum(c.gross_cents)::int g, min(c.partner_id::text) partner_id, min(c.offer_id::text) offer_id from conversions c
+     where ${dayCond} and c.click_id is not null group by c.click_id`, [tz, date])).map((r) => [r.click_id, r]));
+  for (const id of new Set([...byClick.keys(), ...oursClick.keys()])) {
+    const theirs = byClick.get(id);
+    const ours = oursClick.get(id);
+    const partnerId = theirs?.partnerId ?? ours?.partner_id ?? null;
+    if (!partnerId) continue;
+    const out = await setNetworkAdjustment({ key: `abm-day:${date}:c:${id}`, targetCents: (theirs?.cents ?? 0) - Number(ours?.g ?? 0), date, tz,
+      partnerId, offerId: theirs?.offerId ?? ours?.offer_id ?? null, clickId: id, raw: { source } });
+    bump(out); res.click_keys++;
+  }
+
+  // 3. Partner level (S1 missing, S2 = creator).
+  const oursPartner = new Map((await q<{ partner_id: string; g: number }>(
+    `select c.partner_id, sum(c.gross_cents)::int g from conversions c where ${dayCond} and c.click_id is null and c.partner_id is not null group by c.partner_id`, [tz, date]))
+    .map((r) => [r.partner_id, Number(r.g)]));
+  for (const pid of new Set([...byPartner.keys(), ...oursPartner.keys()])) {
+    const out = await setNetworkAdjustment({ key: `abm-day:${date}:p:${pid}`, targetCents: (byPartner.get(pid) ?? 0) - (oursPartner.get(pid) ?? 0), date, tz,
+      partnerId: pid, raw: { source, level: 'partner' } });
+    bump(out); res.partner_keys++;
+  }
+
+  // 4. House: owner's own traffic and anything with no creator.
+  const oursHouse = Number((await one<{ g: number }>(`select coalesce(sum(c.gross_cents),0)::int g from conversions c where ${dayCond} and c.partner_id is null`, [tz, date]))?.g ?? 0);
+  bump(await setNetworkAdjustment({ key: `abm-day:${date}:house`, targetCents: house - oursHouse, date, tz, raw: { source, level: 'house' } }));
+
+  // 5. Verify and record.
+  res.ours_cents = Number((await one<{ g: number }>(`select coalesce(sum(gross_cents),0)::int g from conversions
+    where not is_demo and status <> 'reversed' and (occurred_at at time zone $1)::date = $2::date`, [tz, date]))?.g ?? 0);
+  res.matched = res.ours_cents === res.theirs_cents && res.errors.length === 0;
+  const conv = Number((await one<{ n: number }>(`select count(*)::int n from conversions where not is_demo and status <> 'reversed' and dedupe_key not like 'net:abm-day:%'
+    and (occurred_at at time zone $1)::date = $2::date`, [tz, date]))?.n ?? 0);
+  await q(`delete from reconciliations where source='abm_day' and period_start=$1::date`, [date]);
+  await q(`insert into reconciliations(period_start, period_end, ours_conversions, theirs_conversions, ours_gross_cents, theirs_gross_cents, source, matched, theirs_clicks, detail)
+    values ($1,$1,$2,$2,$3,$4,'abm_day',$5,$6,$7)`, [date, conv, res.ours_cents, res.theirs_cents, res.matched, res.theirs_clicks, JSON.stringify({ changes: res.changes, house_cents: house, source })]);
+  await q(`update sync_runs set status=$2, finished_at=now(), detail=$3 where id=$1`, [run.id, res.matched ? 'ok' : 'partial', JSON.stringify(res)]);
+  if (!res.matched) await alertOwner(`AdsByMoney ${date} not matched`, `Ours ${fmt(res.ours_cents)} vs AdsByMoney ${fmt(res.theirs_cents)}. ${res.errors.join(' ')}`).catch(() => undefined);
+  return res;
+}
+
+/** Day-by-day status for the admin Sync page. */
+export async function abmDays(limit = 14) {
+  return q(`select period_start::text as day, ours_gross_cents, theirs_gross_cents, theirs_clicks, matched, created_at, detail
+    from reconciliations where source='abm_day' order by period_start desc limit $1`, [limit]);
+}

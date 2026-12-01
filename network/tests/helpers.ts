@@ -30,3 +30,9 @@ export async function makeClick(partnerId: string, offerId: string, ageSeconds =
 
 // Tests must not depend on the gitignored config/private.json: give every offer a dummy link.
 await q(`update offers set destination_url = 'https://secure.example.com/pr/test-' || slug, visible = true where destination_url = '' or destination_url like 'https://secure.money.com/%'`);
+
+// Most tests check ledger math on rows created "now": post revenue instantly unless a test opts into next-day.
+await q(`insert into settings(key, value) values ('revenue_posting', '"instant"') on conflict (key) do update set value = excluded.value`);
+export async function setPosting(mode: 'instant' | 'next_day') {
+  await q(`insert into settings(key, value) values ('revenue_posting', $1) on conflict (key) do update set value = excluded.value`, [JSON.stringify(mode)]);
+}

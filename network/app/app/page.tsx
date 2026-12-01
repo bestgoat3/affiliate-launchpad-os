@@ -1,3 +1,4 @@
+import { getSetting } from '@/lib/settings';
 import Link from 'next/link';
 import { requirePartner } from '@/lib/auth';
 import { partnerOverview, insights, tierInfo, breakdown } from '@/lib/partner-data';
@@ -24,6 +25,7 @@ export default async function Overview({ searchParams }: { searchParams: Promise
   const clicksPerDay = cvr ? convPerDay / cvr : 0;
   const milestones = [10000, 100000, 1000000];
   const hit = milestones.filter((m) => o.earn.lifetime >= m).pop();
+  const nextDay = (await getSetting<string>('revenue_posting')) !== 'instant';
   const unread = o.notifications.filter((n: any) => !n.read_at).length;
 
   return (
@@ -34,7 +36,7 @@ export default async function Overview({ searchParams }: { searchParams: Promise
       {o.me.first_conversion_at && !hit && o.earn.lifetime > 0 && o.monthConv.n <= 1 && <div className="card mb-6 bg-aqua/40"><b>First conversion.</b> This is the hardest one. Now do it again.</div>}
 
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-        <Stat label="Today" value={o.earn.today} money />
+        <Stat label="Today" value={nextDay ? 'Posts tomorrow' : o.earn.today} money={!nextDay} hint={nextDay ? "Today's earnings post tomorrow, matched to the network's report" : undefined} />
         <Stat label="This week" value={o.earn.week} money />
         <Stat label="This month" value={o.earn.month} money />
         <Stat label="This quarter" value={o.earn.quarter} money />

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Daily AdsByMoney revenue sync, 6:15am local time.
+  Install (replace __HOME__ with your home folder and __SCRIPT__ with the absolute path of abm-daily-sync.sh):
+    cp com.noblevant.abm-sync.plist ~/Library/LaunchAgents/
+    launchctl load ~/Library/LaunchAgents/com.noblevant.abm-sync.plist
+  Run once now to test:  launchctl start com.noblevant.abm-sync
+-->
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.noblevant.abm-sync</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/zsh</string>
+    <string>__SCRIPT__</string>
+  </array>
+  <key>StartCalendarInterval</key>
+  <dict>
+    <key>Hour</key><integer>6</integer>
+    <key>Minute</key><integer>15</integer>
+  </dict>
+  <key>StandardOutPath</key><string>__HOME__/networkbuild/abm/sync.launchd.log</string>
+  <key>StandardErrorPath</key><string>__HOME__/networkbuild/abm/sync.launchd.log</string>
+  <key>RunAtLoad</key><false/>
+</dict>
+</plist>

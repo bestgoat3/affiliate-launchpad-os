@@ -45,12 +45,12 @@ describe('AdsByMoney integration', () => {
     expect((await recordPayout(p.id, 'ACH-2'))!.amount).toBe(3500);
   });
 
-  it('imports the AdsByMoney S1/S2/S3 report and reconciles', async () => {
+  it('imports the AdsByMoney S1/S2/S3 report and matches the day to the cent', async () => {
     const p = await makePartner({ cut: 3000 });
     const o = await offer();
     const c1 = await makeClick(p.id, o.id);
     const c2 = await makeClick(p.id, o.id);
-    await upsertNetworkAmount({ source: 'postback', txid: 'abm-csv-1', clickId: c1, amountCents: 70000 });
+    await upsertNetworkAmount({ source: 'postback', txid: 'abm-csv-1', clickId: c1, amountCents: 70000, occurredAt: new Date('2026-11-15T20:00:00Z') });
     const csv = [
       'Date,Campaign,Content Unit,S1,S2,S3,Clicks,RPC,Earnings',
       `2026-11-15,Business Registration Services,Main,${c1},${p.slug},main,1,$700.00,"$700.00"`,
@@ -59,13 +59,12 @@ describe('AdsByMoney integration', () => {
     ].join('\n');
     const r = await importConversionsCsv(csv);
     expect(r.mode).toBe('adsbymoney');
-    expect(r.matched).toBe(1);
-    expect(r.created).toBe(1);
+    expect(r.days).toEqual([{ date: '2026-11-15', ours: 143000, theirs: 143000, matched: true }]);
+    expect(r.created).toBe(2); // c2 click adjustment + house revenue; c1 already matched by its postback
     expect(r.unattributedCents).toBe(3000);
-    expect(r.partnerGaps).toEqual([]);
     const again = await importConversionsCsv(csv);
     expect(again.created).toBe(0);
-    expect(again.matched).toBe(2);
+    expect(again.matched).toBe(1);
     const net = (await ledgerFor(p.id)).reduce((s, x) => s + x.net_cents, 0);
     expect(net).toBe(98000);
   });

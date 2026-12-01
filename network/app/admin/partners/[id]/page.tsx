@@ -23,17 +23,17 @@ export default async function PartnerDetail({ params, searchParams }: { params: 
   const DIM: Record<string, string> = { source: `coalesce(c.source, c.utm->>'source','direct')`, device: `coalesce(c.device,'?')`, country: `coalesce(c.country,'??')`, hour: `lpad(extract(hour from c.ts)::text,2,'0')||':00'`, link: `coalesce(lk.label,'Main link')`, offer: `o.name`, os: `coalesce(c.os,'?')` };
   const [srcRows, profileViews, sum, bd, links, conv, offers, overrides, flags, apps] = await Promise.all([
     q(`select coalesce(c.source, c.utm->>'source','direct') k, count(c.id)::int clicks, count(c.id) filter (where c.is_unique)::int uniques, count(l.id)::int conv, coalesce(sum(l.gross_cents),0)::int gross
-      from clicks c left join ledger l on l.click_id=c.id and l.kind='commission' and l.status <> 'reversed' where c.partner_id=$1 and not c.is_bot group by 1`, [id]),
+      from clicks c left join posted_ledger l on l.click_id=c.id and l.kind='commission' and l.status <> 'reversed' where c.partner_id=$1 and not c.is_bot group by 1`, [id]),
     one(`select count(*) filter (where kind='view' and page='profile')::int views, count(*) filter (where kind='cta' and page='profile')::int ctas from page_events where partner_id=$1`, [id]),
     one(`select (select count(*)::int from clicks where partner_id=$1 and not is_bot) clicks, (select count(*)::int from clicks where partner_id=$1 and not is_bot and is_unique) uniques,
       count(*) filter (where kind='commission' and status <> 'reversed')::int conv, coalesce(sum(gross_cents) filter (where status <> 'reversed'),0)::int gross,
       coalesce(sum(net_cents) filter (where status <> 'reversed'),0)::int net, coalesce(sum(platform_cents) filter (where status <> 'reversed'),0)::int profit,
-      coalesce(sum(net_cents) filter (where status='approved' and payout_id is null),0)::int owed from ledger where partner_id=$1`, [id]),
+      coalesce(sum(net_cents) filter (where status='approved' and payout_id is null),0)::int owed from posted_ledger where partner_id=$1`, [id]),
     q(`select ${DIM[dim]} k, count(c.id)::int clicks, count(l.id)::int conv, coalesce(sum(l.gross_cents),0)::int gross, coalesce(sum(l.net_cents),0)::int net
-      from clicks c join offers o on o.id=c.offer_id left join links lk on lk.id=c.link_id left join ledger l on l.click_id=c.id and l.kind='commission' and l.status <> 'reversed'
+      from clicks c join offers o on o.id=c.offer_id left join links lk on lk.id=c.link_id left join posted_ledger l on l.click_id=c.id and l.kind='commission' and l.status <> 'reversed'
       where c.partner_id=$1 and not c.is_bot group by 1 order by gross desc, clicks desc limit 30`, [id]),
     q(`select lk.*, o.name offer_name, o.slug offer_slug, (select count(*)::int from clicks c where c.link_id=lk.id) clicks from links lk join offers o on o.id=lk.offer_id where lk.partner_id=$1 order by o.sort, lk.sub_slug nulls first`, [id]),
-    q(`select c.id, c.status, c.gross_cents, c.occurred_at, c.source, o.name offer, l.net_cents from conversions c left join offers o on o.id=c.offer_id left join ledger l on l.conversion_id=c.id and l.kind='commission' where c.partner_id=$1 order by c.occurred_at desc limit 50`, [id]),
+    q(`select c.id, c.status, c.gross_cents, c.occurred_at, c.source, o.name offer, l.net_cents from conversions c left join offers o on o.id=c.offer_id left join posted_ledger l on l.conversion_id=c.id and l.kind='commission' where c.partner_id=$1 and c.occurred_at < posted_cutoff() order by c.occurred_at desc limit 50`, [id]),
     q(`select id, name from offers order by sort`),
     q(`select r.offer_id, r.cut_bps, o.name from partner_offer_rates r join offers o on o.id=r.offer_id where r.partner_id=$1`, [id]),
     q(`select * from fraud_flags where partner_id=$1 order by created_at desc limit 20`, [id]),

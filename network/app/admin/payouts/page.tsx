@@ -11,7 +11,7 @@ export default async function AdminPayouts({ searchParams }: { searchParams: Pro
   const owed = await q(`select p.id, p.display_name, p.email, p.is_demo, p.onboarding->'payout'->>'status' payout_status,
       coalesce(sum(l.net_cents) filter (where l.status='approved' and l.payout_id is null),0)::int owed,
       coalesce(sum(l.net_cents) filter (where l.status='pending'),0)::int pending
-    from partners p join ledger l on l.partner_id=p.id group by p.id having coalesce(sum(l.net_cents) filter (where l.status in ('approved','pending') and l.payout_id is null),0) <> 0 order by p.is_demo, owed desc`);
+    from partners p join posted_ledger l on l.partner_id=p.id group by p.id having coalesce(sum(l.net_cents) filter (where l.status in ('approved','pending') and l.payout_id is null),0) <> 0 order by p.is_demo, owed desc`);
   const history = await q(`select py.*, p.display_name from payouts py join partners p on p.id=py.partner_id order by py.paid_at desc limit 100`);
   return (
     <>
