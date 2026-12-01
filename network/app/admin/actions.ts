@@ -293,6 +293,14 @@ export async function saveSettings(fd: FormData) {
       busy_ics_url: /^https:\/\//.test(ics) ? ics : '',
     }));
   }
+  if (fd.has('cx_present')) {
+    // Creator experience: first-week gate, Start-here duration, coaching calls.
+    await setSetting('creator_experience', {
+      onboarding_gate: fd.get('cx_gate') === 'on', welcome_days: Number(s(fd, 'cx_welcome_days')) || 7,
+      coaching_enabled: fd.get('cx_coaching') === 'on', coaching_slot_minutes: Number(s(fd, 'cx_coaching_slot')) || 30,
+      coaching_notice_hours: Number(s(fd, 'cx_coaching_notice')) || 12,
+    });
+  }
   await setSetting('default_cut_bps', bps(s(fd, 'default_cut_bps') || '3000'));
   const tpl = s(fd, 'subid_template', 300);
   if (!tpl.includes('{click_id}')) redirect('/admin/settings?error=subid');

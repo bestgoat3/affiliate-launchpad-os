@@ -51,6 +51,8 @@ export async function runHourly(): Promise<Record<string, number>> {
     }, c.id);
     out.call_reminders++;
   }
+  // Coaching (growth) call reminders, same 24h / 1h rhythm.
+  out.coaching_reminders = await (await import('./coaching')).sendCoachingReminders().catch(() => 0);
   // Invite reminders at 2 and 5 days. Token is not stored, so the reminder points to a resend request page.
   const invites = await q(`select id, email, name, created_at, expires_at, reminders_sent from invites where used_at is null and revoked_at is null and expires_at > now()`);
   out.invite_reminders = 0;

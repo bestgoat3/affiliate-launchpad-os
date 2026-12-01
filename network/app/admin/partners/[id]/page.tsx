@@ -5,6 +5,7 @@ import { getSetting } from '@/lib/settings';
 import { Pill, Field, pct, epc } from '@/components/ui';
 import { AdminHead, Kpi, EmptyState, TableWrap, Avatar, Banner } from '@/components/admin/kit';
 import CreatorProfileCard from '@/components/CreatorProfileCard';
+import AdminCoachingList from '@/components/onboarding/AdminCoachingList';
 import AnswersPanel from '@/components/AnswersPanel';
 import { Tabs } from '@/components/Shell';
 import { creatorRecord } from '@/lib/creator-answers';
@@ -63,6 +64,7 @@ export default async function PartnerDetail({ params, searchParams }: { params: 
       <Tabs items={[['overview', 'Overview'], ['answers', 'Profile & answers']]} current="overview" />
       {sp.saved && <Banner tone="good">Saved.</Banner>}
       <CreatorProfileCard p={p} />
+      <AdminCoachingList partnerId={p.id} />
       <div className="mt-6" />
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-6">
         <Kpi label="Clicks" value={sum!.clicks} hint={`${sum!.uniques} unique`} /><Kpi label="Conversions" value={sum!.conv} hint={`CVR ${pct(sum!.conv, sum!.clicks)}`} />

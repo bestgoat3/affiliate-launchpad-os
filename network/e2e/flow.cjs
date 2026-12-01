@@ -125,16 +125,40 @@ function totp(secret) {
   await page.fill('[name=password]', 'creatorpass123'); await page.fill('[name=password2]', 'creatorpass123'); await page.click('button:has-text("Create my account")');
   await page.waitForURL(/onboarding/); step('account set up from invite -> onboarding');
   const blocked = await page.goto(B + '/app/links'); if (!page.url().includes('onboarding')) throw new Error('links not locked during onboarding'); step('links locked until onboarding done');
+  // 1. Rules video (storyboard until the real file exists) -> one question per screen with instant feedback.
+  await page.waitForSelector('[data-testid="rules-video"]');
+  for (let k = 0; k < 12 && !(await page.locator('button:has-text("Start the check")').isEnabled()); k++) await page.click('[data-testid="rules-video"] button[aria-label="Next"]');
+  await page.click('button:has-text("Start the check")');
+  const QUIZ_ANSWERS = [1, 0, 1, 1, 2, 1, 1]; // keep in sync with lib/quiz.ts
+  for (const [i, a] of QUIZ_ANSWERS.entries()) {
+    const opts = page.locator('[data-testid="quiz-question"] [role="radiogroup"] button');
+    if (i === 0) { await opts.nth((a + 1) % 3).click(); await page.waitForSelector('text=Not quite'); } // wrong first, then retry
+    await opts.nth(a).click();
+    await page.click(i + 1 < QUIZ_ANSWERS.length ? 'button:has-text("Next question")' : 'button:has-text("See my result")');
+  }
+  await page.waitForSelector('[data-testid="quiz-summary"]');
+  await submit('button:has-text("Check my answers")');
+  step('rules video + scenario quiz (instant feedback, retry, summary)');
   await page.fill('[name=signature]', 'Erin Test'); await page.check('[name=agree]'); await submit('button:has-text("Sign agreement")');
   // Profile is already done when the creator came through the guided invite profile.
   if (await page.locator('button:has-text("Save profile")').count()) await submit('button:has-text("Save profile")');
   await submit('button:has-text("Continue")');
   await submit('button:has-text("Continue")');
-  const answers = [1, 2, 1, 1, 1];
-  for (const [i, a] of answers.entries()) await page.check(`input[name=q${i}][value="${a}"]`);
-  await submit('button:has-text("Check my answers")');
   await page.locator('input[name=offers]').first().check(); await page.click('button:has-text("Create my links")');
   await page.waitForURL(/\/app\?welcome=1/); step('onboarding complete -> dashboard');
+  // First week: Start-here card pinned + soft lock until video/tour/skip.
+  await page.waitForSelector('[data-tour="start-here"]');
+  if (!(await page.locator('[data-testid="soft-lock"]').count())) throw new Error('first-week soft lock missing');
+  await page.click('[data-testid="soft-lock"] button:has-text("Skip for now")');
+  await page.waitForFunction(() => !document.querySelector('[data-testid="soft-lock"]'), null, { timeout: 15000 });
+  step('Start-here card + soft lock (skippable)');
+  await page.click('[data-tour="help"]'); await page.click('text=Restart the tour');
+  await page.waitForSelector('[data-testid="product-tour"]'); await page.keyboard.press('Escape');
+  step('interactive tour opens from help menu');
+  { const r = await page.goto(B + '/app/coaching'); if (r.status() !== 200) throw new Error('/app/coaching ' + r.status()); }
+  await page.fill('[name=goal]', 'First 10 conversions'); await submit('button:has-text("Continue to times")');
+  await page.waitForSelector('[data-testid="coaching-slots"]');
+  step('coaching questionnaire -> slot picker');
   await page.goto(B + '/app/links');
   if ((await page.locator('text=Profile page').count()) < 1) throw new Error('default Profile page sub-links not auto-created'); step('every offer auto-linked + Profile page sub-links');
   for (const p of ['/app', '/app/offers', '/app/links', '/app/stats', '/app/stats?tab=source', '/app/payouts']) { const r = await page.goto(B + p); if (r.status() !== 200) throw new Error(p + ' ' + r.status()); }

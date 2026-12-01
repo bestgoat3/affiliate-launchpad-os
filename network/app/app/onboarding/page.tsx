@@ -6,6 +6,9 @@ import { asPartner, one } from '@/lib/db';
 import { brand } from '@/lib/settings';
 import { fmt } from '@/lib/money';
 import { QUIZ } from '@/lib/quiz';
+import QuizFlow from '@/components/onboarding/QuizFlow';
+import { mediaAsset, RULES_VIDEO } from '@/lib/welcome';
+import { recordVideoProgress } from '../xp-actions';
 import { signAgreement, saveProfile, confirmPayout, confirmTax, submitQuiz, finishOnboarding } from './actions';
 
 export const dynamic = 'force-dynamic';
@@ -19,10 +22,14 @@ export default async function Onboarding({ searchParams }: { searchParams: Promi
   const ob = (await one(`select onboarding, display_name, leaderboard_opt_in, socials from partners where id=$1`, [partner.id]))!;
   const o = ob.onboarding ?? {};
   const offers = await asPartner(partner.id, (t) => t.query(`select id, name, vertical, net_payout_cents, payout_is_estimate from partner_offer_catalog() where link_ready`));
+  // The rules video + compliance check come first: creators learn what they can and can't do before signing.
   const steps = [
-    ['Partner agreement', !!o.agreement], ['Profile', !!o.profile], ['Payout details', !!o.payout], ['Tax form', !!o.tax], ['Compliance check', !!o.quiz], ['First links', false],
+    ['Rules + compliance check', !!o.quiz, 'quiz'], ['Partner agreement', !!o.agreement, 'agreement'], ['Profile', !!o.profile, 'profile'],
+    ['Payout details', !!o.payout, 'payout'], ['Tax form', !!o.tax, 'tax'], ['First links', false, 'links'],
   ] as const;
   const current = steps.findIndex(([, d]) => !d);
+  const rules = mediaAsset(RULES_VIDEO);
+  const rulesPct = Number(o.xp?.videos?.[RULES_VIDEO]?.pct ?? 0);
 
   return (
     <div className="min-h-screen">
@@ -35,9 +42,10 @@ export default async function Onboarding({ searchParams }: { searchParams: Promi
           <div className="h-full rounded-full bg-uv" style={{ width: `${Math.max(4, Math.round((steps.filter(([, d]) => d).length / 6) * 100))}%` }} />
         </div>
         <h1 className="mt-3 text-[30px] font-semibold tracking-tight sm:text-[38px]">Six quick steps, then your <span className="pop">links unlock.</span></h1>
+        <p className="mt-2 text-[15px] text-muted">About 6 minutes. Start with the 30-second rules video, then sign, set up your profile and pick your first offers.</p>
         {sp.error && <p role="alert" className="mt-4 rounded-xl bg-[#fde2df] px-4 py-3 text-sm text-bad">{({ sign: 'Type your full name and tick the box to sign.', profile: 'Add a display name.', steps: 'Finish the earlier steps first.', offers: 'Pick at least one offer.' } as any)[sp.error] ?? 'Please try again.'}</p>}
         <ol className="mt-8 space-y-4">
-          {steps.map(([name, done], i) => (
+          {steps.map(([name, done, key], i) => (
             <li key={name} className={`card ${i === current ? 'ring-2 ring-uv/30' : ''}`}>
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3"><span className={`grid h-8 w-8 place-items-center rounded-full text-sm font-semibold ${done ? 'bg-aqua text-[#06463a]' : i === current ? 'bg-uv text-white' : 'bg-line/10 text-muted'}`}>{done ? '✓' : i + 1}</span><h2 className="font-semibold">{name}</h2></div>
@@ -45,7 +53,7 @@ export default async function Onboarding({ searchParams }: { searchParams: Promi
               </div>
               {i === current && (
                 <div className="mt-5">
-                  {i === 0 && (
+                  {key === 'agreement' && (
                     <form action={signAgreement} className="space-y-4">
                       <div className="max-h-56 overflow-y-auto rounded-xl border border-line/10 bg-card/60 p-4 text-sm leading-relaxed text-muted">
                         <p><b>{b.name} Partner Agreement (summary).</b> You promote offers using only your assigned links. You clearly disclose your commission in every post (FTC). You will not use fake, bot, incentivized, or misleading traffic, brand bidding, or spam. You will not promise approval, rates, or results. Commissions are earned only on conversions the advertiser approves and can be reversed if the advertiser reverses them. We may pause your account to review quality or compliance issues. You keep your share of approved commissions as shown in your dashboard. Full terms: <a className="text-uv underline" href="/legal/partner-terms" target="_blank">Partner Terms</a>.</p>
@@ -55,7 +63,7 @@ export default async function Onboarding({ searchParams }: { searchParams: Promi
                       <button className="btn-primary">Sign agreement</button>
                     </form>
                   )}
-                  {i === 1 && (
+                  {key === 'profile' && (
                     <form action={saveProfile} className="space-y-4">
                       <Field label="Display name" hint="Shown on your profile page, and on the leaderboard if you opt in."><input className="input" name="display_name" defaultValue={ob.display_name} required /></Field>
                       <SocialsFields socials={ob.socials ?? []} />
@@ -64,7 +72,7 @@ export default async function Onboarding({ searchParams }: { searchParams: Promi
                       <button className="btn-primary">Save profile</button>
                     </form>
                   )}
-                  {i === 2 && (
+                  {key === 'payout' && (
                     <form action={confirmPayout} className="space-y-4">
                       <p className="text-sm text-muted">Payouts are handled by our payments provider. You enter your bank details on their secure page. We never see or store your bank or card numbers.</p>
                       {process.env.PAYOUT_ONBOARDING_URL
@@ -73,7 +81,7 @@ export default async function Onboarding({ searchParams }: { searchParams: Promi
                       <button className="btn-primary">{process.env.PAYOUT_ONBOARDING_URL ? "I've finished payout setup" : 'Continue'}</button>
                     </form>
                   )}
-                  {i === 3 && (
+                  {key === 'tax' && (
                     <form action={confirmTax} className="space-y-4">
                       <p className="text-sm text-muted">US partners submit a W-9, partners outside the US a W-8BEN. This is done on a secure hosted form, never in our database.</p>
                       {process.env.TAX_FORM_URL
@@ -82,19 +90,11 @@ export default async function Onboarding({ searchParams }: { searchParams: Promi
                       <button className="btn-primary">{process.env.TAX_FORM_URL ? "I've submitted my tax form" : 'Continue'}</button>
                     </form>
                   )}
-                  {i === 4 && (
-                    <form action={submitQuiz} className="space-y-5">
-                      <p className="text-sm text-muted">Disclosure rules in 60 seconds: always say you earn a commission, up front, in every post with a link. Never promise approval, income, or results. Never pay people to sign up. Answer all 5 correctly to continue.</p>
-                      {sp.quiz && <p role="alert" className="rounded-xl bg-peach/60 px-4 py-3 text-sm">You got {sp.quiz} of 5. Read the rules above and try again.</p>}
-                      {QUIZ.map((x, qi) => (
-                        <fieldset key={qi}><legend className="mb-2 font-medium">{qi + 1}. {x.q}</legend>
-                          <div className="space-y-1.5">{x.options.map((op, oi) => <label key={oi} className="flex items-start gap-3 text-sm"><input type="radio" name={`q${qi}`} value={oi} required className="mt-0.5 accent-[#5B2EFF]" />{op}</label>)}</div>
-                        </fieldset>
-                      ))}
-                      <button className="btn-primary">Check my answers</button>
-                    </form>
+                  {key === 'quiz' && (
+                    <QuizFlow questions={QUIZ} video={{ mp4: rules.mp4, vtt: rules.vtt, poster: rules.poster, pct: rulesPct }} action={submitQuiz}
+                      recordProgress={recordVideoProgress} lastScore={sp.quiz != null ? Number(sp.quiz) : null} />
                   )}
-                  {i === 5 && (
+                  {key === 'links' && (
                     <form action={finishOnboarding} className="space-y-4">
                       <p className="text-sm text-muted">Pick the offers that fit your audience. We&apos;ll create your tracked link for each one. You can add more any time.</p>
                       <div className="grid gap-2 sm:grid-cols-2">

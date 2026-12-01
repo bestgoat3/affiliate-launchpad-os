@@ -8,7 +8,7 @@ import { setStage } from '@/lib/vetting';
 import { createLink } from '@/lib/links';
 import { ensureDefaultLinks } from '@/lib/autolinks';
 import { appUrl } from '@/lib/settings';
-import { QUIZ } from '@/lib/quiz';
+import { QUIZ, QUIZ_VERSION, gradeQuiz } from '@/lib/quiz';
 import { socialsFromForm } from '@/lib/socials';
 
 
@@ -46,13 +46,14 @@ export async function confirmTax() {
 
 export async function submitQuiz(fd: FormData) {
   const { partner } = await requirePartner({ allowOnboarding: true });
-  const picked = QUIZ.map((_, i) => Number(fd.get(`q${i}`)));
-  const correct = QUIZ.filter((x, i) => picked[i] === x.a).length;
-  // Every attempt is kept for the admin record (answers + score), not only the passing one.
-  const attempt = { at: new Date().toISOString(), score: correct, answers: picked };
+  const picked = QUIZ.map((_, i) => { const v = fd.get(`q${i}`); return v == null || v === '' ? -1 : Number(v); });
+  const { correct, passed } = gradeQuiz(picked);
+  const firstTry = Math.max(0, Math.min(QUIZ.length, Number(fd.get('first_try') ?? correct) || 0));
+  // Every attempt is kept for the admin record (answers, final score, first-try score), not only the passing one.
+  const attempt = { at: new Date().toISOString(), score: correct, first_try: firstTry, answers: picked, version: QUIZ_VERSION };
   await q(`update partners set onboarding = jsonb_set(onboarding, '{quiz_attempts}', coalesce(onboarding->'quiz_attempts','[]'::jsonb) || $2::jsonb) where id=$1`, [partner.id, JSON.stringify([attempt])]);
-  if (correct < QUIZ.length) redirect(`/app/onboarding?quiz=${correct}`);
-  await patch(partner.id, { quiz: { passed_at: attempt.at, score: correct, answers: picked, version: '2026-12' } });
+  if (!passed) redirect(`/app/onboarding?quiz=${correct}`);
+  await patch(partner.id, { quiz: { passed_at: attempt.at, score: correct, first_try: firstTry, answers: picked, version: QUIZ_VERSION } });
 }
 
 export async function finishOnboarding(fd: FormData) {

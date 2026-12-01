@@ -110,7 +110,7 @@ describe('admin "Profile & answers" record', () => {
     const { partnerId } = await acceptInvite(token, { email, password: 'longpassword123', displayName: 'Rae' });
     await q(`update partners set onboarding = onboarding || $2::jsonb where id=$1`, [partnerId, JSON.stringify({
       agreement: { signed_name: 'Rae Record', signed_at: '2026-12-01T18:00:00Z', ip_hash: 'abc123', version: '2026-12' },
-      quiz: { passed_at: '2026-12-01T18:05:00Z', score: 5, answers: [1, 2, 1, 1, 1] }, quiz_attempts: [{ score: 4 }, { score: 5 }],
+      quiz: { passed_at: '2026-12-01T18:05:00Z', score: 7, answers: [1, 0, 1, 1, 2, 1, 1] }, quiz_attempts: [{ score: 5 }, { score: 7 }],
       payout: { status: 'submitted', at: '2026-12-01T18:06:00Z' } })]);
     const r = (await creatorRecord({ partnerId }))!;
     const titles = r.sections.map((s) => s.title);
@@ -119,7 +119,7 @@ describe('admin "Profile & answers" record', () => {
     expect(get('Application', 'Score')).toBe('72 / 100');
     expect(get('Application', 'Flags')).toBe('disposable email');
     expect(get('Partner agreement (e-signature)', 'IP hash')).toBe('abc123');
-    expect(get('Compliance check', 'Score')).toBe('5 / 5');
+    expect(get('Compliance check', 'Score')).toBe('7 / 7');
     expect(get('Compliance check', 'Attempts')).toBe('2');
     expect(get('Payout and tax (hosted, no bank data stored)', 'Tax form')).toBe('not started');
     const csv = recordToCsv(r);

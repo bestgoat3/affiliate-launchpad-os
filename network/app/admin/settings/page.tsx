@@ -1,6 +1,7 @@
 import { DAY_KEYS, normalizeBookingSettings } from '@/lib/booking/slots';
 import { getBookingSettings } from '@/lib/booking/service';
 import { allSettings, appUrl } from '@/lib/settings';
+import { creatorExperience } from '@/lib/welcome';
 import { Field } from '@/components/ui';
 import { AdminHead, TableWrap, Avatar, Banner } from '@/components/admin/kit';
 import { saveSettings } from '../actions';
@@ -13,6 +14,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
   const s = await allSettings();
   const bk = normalizeBookingSettings(s.booking);
   const bkEff = await getBookingSettings();
+  const cx = await creatorExperience();
   return (
     <>
       <AdminHead title="Settings" sub="One place for the brand, rates, cohort and tracking." />
@@ -36,6 +38,18 @@ export default async function Settings({ searchParams }: { searchParams: Promise
             <Field label="Revenue posting" hint="Next day: clicks are live, revenue appears the next morning matched to the AdsByMoney report."><select name="revenue_posting" className="input" defaultValue={s.revenue_posting ?? 'next_day'}><option value="next_day">Next day (matched to report)</option><option value="instant">Instant (as postbacks arrive)</option></select></Field>
             <Field label="Report timezone" hint="The day boundary AdsByMoney reports use."><input name="report_timezone" className="input" defaultValue={s.report_timezone ?? 'America/Los_Angeles'} /></Field>
           </div>
+        </section>
+        <section className="card space-y-3" aria-label="Creator experience">
+          <div className="label">Creator experience (first week + coaching)</div>
+          <input type="hidden" name="cx_present" value="1" />
+          <label className="flex items-start gap-3 text-sm"><input type="checkbox" name="cx_gate" defaultChecked={cx.onboarding_gate} className="mt-0.5 h-4 w-4 accent-[#5B2EFF]" />Soft-lock new creators' overview until they watch the platform video or take the interactive tour (they can always skip)</label>
+          <label className="flex items-start gap-3 text-sm"><input type="checkbox" name="cx_coaching" defaultChecked={cx.coaching_enabled} className="mt-0.5 h-4 w-4 accent-[#5B2EFF]" />Let active creators book 1:1 growth calls (uses your booking availability and calendar email below)</label>
+          <div className="grid grid-cols-3 gap-3">
+            <Field label="Start-here card (days)"><input name="cx_welcome_days" type="number" min={1} max={60} className="input" defaultValue={cx.welcome_days} /></Field>
+            <Field label="Growth call (min)"><input name="cx_coaching_slot" type="number" min={15} max={120} className="input" defaultValue={cx.coaching_slot_minutes} /></Field>
+            <Field label="Call notice (hours)"><input name="cx_coaching_notice" type="number" min={1} max={168} className="input" defaultValue={cx.coaching_notice_hours} /></Field>
+          </div>
+          <p className="text-xs text-muted">Videos: drop <span className="font-mono">rules-30s.mp4</span> and <span className="font-mono">platform-tour.mp4</span> (plus optional .vtt captions and .jpg posters) into <span className="font-mono">public/media/</span>. Until then creators see the captioned storyboard.</p>
         </section>
         <section className="card space-y-3" aria-label="Booking">
           <div className="label">Booking (on-site, sends calendar invites)</div>
