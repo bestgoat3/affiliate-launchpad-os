@@ -3,6 +3,7 @@ import { q } from '@/lib/db';
 import { Pill } from '@/components/ui';
 import { AdminHead, EmptyState, Kpi, TableWrap, Avatar, Banner } from '@/components/admin/kit';
 import { fmt } from '@/lib/money';
+import AdminCoachingList from '@/components/onboarding/AdminCoachingList';
 import { InviteCreatorForm, partnerOnboardingStep } from '@/components/InviteCreator';
 
 export const dynamic = 'force-dynamic';
@@ -17,6 +18,7 @@ export default async function Partners({ searchParams }: { searchParams: Promise
   return (
     <>
       <AdminHead title="Partners" sub="Click a partner for every link, click and conversion." right={<div className="flex flex-wrap gap-2 text-sm">{['', 'active', 'onboarding', 'paused', 'removed'].map((s) => <Link key={s} href={`?status=${s}${sp.view ? '&view=' + sp.view : ''}`} className={`chip ${(sp.status ?? '') === s ? 'bg-ink text-pearl' : ''}`}>{s || 'all'}</Link>)}<Link href={`?view=${sp.view === 'demo' ? 'real' : 'demo'}`} className="chip">{sp.view === 'demo' ? 'Show real' : 'Show demo'}</Link></div>} />
+      <AdminCoachingList title="Upcoming growth calls" />
       <div className="mb-6 grid gap-4 lg:grid-cols-2">
         <InviteCreatorForm back="/admin/partners" link={sp.link} invited={sp.invited} />
         <div className="card text-sm text-muted">

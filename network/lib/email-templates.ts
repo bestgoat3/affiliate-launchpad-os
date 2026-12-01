@@ -25,6 +25,23 @@ export const DEFAULT_TEMPLATES: Record<string, { subject: string; body: string }
     subject: '{{action}}: {{name}}, {{call_time}}',
     body: `{{name}} ({{email}}) {{action_lower}} a qualification call.\n\nWhen: {{call_time}}\nScore: {{score}}\nAudience: {{audience}}\nNiche: {{niche}}\nNote: {{note}}\n\nThe calendar invite is attached and goes straight to your calendar.\n\n[button: Open application | {{admin_url}}]`,
   },
+  coaching_booked: {
+    subject: 'Booked: your {{brand}} growth call, {{call_time}}',
+    body: `Your 1:1 growth call is confirmed.\n\nWhen: {{call_time}} ({{duration}} minutes)\nWhere: {{meeting_line}}\n\nWe'll go through your numbers, your best-performing content and a concrete plan to grow your earnings. The calendar invite is attached.\n\n[button: Add to Google Calendar | {{gcal_url}}]\n\nNeed a different time?\n\n[button: Reschedule or cancel | {{manage_url}}]`,
+  },
+  coaching_rescheduled: {
+    subject: 'Moved: your {{brand}} growth call is now {{call_time}}',
+    body: `Your growth call has moved to {{call_time}} ({{duration}} minutes). The updated invite is attached and replaces the old one in your calendar.\n\nWhere: {{meeting_line}}\n\n[button: Reschedule or cancel | {{manage_url}}]`,
+  },
+  coaching_cancelled: {
+    subject: 'Cancelled: your {{brand}} growth call',
+    body: `Your growth call on {{call_time}} is cancelled and removed from your calendar. Book a new time whenever you're ready:\n\n[button: Book a growth call | {{manage_url}}]`,
+  },
+  owner_coaching_booked: {
+    subject: 'Coaching {{action_lower}}: {{name}}, {{call_time}}',
+    body: `{{name}} ({{email}}) {{action_lower}} a growth call.\n\nWhen: {{call_time}}\nLast 30 days: {{stats}}\nGoal: {{goal}}\nPlatforms: {{platforms}}\nBlockers: {{blockers}}\n\nThe calendar invite is attached.\n\n[button: Open partner | {{admin_url}}]`,
+  },
+  coaching_reminder: { subject: 'Your growth call is {{when}}', body: `Quick reminder: your {{brand}} growth call is at {{call_time}}.\n\nWhere: {{meeting_line}}\n\nHave your last few posts and your stats page open. We'll build your plan from them.\n\n[button: Reschedule or cancel | {{manage_url}}]` },
   call_reminder_24h: { subject: 'Your call is tomorrow', body: `Quick reminder: your {{brand}} call is at {{call_time}}.\n\nWhere: {{meeting_line}}\n\n[button: Reschedule or cancel | {{manage_url}}]` },
   call_reminder_1h: { subject: 'Your call starts in 1 hour', body: `Your {{brand}} call starts at {{call_time}}. See you soon.\n\nWhere: {{meeting_line}}` },
   booking_nudge: {

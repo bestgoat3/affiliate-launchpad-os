@@ -747,3 +747,19 @@ create table if not exists network_snapshots (
 );
 revoke all on media_kits from app_partner;
 revoke all on network_snapshots from app_partner;
+
+-- ============ Coaching calls (creator growth calls) ============
+-- Coaching bookings share the bookings table (and its one-booking-per-slot index) with application calls,
+-- so the owner can never be double-booked across both kinds.
+alter table bookings alter column application_id drop not null;
+alter table bookings add column if not exists kind text not null default 'application';
+alter table bookings add column if not exists partner_id uuid references partners(id) on delete cascade;
+alter table bookings add column if not exists questionnaire jsonb not null default '{}';
+do $$ begin
+  alter table bookings add constraint bookings_kind_check check (kind in ('application','coaching'));
+exception when duplicate_object then null; end $$;
+do $$ begin
+  alter table bookings add constraint bookings_owner_check check ((kind = 'application' and application_id is not null) or (kind = 'coaching' and partner_id is not null));
+exception when duplicate_object then null; end $$;
+create unique index if not exists bookings_one_live_coaching on bookings(partner_id) where status = 'booked' and kind = 'coaching';
+create index if not exists bookings_partner on bookings(partner_id) where partner_id is not null;

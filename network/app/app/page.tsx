@@ -13,6 +13,10 @@ import { GoalTracker } from '@/components/partner/Interactive';
 import AreaChart from '@/components/partner/AreaChart';
 import SourceMix from '@/components/partner/SourceMix';
 import { Header, Panel, Kpi, Live, Ring, EmptyState } from '@/components/partner/Kit';
+import StartHere from '@/components/onboarding/StartHere';
+import SoftLock from '@/components/onboarding/SoftLock';
+import { welcomeState, creatorExperience, mediaAsset, CHAPTERS, TOUR_VIDEO } from '@/lib/welcome';
+import { recordVideoProgress, markChapterDone, skipWelcome, dismissWelcome } from './xp-actions';
 import { IconArrow, IconBell, IconChart, IconCrown, IconEye, IconFlame, IconLink, IconSpark, IconWallet } from '@/components/partner/Icons';
 
 export const dynamic = 'force-dynamic';
@@ -21,7 +25,8 @@ export const metadata = { title: 'Overview' };
 export default async function Overview({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const sp = await searchParams;
   const { partner } = await requirePartner();
-  const [o, tips, src] = await Promise.all([partnerOverview(partner.id), insights(partner.id), breakdown(partner.id, 'source', `now() - interval '30 days'`)]);
+  const [o, tips, src, welcome, cx] = await Promise.all([partnerOverview(partner.id), insights(partner.id), breakdown(partner.id, 'source', `now() - interval '30 days'`), welcomeState(partner.id), creatorExperience()]);
+  const tourVideo = mediaAsset(TOUR_VIDEO);
   const sources = mergeSources(src.map((r: any) => ({ key: r.key, clicks: r.clicks, uniques: r.uniques, conversions: r.conversions, value: r.net })));
   const tier = await tierInfo(o.earn.lifetime);
   const daysLeft = Math.max(1, new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0).getDate() - new Date().getDate() + 1);
@@ -63,8 +68,17 @@ export default async function Overview({ searchParams }: { searchParams: Promise
       {hit && <Moment tone="ink" title={<>You passed <span className="num text-iris">{fmt(hit)}</span> in net earnings.</>} body="Milestones like this are where most partners start compounding. Keep the rhythm." />}
       {o.me.first_conversion_at && !hit && o.earn.lifetime > 0 && o.monthConv.n <= 1 && <Moment tone="aqua" title="First conversion. The hardest one is done." body="Now repeat what worked: same hook, same platform, this week." />}
 
+      {welcome.show && (
+        <div id="start-here" className="scroll-mt-24">
+          <StartHere video={{ mp4: tourVideo.mp4, vtt: tourVideo.vtt, poster: tourVideo.poster }} chapters={CHAPTERS} coachingEnabled={cx.coaching_enabled}
+            state={{ videoPct: welcome.videoPct, videoDone: welcome.videoDone, tourDone: welcome.tourDone, locked: welcome.locked, daysLeft: welcome.daysLeft, chapters: welcome.chapters, coachingBooked: welcome.coachingBooked }}
+            actions={{ recordProgress: recordVideoProgress, markChapter: markChapterDone, skip: skipWelcome, dismiss: dismissWelcome }} />
+        </div>
+      )}
+
+      <SoftLock locked={welcome.locked} skip={skipWelcome}>
       {/* Earnings hero */}
-      <section className="relative overflow-hidden rounded-[28px] bg-ink p-6 text-pearl shadow-[0_40px_90px_-40px_rgba(91,46,255,.55)] sm:p-9">
+      <section data-tour="earnings" className="relative overflow-hidden rounded-[28px] bg-ink p-6 text-pearl shadow-[0_40px_90px_-40px_rgba(91,46,255,.55)] sm:p-9">
         <div aria-hidden className="pointer-events-none absolute -right-24 -top-28 h-80 w-80 rounded-full bg-uv/50 blur-[90px]" />
         <div aria-hidden className="pointer-events-none absolute -bottom-32 left-10 h-72 w-72 rounded-full bg-iris/25 blur-[90px]" />
         <div aria-hidden className="pointer-events-none absolute inset-0 rounded-[28px] ring-1 ring-inset ring-white/10" />
@@ -195,6 +209,15 @@ export default async function Overview({ searchParams }: { searchParams: Promise
           ) : <EmptyState icon={<IconWallet size={20} />} title="The board is open" body="Opt in to show your display name and this month’s net. Others can’t see your details." />}
         </Panel>
       </section>
+
+      {cx.coaching_enabled && !welcome.show && (
+        <Link href="/app/coaching" className="group mt-4 flex items-center justify-between gap-4 rounded-[22px] bg-ink p-5 text-pearl transition hover:-translate-y-0.5 sm:p-6">
+          <div><div className="text-[11px] font-semibold uppercase tracking-label text-pearl/55">1:1 coaching</div>
+            <div className="mt-1 text-[18px] font-semibold tracking-[-0.02em]">{welcome.coachingBooked ? 'Your growth call is booked. Open it to prepare or reschedule.' : 'Book a 1:1 growth call. We’ll build your plan to 5X your revenue.'}</div></div>
+          <span aria-hidden className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white/10 transition group-hover:translate-x-0.5">→</span>
+        </Link>
+      )}
+      </SoftLock>
     </>
   );
 }
