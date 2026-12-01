@@ -64,3 +64,13 @@ export async function saveSocials(fd: FormData) {
   revalidatePath('/app/links');
   revalidatePath(`/c/${partner.slug}`);
 }
+
+/** Ask for access to an offer the network hasn't approved yet. Deduped; the owner is alerted. */
+export async function requestAccess(offerId: string, company?: string | null): Promise<{ ok: boolean; state: string }> {
+  const { partner } = await requirePartner({ allowOnboarding: true });
+  if (!/^[0-9a-f-]{36}$/.test(offerId)) return { ok: false, state: 'invalid' };
+  const { requestOfferAccess } = await import('@/lib/offer-access');
+  const state = await requestOfferAccess(partner.id, offerId, company ?? null);
+  revalidatePath('/app/offers');
+  return { ok: state === 'created' || state === 'exists', state };
+}
