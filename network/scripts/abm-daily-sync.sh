@@ -40,8 +40,9 @@ AS
 
 TEMPLATE="$(cat "$DIR/abm-report.js")"
 ok=0
-for offset in 1 2; do
-  D="$(date -v-${offset}d +%F)"
+# Dates: arguments (YYYY-MM-DD ...) for backfill, otherwise yesterday and the day before.
+if (( $# > 0 )); then DATES=("$@"); else DATES=("$(date -v-1d +%F)" "$(date -v-2d +%F)"); fi
+for D in "${DATES[@]}"; do
   started="$(abm_js "${TEMPLATE//__DATE__/$D}")"
   case "$started" in
     NO_CHROME) alert "Chrome is closed on the Mac. Open Chrome with AdsByMoney logged in so revenue can sync."; exit 1;;
