@@ -1,0 +1,171 @@
+{
+  "id": "platform-tour",
+  "title": "Your Noblevant dashboard, start to finish",
+  "viewports": [
+    { "name": "desktop", "width": 1440, "height": 900, "out": "platform-tour" }
+  ],
+  "login": true,
+  "_selectors": "Each action lists candidate selectors; the first one found on the page is used. data-tour attributes (added by the onboarding tour) win when present, then stable text/role fallbacks. Missing elements are skipped, never fatal.",
+  "scenes": [
+    {
+      "id": "intro",
+      "type": "card",
+      "eyebrow": "Platform tour · 2 minutes",
+      "headline": "Your dashboard,",
+      "pop": "start to finish.",
+      "caption": "Your Noblevant dashboard in two minutes.",
+      "narration": "Welcome to Noblevant. In the next two minutes you'll see where everything lives, and exactly how to turn your content into tracked, paid clicks.",
+      "minDuration": 7
+    },
+    {
+      "id": "overview",
+      "type": "page",
+      "route": "/app",
+      "caption": "Overview: your net earnings, live clicks, and tier.",
+      "narration": "This is your overview. The big number is your net earnings. That's your share, already after everything. Clicks update live, and your tier ring shows exactly how far you are from the next level.",
+      "minDuration": 11,
+      "actions": [
+        { "type": "hover", "selectors": ["[data-tour=earnings]", "text=/Net earnings/i"] },
+        { "type": "wait", "ms": 1400 },
+        { "type": "hover", "selectors": ["[data-tour=live-clicks]", "text=/clicks today/i", "text=/Today/i"] },
+        { "type": "wait", "ms": 1200 },
+        { "type": "scroll", "y": 520 },
+        { "type": "hover", "selectors": ["[data-tour=tier]", "text=/tier/i"] },
+        { "type": "wait", "ms": 1200 },
+        { "type": "scroll", "y": 0 }
+      ]
+    },
+    {
+      "id": "offers",
+      "type": "page",
+      "route": "/app/offers",
+      "caption": "Offers: ZenBusiness leads the list. Every payout is yours.",
+      "narration": "Open Offers. Featured offers sit up top, led by ZenBusiness. Every payout you see is what you earn per approval. Use the tabs and search to find offers that fit your audience.",
+      "minDuration": 11,
+      "actions": [
+        { "type": "hover", "selectors": ["[data-tour=featured]", "text=/ZenBusiness/i"] },
+        { "type": "wait", "ms": 1500 },
+        { "type": "hover", "selectors": ["[data-tour=offer-tabs]", "[role=tablist]", "text=/Banking/i"] },
+        { "type": "wait", "ms": 1000 },
+        { "type": "scroll", "y": 380 }
+      ]
+    },
+    {
+      "id": "copy-link",
+      "type": "page",
+      "route": "/app/offers",
+      "caption": "Open an offer, copy your link, or grab the QR code.",
+      "narration": "Tap an offer to open it. Copy your tracked link in one tap, or grab the QR code for in-person and print. You'll also find ready-made hooks and the exact disclosure to use.",
+      "minDuration": 10,
+      "actions": [
+        { "type": "click", "selectors": ["[data-tour=offer-open]", "button:has-text('View companies')", "button:has-text('Open')", "summary", "text=/ZenBusiness/i"] },
+        { "type": "wait", "ms": 1400 },
+        { "type": "hover", "selectors": ["[data-tour=copy-link]", "button:has-text('Copy')"] },
+        { "type": "click", "selectors": ["[data-tour=copy-link]", "button:has-text('Copy')"], "ripple": true, "noRealClick": true },
+        { "type": "wait", "ms": 1200 },
+        { "type": "hover", "selectors": ["[data-tour=qr]", "img[alt*='QR']", "text=/QR/"] },
+        { "type": "wait", "ms": 1000 }
+      ]
+    },
+    {
+      "id": "creator-page",
+      "type": "page",
+      "route": "/app/links",
+      "caption": "Your creator page: one link for your bio with all your offers.",
+      "narration": "Head to Links. At the top is your personal creator page. One link for your bio that shows your photo, your handles, and every offer you promote. Put it in your Instagram, TikTok, and YouTube bio.",
+      "minDuration": 11,
+      "actions": [
+        { "type": "hover", "selectors": ["[data-tour=profile-page]", "text=/creator page/i", "text=/Profile page/i"] },
+        { "type": "wait", "ms": 1500 },
+        { "type": "hover", "selectors": ["[data-tour=preview]", "a:has-text('Preview')"] },
+        { "type": "wait", "ms": 1000 }
+      ]
+    },
+    {
+      "id": "sub-links",
+      "type": "page",
+      "route": "/app/links",
+      "caption": "Make a link for each place you post: story, bio, reel, YouTube, email.",
+      "narration": "Then build one link for each place you post. Story, bio, reel, YouTube description, email. Each one is tracked on its own, so you'll know exactly which post earns.",
+      "minDuration": 10,
+      "actions": [
+        { "type": "scroll", "y": 420 },
+        { "type": "hover", "selectors": ["[data-tour=link-builder]", "input[name=label]", "text=/New link/i", "text=/Create/i"] },
+        { "type": "type", "selectors": ["[data-tour=link-label]", "input[name=label]"], "text": "IG story", "noSubmit": true },
+        { "type": "wait", "ms": 1200 },
+        { "type": "hover", "selectors": ["[data-tour=test-link]", "button:has-text('Test')"] },
+        { "type": "wait", "ms": 900 }
+      ]
+    },
+    {
+      "id": "tips",
+      "type": "card",
+      "eyebrow": "Where to post",
+      "headline": "Stories, bio, reels,",
+      "pop": "YouTube, email.",
+      "bullets": [
+        "Instagram & TikTok story: add a link sticker with your story link",
+        "Bio: your creator page link",
+        "Reels & TikToks: lead with a real problem, then “link in bio”",
+        "YouTube: link in the first line of the description",
+        "Email: one offer, one story, one link",
+        "Always say #ad or “I earn a commission”"
+      ],
+      "caption": "Story link sticker, bio link, reels, YouTube, email. Always disclose.",
+      "narration": "Here's what works. On Instagram and TikTok stories, add a link sticker. Keep your creator page in your bio. In reels, open with a real money problem, then say link in bio. On YouTube, put your link in the first line of the description. And always disclose.",
+      "minDuration": 14
+    },
+    {
+      "id": "stats",
+      "type": "page",
+      "route": "/app/stats",
+      "caption": "Stats: see which platform and post drive your clicks.",
+      "narration": "Stats shows where your clicks come from. TikTok, Instagram, YouTube, each with its own icon. See your best posting hours and which offers convert, then do more of what works.",
+      "minDuration": 10,
+      "actions": [
+        { "type": "hover", "selectors": ["[data-tour=sources]", "text=/source/i"] },
+        { "type": "wait", "ms": 1400 },
+        { "type": "scroll", "y": 520 },
+        { "type": "hover", "selectors": ["[data-tour=best-hours]", "text=/best time/i", "text=/hour/i"] },
+        { "type": "wait", "ms": 1000 }
+      ]
+    },
+    {
+      "id": "payouts",
+      "type": "page",
+      "route": "/app/payouts",
+      "caption": "Payouts: earnings post the next morning, then pending → approved → paid.",
+      "narration": "Payouts. Clicks show up instantly. Earnings post the next morning, matched to the advertiser's report. Each conversion moves from pending, to approved, to paid, and you can see your next payout right here.",
+      "minDuration": 11,
+      "actions": [
+        { "type": "hover", "selectors": ["[data-tour=next-payout]", "text=/Next payout/i"] },
+        { "type": "wait", "ms": 1500 },
+        { "type": "scroll", "y": 460 },
+        { "type": "wait", "ms": 900 }
+      ]
+    },
+    {
+      "id": "coaching",
+      "type": "page",
+      "route": "/app/coaching",
+      "fallbackRoute": "/app",
+      "caption": "Book a 1:1 growth call with the partnerships team.",
+      "narration": "Want help growing faster? Book a one on one growth call. We'll look at your numbers together and build a plan to grow your revenue.",
+      "minDuration": 8,
+      "actions": [
+        { "type": "hover", "selectors": ["[data-tour=coaching]", "text=/growth call/i", "text=/Book/i"] },
+        { "type": "wait", "ms": 1500 }
+      ]
+    },
+    {
+      "id": "outro",
+      "type": "card",
+      "eyebrow": "You're ready",
+      "headline": "Grab a link and",
+      "pop": "post today.",
+      "caption": "Grab a link and post today. We're here if you need us.",
+      "narration": "That's the tour. Grab your first link, post today, and we'll see your first click land live. Welcome to Noblevant.",
+      "minDuration": 6
+    }
+  ]
+}
