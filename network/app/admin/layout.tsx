@@ -23,6 +23,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       { href: '/admin/partners', label: 'Partners', icon: 'partners' },
       { href: '/admin/offers', label: 'Offers', icon: 'offers' },
       { href: '/admin/requests', label: 'Offer requests', icon: 'bolt', badge: reqs ?? 0 },
+      { href: '/admin/comparison', label: 'Comparison pages', icon: 'offers' },
     ] },
     { title: 'Money', items: [
       { href: '/admin/payouts', label: 'Payouts', icon: 'payouts' },

@@ -27,6 +27,14 @@ export default async function Links({ searchParams }: { searchParams: Promise<Re
   }));
   const me = await asPartner(partner.id, async (t) => (await t.query(`select socials, avatar_url from partners`))[0]);
   const profileUrl = `${appUrl()}/c/${partner.slug}`;
+  // Offers that open the creator's own branded comparison page (server-side check; no URLs exposed).
+  const { offerMode } = await import('@/lib/comparison');
+  const { q } = await import('@/lib/db');
+  const slugs = [...new Set(rows.map((r: any) => r.offer_slug as string))];
+  const offerRows = slugs.length ? await q<{ id: string; slug: string; destination_url: string; destination_mode: string | null }>(
+    `select id, slug, destination_url, destination_mode from offers where slug = any($1::text[])`, [slugs]) : [];
+  const comparisonSlugs = new Set<string>();
+  for (const o of offerRows) if ((await offerMode(o.id, o.destination_url, o.destination_mode, { allowNetwork: false })) === 'comparison') comparisonSlugs.add(o.slug);
   const profileQr = await QRCode.toDataURL(profileUrl, { margin: 1, width: 240, color: { dark: '#0E0B1A', light: '#FFFFFF' } });
   const maxClicks = Math.max(1, ...rows.map((r) => r.clicks));
   const groups = new Map<string, typeof rows>();
@@ -71,6 +79,13 @@ export default async function Links({ searchParams }: { searchParams: Promise<Re
             {[...groups.entries()].map(([offer, list]) => (
               <div key={offer}>
                 <h3 className="mb-2 text-[15px] font-semibold tracking-tight">{offer}</h3>
+                {comparisonSlugs.has(list[0].offer_slug) && (
+                  <div className="mb-2.5 flex flex-wrap items-center gap-2 rounded-[14px] border border-uv/20 bg-uv/[0.06] px-3 py-2 text-[13px]">
+                    <span className="text-muted">These links open your branded comparison page:</span>
+                    <code className="truncate font-medium">{`${appUrl().replace(/^https?:\/\//, '')}/c/${partner.slug}/${list[0].offer_slug}`}</code>
+                    <CopyButton text={`${appUrl()}/c/${partner.slug}/${list[0].offer_slug}`} label="Copy page link" />
+                  </div>
+                )}
                 <ul className="grid grid-cols-1 gap-2.5">
                   {list.map((l) => (
                     <li key={l.id} className="flex min-w-0 flex-col gap-4 rounded-[18px] border border-white/70 bg-card/65 p-4 shadow-[0_1px_0_rgba(255,255,255,.7)_inset,0_14px_40px_-26px_rgba(14,11,26,.25)] backdrop-blur-xl sm:flex-row sm:items-center [[data-theme=dark]_&]:border-white/[.07]">

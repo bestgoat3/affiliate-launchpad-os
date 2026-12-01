@@ -13,6 +13,8 @@ export interface ResolvedLink {
   subSlug: string | null;
   destination: string;
   isDemo: boolean;
+  /** Admin override for comparison pages (null = automatic). See lib/comparison.ts. */
+  destinationMode?: string | null;
 }
 
 // Small in-memory cache so the redirect never waits on more than one DB round trip, usually zero.
@@ -26,7 +28,7 @@ export async function resolveLink(partnerSlug: string, offerSlug: string, subSlu
   if (hit && Date.now() - hit.at < TTL_MS) return hit.v;
   const r = await one(
     `select l.id link_id, p.id partner_id, p.slug partner_slug, p.status partner_status, p.is_demo, p.offer_access,
-            o.id offer_id, o.slug offer_slug, o.destination_url, o.visible, l.sub_slug
+            o.id offer_id, o.slug offer_slug, o.destination_url, o.destination_mode, o.visible, l.sub_slug
        from partners p join offers o on o.slug = $2
        left join links l on l.partner_id = p.id and l.offer_id = o.id and l.sub_slug is not distinct from $3
       where p.slug = $1`, [partnerSlug, offerSlug, subSlug]);
@@ -41,7 +43,7 @@ export async function resolveCode(code: string): Promise<ResolvedLink | null> {
   if (hit && Date.now() - hit.at < TTL_MS) return hit.v;
   const r = await one(
     `select l.id link_id, p.id partner_id, p.slug partner_slug, p.status partner_status, p.is_demo, p.offer_access,
-            o.id offer_id, o.slug offer_slug, o.destination_url, o.visible, l.sub_slug
+            o.id offer_id, o.slug offer_slug, o.destination_url, o.destination_mode, o.visible, l.sub_slug
        from links l join partners p on p.id = l.partner_id join offers o on o.id = l.offer_id where l.code = $1`, [code]);
   const v = r ? toResolved(r) : null;
   cache.set(key, { v, at: Date.now() });
@@ -54,6 +56,7 @@ function toResolved(r: any): ResolvedLink {
     linkId: r.link_id, partnerId: r.partner_id, partnerSlug: r.partner_slug, partnerStatus: r.partner_status,
     offerId: r.offer_id, offerSlug: r.offer_slug, subSlug: r.sub_slug ?? null, isDemo: r.is_demo,
     destination: allowed ? r.destination_url : '',
+    destinationMode: r.destination_mode ?? null,
   };
 }
 

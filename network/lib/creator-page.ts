@@ -37,7 +37,7 @@ export async function loadCreatorPage(slug: string): Promise<CreatorPage | null>
   };
 }
 
-export async function recordPageEvent(partnerId: string, offerId: string | null, kind: 'view' | 'cta', source: string, page: 'profile' | 'bridge' = 'profile'): Promise<void> {
+export async function recordPageEvent(partnerId: string, offerId: string | null, kind: 'view' | 'cta', source: string, page: 'profile' | 'bridge' | 'offer' = 'profile'): Promise<void> {
   await q(`insert into page_events(partner_id, offer_id, kind, source, page) values ($1,$2,$3,$4,$5)`, [partnerId, offerId, kind, source, page]);
 }
 

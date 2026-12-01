@@ -616,3 +616,16 @@ language sql stable security definer set search_path = public as $$
 $$;
 revoke all on function partner_offer_companies() from public;
 grant execute on function partner_offer_companies() to app_partner;
+
+-- ============ Branded comparison pages (lib/comparison.ts) ============
+-- destination_mode: null = automatic (comparison when the Money.com /pr/ link lands on a comparison page),
+-- 'direct' or 'comparison' = admin override.
+alter table offers add column if not exists destination_mode text check (destination_mode in ('direct','comparison'));
+-- The resolved comparison-page URL contains the publisher's name: server-side only, never sent to a browser.
+create table if not exists offer_lp_cache (
+  offer_id uuid primary key references offers(id) on delete cascade,
+  destination text not null,
+  lp_url text,
+  resolved_at timestamptz not null default now()
+);
+alter table offer_lp_cache enable row level security;   -- no policy, no grant: app_partner can never read it

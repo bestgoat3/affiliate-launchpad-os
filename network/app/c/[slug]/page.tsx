@@ -13,6 +13,7 @@ import { brand } from '@/lib/settings';
 import { loadCreatorPage, recordPageEvent } from '@/lib/creator-page';
 import { classifySource } from '@/lib/sources';
 import { ownHosts } from '@/lib/tracking';
+import { offerMode } from '@/lib/comparison';
 
 export const dynamic = 'force-dynamic';
 
@@ -50,6 +51,12 @@ export default async function CreatorProfile({ params, searchParams }: { params:
   const b = await brand();
   const { partner, offers } = d;
   const prov = await providers(offers.map((o) => o.id));
+  // Offers whose link lands on a comparison page open the creator's own branded comparison page.
+  // (Unknown yet = the normal link, which forwards there anyway once resolved.)
+  const dest = new Map((await q<{ id: string; destination_url: string; destination_mode: string | null }>(
+    `select id, destination_url, destination_mode from offers where id = any($1::uuid[])`, [offers.map((o) => o.id)])).map((r) => [r.id, r]));
+  const comparison = new Set<string>();
+  for (const o of offers) { const r = dest.get(o.id); if (r && (await offerMode(o.id, r.destination_url, r.destination_mode, { allowNetwork: false })) === 'comparison') comparison.add(o.id); }
   const first = partner.display_name.split(' ')[0];
   const primary = partner.socials[0];
 
@@ -117,8 +124,8 @@ export default async function CreatorProfile({ params, searchParams }: { params:
                 <ul className="mt-4 flex-1 space-y-2 text-[14px] leading-snug text-muted">
                   {o.key_points.map((k) => <li key={k} className="flex gap-2.5"><span className="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-uv" />{k}</li>)}
                 </ul>
-                <a href={`/c/${partner.slug}/go/${o.slug}?src=${source}`} rel="nofollow sponsored" className="btn-primary group mt-6 h-12 w-full" data-offer={o.slug}>
-                  Check it out <IconArrow size={17} className="transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transition-none" />
+                <a href={comparison.has(o.id) ? `/c/${partner.slug}/${o.slug}?src=${source}` : `/c/${partner.slug}/go/${o.slug}?src=${source}`} rel="nofollow sponsored" className="btn-primary group mt-6 h-12 w-full" data-offer={o.slug}>
+                  {comparison.has(o.id) ? 'Compare providers' : 'Check it out'} <IconArrow size={17} className="transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transition-none" />
                 </a>
               </article>
             );
