@@ -30,8 +30,24 @@ function totp(secret) {
   await page.waitForURL(/step=5/); await page.fill('[name=why]', 'I teach my audience to start businesses.');
   for (const n of ['ftc', 'no_fake_traffic', 'no_misleading', 'terms']) await page.check(`[name=${n}]`);
   await page.click('button:has-text("Submit and book")'); await page.waitForURL(/apply\/book/);
-  if (!(await page.locator('iframe[title="Book a call"]').count())) throw new Error('no booking iframe');
-  step('apply 5 steps -> booking page with calendar');
+  step('apply 5 steps -> booking page');
+  // Book on our own page: pick the first day, the first time, confirm.
+  await page.locator('[data-slot]').first().waitFor({ timeout: 15000 });
+  const slotIso = await page.locator('[data-slot]').first().getAttribute('data-slot');
+  await page.locator('[data-slot]').first().click();
+  await page.fill('[name=note]', 'Looking forward to it');
+  await Promise.all([page.waitForURL(/apply\/booked/), page.click('button:has-text("Book my call")')]);
+  const bookedTime = await page.locator('[data-testid=booked-time]').innerText();
+  if (!bookedTime || !(await page.locator('a:has-text("Add to Google Calendar")').count())) throw new Error('booked page missing time or calendar link');
+  const icsRes = await page.request.get(await page.locator('a:has-text("Download .ics")').getAttribute('href').then((h) => B + h));
+  const icsText = await icsRes.text();
+  if (!icsText.includes('BEGIN:VEVENT') || !icsText.includes('DTSTART:' + new Date(slotIso).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, ''))) throw new Error('ics download wrong');
+  step(`booked a slot on site (${bookedTime}) + .ics download`);
+  // Reschedule then keep: the manage link reopens the picker with the current booking shown.
+  await page.click('a:has-text("Reschedule or cancel")'); await page.waitForURL(/apply\/book\?t=/);
+  // The picker renders after hydration (it needs the visitor's timezone), so wait for it.
+  await page.waitForSelector('text=Your call is booked for', { timeout: 15000 }).catch(() => { throw new Error('manage page missing current booking'); });
+  step('manage link shows current booking');
 
   // 2. Owner approves
   await page.goto(B + '/login'); await page.fill('[name=email]', 'owner@example.com'); await page.fill('[name=password]', 'ownerpass123'); await page.click('button:has-text("Log in")');
@@ -54,9 +70,13 @@ function totp(secret) {
   step('admin direct invite: branded email + DM link + progress tracking');
   await page.goto(B + '/admin/applications?tab=table&q=' + encodeURIComponent(email));
   await page.click('text=Erin Test'); await page.waitForURL(/applications\/[0-9a-f-]{36}/);
+  if (!(await page.locator('[aria-label="Call booking"]').innerText()).includes('No-show')) throw new Error('booked call not shown on applicant card');
+  step('applicant card shows booked call with done / no-show');
   await submit('button:has-text("Approve and send invite")');
   step('approved from applicant card');
   await page.goto(B + '/admin/emails');
+  if (!(await page.locator(`tr:has-text("${email}")`).allInnerTexts()).some((t) => /Booked: your/.test(t))) throw new Error('booking confirmation email not logged');
+  step('booking confirmation email with calendar invite logged');
   await page.click(`tr:has-text("${email}") >> text=Start your`);
   const html = await page.locator('iframe[title="Desktop preview"]').getAttribute('srcdoc');
   const invite = html.match(/href="([^"]*\/invite\/[^"]+)"/)[1];
@@ -113,6 +133,43 @@ function totp(secret) {
   const body = await page.textContent('body');
   if (/gross|platform fee of|cut_bps/i.test(await page.content()) && /\$700/.test(body)) throw new Error('gross leaked to partner');
   const adm = await page.goto(B + '/admin'); if (!page.url().includes('/app')) throw new Error('partner reached admin'); step('partner cannot open admin');
+
+  // 4b. Creator profile page: socials, views, CTA clicks through the tracked link, source attribution
+  await page.goto(B + '/app/links');
+  const profileUrl = (await page.locator('section[aria-label="Your profile page"] code').innerText()).trim();
+  const slug = profileUrl.split('/c/')[1];
+  await page.selectOption('[name=social_platform_0]', 'instagram'); await page.fill('[name=social_handle_0]', '@erin.money');
+  await submit('button:has-text("Save socials")');
+  const visitor = await browser.newPage({ userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1' });
+  visitor.on('pageerror', (e) => errors.push('profile PAGEERROR ' + e.message));
+  // Never leave localhost: external offer pages and avatar lookups are stubbed.
+  await visitor.route((url) => !url.href.startsWith(B), (r) => r.request().url().includes('unavatar') ? r.fulfill({ status: 404, body: '' }) : r.fulfill({ status: 200, contentType: 'text/html', body: '<html><body>offer page</body></html>' }));
+  const VIEWS = 3, CTAS = 2;
+  for (let i = 0; i < VIEWS; i++) {
+    const r = await visitor.goto(B + '/c/' + slug + '?utm_source=tiktok'); if (r.status() !== 200) throw new Error('profile page ' + r.status());
+  }
+  const pbody = await visitor.textContent('body');
+  if (!pbody.includes('@erin.money') || !/Advertiser disclosure/.test(pbody)) throw new Error('profile page missing socials or disclosure');
+  if (/payout|per click|\bEPC\b|you earn|net per/i.test(pbody)) throw new Error('profile page shows payout information');
+  for (let i = 0; i < CTAS; i++) {
+    await visitor.goto(B + '/c/' + slug + '?utm_source=tiktok');
+    // Follow the CTA's redirect chain hop by hop (profile CTA -> /go tracked link -> offer) without leaving localhost.
+    let next = B + (await visitor.locator('a[data-offer]').first().getAttribute('href'));
+    for (let hop = 0; hop < 3 && next.startsWith(B); hop++) {
+      const res = await visitor.request.get(next, { maxRedirects: 0, headers: { referer: B + '/c/' + slug } });
+      if (res.status() !== 302) throw new Error(`hop ${hop} ${next} -> ${res.status()}`);
+      next = new URL(res.headers()['location'], next).href;
+    }
+    const u = new URL(next);
+    if (!/^[0-9a-f-]{36}$/.test(u.searchParams.get('s1') ?? '') || u.searchParams.get('s2') !== slug || u.searchParams.get('s3') !== 'profile') throw new Error('bad sub-IDs ' + visitor.url());
+  }
+  step(`creator profile page: ${VIEWS} views, ${CTAS} CTA clicks with s1/s2/s3`);
+  await new Promise((r) => setTimeout(r, 800)); // click rows are written right after the redirect
+  await page.goto(B + '/app/stats?tab=source');
+  const ts = await page.locator('[data-testid=traffic-sources]').innerText();
+  const tiktokRow = ts.split('\n').find((l) => l.startsWith('TikTok')) ?? '';
+  if (!tiktokRow || Number((tiktokRow.match(/TikTok\s+(\d+)/) ?? [])[1]) < CTAS) throw new Error('TikTok clicks not attributed: ' + ts.slice(0, 300));
+  step('clicks attributed to TikTok in the traffic sources table');
 
   // 5. Mobile landing
   const m = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true });

@@ -1,3 +1,5 @@
+import { getBookingSettings, manageUrl } from './booking/service';
+import { fmtInTz } from './booking/tz';
 import { notifyPostedConversions } from './notify';
 import { q, one } from './db';
 import { sendEmail, alertOwner } from './email';
@@ -23,24 +25,31 @@ export async function runHourly(): Promise<Record<string, number>> {
   const fmtTime = (d: Date) => d.toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Los_Angeles' }) + ' PT';
 
   // Booking nudges at 1, 3, 7 days for applicants who never booked.
-  const unbooked = await q(`select id, email, name, nudges_sent, submitted_at from applications where stage in ('applied','auto_scored') and submitted_at is not null and not is_demo`);
+  const unbooked = await q(`select id, email, name, nudges_sent, submitted_at, resume_token from applications where stage in ('applied','auto_scored') and submitted_at is not null and not is_demo`);
   out.booking_nudges = 0;
   for (const a of unbooked) {
     const days = (Date.now() - new Date(a.submitted_at).getTime()) / 86400000;
     for (const d of [7, 3, 1]) {
-      if (days >= d && (await once('applications', a.id, `book_${d}d`, a.nudges_sent))) { await sendEmail('booking_nudge', a.email, { name: a.name }, a.id); out.booking_nudges++; break; }
+      if (days >= d && (await once('applications', a.id, `book_${d}d`, a.nudges_sent))) { await sendEmail('booking_nudge', a.email, { name: a.name, booking_url: manageUrl(a.resume_token) }, a.id); out.booking_nudges++; break; }
     }
   }
-  // Call reminders 24h and 1h before.
-  const calls = await q(`select id, email, name, call_at, nudges_sent from applications where stage='call_booked' and call_at > now() and call_at < now() + interval '25 hours'`);
+  // Call reminders 24h and 1h before, from on-site bookings (keyed per booking time, so a reschedule re-arms them).
+  const bset = await getBookingSettings();
+  const calls = await q(`select b.id, b.starts_at, b.attendee_tz, b.reminders_sent, a.email, a.name, a.resume_token from bookings b join applications a on a.id=b.application_id
+    where b.status='booked' and b.starts_at > now() and b.starts_at < now() + interval '25 hours'`);
   out.call_reminders = 0;
-  for (const a of calls) {
-    const hrs = (new Date(a.call_at).getTime() - Date.now()) / 3600000;
-    const key = hrs <= 1.1 ? 'call_1h' : 'call_24h';
-    if (await once('applications', a.id, key, a.nudges_sent)) {
-      await sendEmail(key === 'call_1h' ? 'call_reminder_1h' : 'call_reminder_24h', a.email, { name: a.name, call_time: fmtTime(new Date(a.call_at)) }, a.id);
-      out.call_reminders++;
-    }
+  for (const c of calls) {
+    const hrs = (new Date(c.starts_at).getTime() - Date.now()) / 3600000;
+    const kind = hrs <= 1.1 ? 'call_1h' : hrs <= 24.5 ? 'call_24h' : null;
+    if (!kind) continue;
+    const key = `${kind}:${new Date(c.starts_at).toISOString()}`;
+    const claimed = await q(`update bookings set reminders_sent = reminders_sent || $2::jsonb where id=$1 and not (reminders_sent ? $3) returning id`, [c.id, JSON.stringify([key]), key]);
+    if (!claimed.length) continue;
+    await sendEmail(kind === 'call_1h' ? 'call_reminder_1h' : 'call_reminder_24h', c.email, {
+      name: c.name, call_time: fmtInTz(new Date(c.starts_at), c.attendee_tz || bset.timezone),
+      meeting_line: bset.meeting_link || "Video call. We'll send the link before the call.", manage_url: manageUrl(c.resume_token),
+    }, c.id);
+    out.call_reminders++;
   }
   // Invite reminders at 2 and 5 days. Token is not stored, so the reminder points to a resend request page.
   const invites = await q(`select id, email, name, created_at, expires_at, reminders_sent from invites where used_at is null and revoked_at is null and expires_at > now()`);

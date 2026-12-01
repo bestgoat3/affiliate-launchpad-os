@@ -1,6 +1,7 @@
 import { getSetting } from '@/lib/settings';
 import Link from 'next/link';
-import { rangeFor, totals, leaderboard, offerPerformance, activity, syncHealth, isDemoMode } from '@/lib/admin-data';
+import { rangeFor, totals, leaderboard, offerPerformance, activity, syncHealth, isDemoMode, sourceBreakdown } from '@/lib/admin-data';
+import TrafficSources, { mergeSources } from '@/components/TrafficSources';
 import { cohortStatus } from '@/lib/settings';
 import { Stat, PageHead, Pill, Empty, pct, epc, delta } from '@/components/ui';
 import { fmt } from '@/lib/money';
@@ -16,7 +17,7 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
   const demoOnly = await isDemoMode();
   const demo = sp.view === 'demo' || (sp.view !== 'real' && demoOnly);
   const r = rangeFor(sp.range ?? 'month', sp.from, sp.to);
-  const [t, lb, offers, feed, health, cohort] = await Promise.all([totals(r, demo), leaderboard(r, demo), offerPerformance(r, demo), activity(demo), syncHealth(), cohortStatus()]);
+  const [t, lb, offers, feed, health, cohort, srcRows] = await Promise.all([totals(r, demo), leaderboard(r, demo), offerPerformance(r, demo), activity(demo), syncHealth(), cohortStatus(), sourceBreakdown(r, demo)]);
   const c = t.cur, p = t.prev;
   const qs = (o: Record<string, string>) => '?' + new URLSearchParams({ ...(sp.view ? { view: sp.view } : {}), ...o });
   return (
@@ -80,6 +81,8 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
             </li>))}</ul> : <p className="mt-3 text-sm text-muted">Clicks and conversions appear here as they happen.</p>}
         </div>
       </section>
+
+      <section className="mt-6"><TrafficSources rows={mergeSources(srcRows.map((x: any) => ({ key: x.k, clicks: x.clicks, uniques: x.uniques, conversions: x.conv, value: x.gross })))} valueLabel="Gross" title={`Traffic sources · ${r.label}`} /></section>
     </>
   );
 }

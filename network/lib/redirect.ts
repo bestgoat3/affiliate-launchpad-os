@@ -28,7 +28,7 @@ export async function handleRedirect(req: NextRequest, link: ResolvedLink | null
   const input = {
     link, clickId, ip, ua: req.headers.get('user-agent') ?? '', referrer: req.headers.get('referer') ?? '',
     country: req.headers.get('x-vercel-ip-country') ?? req.headers.get('cf-ipcountry') ?? '',
-    region: req.headers.get('x-vercel-ip-country-region') ?? '', utm,
+    region: req.headers.get('x-vercel-ip-country-region') ?? '', utm, src: sp.get('src'),
   };
   // Log after the response is sent so the redirect never waits on the database write.
   after(() => logClick(input).catch((e) => console.error('click log failed', e)));

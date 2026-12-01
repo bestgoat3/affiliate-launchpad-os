@@ -243,7 +243,23 @@ export async function saveSettings(fd: FormData) {
   await setSetting('legal_entity', s(fd, 'legal_entity', 200));
   await setSetting('legal_address', s(fd, 'legal_address', 300));
   await setSetting('cohort_cap', Math.max(0, Math.min(100000, Number(s(fd, 'cohort_cap')) || 0)));
-  await setSetting('booking_url', s(fd, 'booking_url', 500));
+  if (fd.has('booking_tz')) {
+    const { normalizeBookingSettings, DAY_KEYS } = await import('@/lib/booking/slots');
+    const { isValidTz } = await import('@/lib/booking/tz');
+    const tzv = s(fd, 'booking_tz', 60);
+    if (!isValidTz(tzv)) redirect('/admin/settings?error=tz');
+    const availability: Record<string, { start: string; end: string }[]> = {};
+    for (const d of DAY_KEYS) availability[d] = s(fd, `booking_day_${d}`, 200).split(',').map((x) => x.trim()).filter(Boolean)
+      .map((x) => { const [a, b] = x.split('-').map((y) => y.trim()); return { start: a, end: b }; }).filter((r) => r.start && r.end);
+    const meeting = s(fd, 'booking_meeting', 300);
+    const ics = s(fd, 'booking_ics', 1000);
+    await setSetting('booking', normalizeBookingSettings({
+      timezone: tzv, availability: availability as any, slot_minutes: Number(s(fd, 'booking_slot')), buffer_minutes: Number(s(fd, 'booking_buffer')),
+      min_notice_hours: Number(s(fd, 'booking_notice')), window_days: Number(s(fd, 'booking_window')),
+      meeting_link: /^https:\/\//.test(meeting) ? meeting : '', owner_calendar_email: /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(s(fd, 'booking_owner_email', 200)) ? s(fd, 'booking_owner_email', 200).toLowerCase() : '',
+      busy_ics_url: /^https:\/\//.test(ics) ? ics : '',
+    }));
+  }
   await setSetting('default_cut_bps', bps(s(fd, 'default_cut_bps') || '3000'));
   const tpl = s(fd, 'subid_template', 300);
   if (!tpl.includes('{click_id}')) redirect('/admin/settings?error=subid');
@@ -294,3 +310,24 @@ export async function decideInfo(fd: FormData) { return withDecision('info')(fd)
 export async function decideCallDone(fd: FormData) { return withDecision('call_done')(fd); }
 export async function clearFlag(fd: FormData) { fd.set('status', 'cleared'); return resolveFlag(fd); }
 export async function confirmFlag(fd: FormData) { fd.set('status', 'confirmed'); return resolveFlag(fd); }
+
+export async function savePartnerSocials(fd: FormData) {
+  const admin = await requireAdmin();
+  const id = s(fd, 'id');
+  const { socialsFromForm } = await import('@/lib/socials');
+  const socials = socialsFromForm(fd);
+  const { cleanAvatarUrl } = await import('@/lib/creator-page');
+  await q(`update partners set socials=$2, avatar_url=$3 where id=$1`, [id, JSON.stringify(socials), cleanAvatarUrl(s(fd, 'avatar_url', 500))]);
+  await audit(admin, 'partner.socials', id, { count: socials.length });
+  revalidatePath(`/admin/partners/${id}`);
+}
+
+export async function bookingOutcome(fd: FormData) {
+  const admin = await requireAdmin();
+  const { setBookingOutcome } = await import('@/lib/booking/service');
+  const outcome = s(fd, 'outcome') === 'no_show' ? 'no_show' : 'done';
+  await setBookingOutcome(s(fd, 'booking_id'), outcome, admin.email);
+  await audit(admin, `booking.${outcome}`, s(fd, 'booking_id'));
+  revalidatePath('/admin/applications');
+  redirect(s(fd, 'back', 200) || '/admin/applications');
+}

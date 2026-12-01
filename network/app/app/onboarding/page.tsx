@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation';
+import SocialsFields from '@/components/SocialsFields';
 import { Aurora, Logo, Field, Pill } from '@/components/ui';
 import { requirePartner } from '@/lib/auth';
 import { asPartner, one } from '@/lib/db';
@@ -15,7 +16,7 @@ export default async function Onboarding({ searchParams }: { searchParams: Promi
   const { partner } = await requirePartner({ allowOnboarding: true });
   if (partner.status === 'active') redirect('/app');
   const b = await brand();
-  const ob = (await one(`select onboarding, display_name, leaderboard_opt_in from partners where id=$1`, [partner.id]))!;
+  const ob = (await one(`select onboarding, display_name, leaderboard_opt_in, socials from partners where id=$1`, [partner.id]))!;
   const o = ob.onboarding ?? {};
   const offers = await asPartner(partner.id, (t) => t.query(`select id, name, vertical, net_payout_cents, payout_is_estimate from partner_offer_catalog()`));
   const steps = [
@@ -56,7 +57,8 @@ export default async function Onboarding({ searchParams }: { searchParams: Promi
                   )}
                   {i === 1 && (
                     <form action={saveProfile} className="space-y-4">
-                      <Field label="Display name" hint="Shown on the leaderboard if you opt in."><input className="input" name="display_name" defaultValue={ob.display_name} required /></Field>
+                      <Field label="Display name" hint="Shown on your profile page, and on the leaderboard if you opt in."><input className="input" name="display_name" defaultValue={ob.display_name} required /></Field>
+                      <SocialsFields socials={ob.socials ?? []} />
                       <Field label="Main platform"><select className="input" name="platform">{['TikTok', 'Instagram', 'YouTube', 'Facebook', 'Email', 'Other'].map((x) => <option key={x}>{x}</option>)}</select></Field>
                       <label className="flex items-center gap-3 text-sm"><input type="checkbox" name="leaderboard" defaultChecked={ob.leaderboard_opt_in} className="h-4 w-4 accent-[#5B2EFF]" />Show me on the partner leaderboard (display name only)</label>
                       <button className="btn-primary">Save profile</button>

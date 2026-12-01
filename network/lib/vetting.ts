@@ -1,4 +1,5 @@
 import { fallbackAvatar } from './creator-profile';
+import { normalizeSocials } from './socials';
 import { q, one, tx } from './db';
 import { sha256, randomToken, hashPassword } from './auth';
 import { sendEmail, alertOwner } from './email';
@@ -131,6 +132,16 @@ export async function acceptInvite(token: string, opts: { email: string; passwor
     if (avatar) await t.query(`update partners set avatar_url=$2 where id=$1`, [partner.id, avatar]);
     await t.query(`update invites set progress = progress || jsonb_build_object('step','account_created','step_name','Account created'), last_activity_at=now() where id=$1`, [inv.id]);
     if (inv.application_id) {
+      const appRow = (await t.query(`select answers from applications where id=$1`, [inv.application_id]))[0];
+      // Socials typed in the invite steps win; otherwise use the ones from the application.
+      const appSocials = normalizeSocials(appRow?.answers?.socials ?? []);
+      if (!socials.length && appSocials.length) {
+        await t.query(`update partners set socials=$2 where id=$1`, [partner.id, JSON.stringify(appSocials)]);
+        if (!moved) {
+          const fa = fallbackAvatar(appSocials as any);
+          if (fa) await t.query(`update partners set avatar_url=$2 where id=$1 and avatar_url is null`, [partner.id, fa]);
+        }
+      }
       await t.query(`update applications set stage='account_setup', partner_id=$2, updated_at=now() where id=$1`, [inv.application_id, partner.id]);
       await t.query(`insert into application_events(application_id, stage) values ($1,'account_setup')`, [inv.application_id]);
     }
@@ -182,7 +193,7 @@ export async function submitApplication(appId: string): Promise<{ score: number;
   if (app.stage === 'started') {
     await setStage(appId, 'applied');
     await setStage(appId, 'auto_scored', 'system', `Score ${r.score}`);
-    await sendEmail('application_received', app.email, { name: app.name || 'there' }, appId);
+    await sendEmail('application_received', app.email, { name: app.name || 'there', booking_url: `${appUrl()}/apply/book?t=${encodeURIComponent(app.resume_token)}` }, appId);
     await alertOwner(`New application: ${app.name} (score ${r.score})`, `${app.name} <${app.email}> applied. Flags: ${r.flags.join('; ') || 'none'}.`);
   }
   return r;
@@ -204,7 +215,7 @@ export async function handleBooking(evt: { event: string; email: string; startTi
     await q(`update applications set call_at=null, updated_at=now() where id=$1`, [app.id]);
     if (app.stage === 'call_booked') await setStage(app.id, 'auto_scored', 'calendly', 'Call canceled');
   } else if (evt.event === 'invitee_no_show.created') {
-    await sendEmail('no_show_rebook', app.email, { name: app.name }, app.id);
+    await sendEmail('no_show_rebook', app.email, { name: app.name, booking_url: `${appUrl()}/apply/book?t=${encodeURIComponent(app.resume_token)}` }, app.id);
     await q(`insert into application_events(application_id, stage, note, actor) values ($1,$2,'No-show','calendly')`, [app.id, app.stage]);
   }
   return app.id;

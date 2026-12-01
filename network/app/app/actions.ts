@@ -55,3 +55,12 @@ export async function toggleLeaderboard() {
   await q(`update partners set leaderboard_opt_in = not leaderboard_opt_in where id=$1`, [partner.id]);
   revalidatePath('/app');
 }
+
+export async function saveSocials(fd: FormData) {
+  const { partner } = await requirePartner();
+  const { socialsFromForm } = await import('@/lib/socials');
+  const { cleanAvatarUrl } = await import('@/lib/creator-page');
+  await q(`update partners set socials=$2, avatar_url=$3 where id=$1`, [partner.id, JSON.stringify(socialsFromForm(fd)), cleanAvatarUrl(String(fd.get('avatar_url') ?? ''))]);
+  revalidatePath('/app/links');
+  revalidatePath(`/c/${partner.slug}`);
+}

@@ -444,6 +444,22 @@ grant execute on function partner_leaderboard() to app_partner;
 alter table sessions add column if not exists mfa_ok boolean not null default true;
 alter table users add column if not exists totp_pending text;
 
+-- Traffic source per click / page event (tiktok, instagram, youtube, ... see lib/sources.ts).
+alter table clicks add column if not exists source text;
+alter table clicks add column if not exists referrer_host text;
+alter table page_events add column if not exists source text;
+update clicks set source = coalesce(nullif(utm->>'source',''), 'direct') where source is null;
+create index if not exists clicks_partner_source on clicks(partner_id, source);
+grant select (source, referrer_host) on clicks to app_partner;
+
+-- Public social profiles shown on the creator profile page (/c/{slug}); see lib/socials.ts.
+alter table partners add column if not exists socials jsonb not null default '[]';
+alter table partners add column if not exists avatar_url text;
+grant select (socials, avatar_url) on partners to app_partner;
+
+-- Profile page views are not tied to one offer; `page` says which page produced the event.
+alter table page_events alter column offer_id drop not null;
+alter table page_events add column if not exists page text not null default 'bridge';
 grant execute on function posted_cutoff() to app_partner;
 grant execute on function report_tz() to app_partner;
 -- Admin revenue reads go through this view so unposted revenue never leaks into totals.
@@ -476,3 +492,23 @@ create table if not exists job_claims (
   claimed_at timestamptz not null default now(),
   primary key (kind, period)
 );
+
+-- On-site booking (no Calendly): one row per scheduled call. A slot can hold only one live booking.
+create table if not exists bookings (
+  id uuid primary key default gen_random_uuid(),
+  application_id uuid not null references applications(id) on delete cascade,
+  starts_at timestamptz not null,
+  ends_at timestamptz not null,
+  status text not null default 'booked' check (status in ('booked','cancelled','no_show','done')),
+  ics_uid text not null unique,
+  sequence integer not null default 0,
+  attendee_tz text,
+  note text not null default '',
+  phone text not null default '',
+  reminders_sent jsonb not null default '[]',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create unique index if not exists bookings_one_per_slot on bookings(starts_at) where status = 'booked';
+create unique index if not exists bookings_one_live_per_app on bookings(application_id) where status = 'booked';
+alter table emails add column if not exists attachments jsonb not null default '[]';

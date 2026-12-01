@@ -9,6 +9,7 @@ import { createLink } from '@/lib/links';
 import { ensureDefaultLinks } from '@/lib/autolinks';
 import { appUrl } from '@/lib/settings';
 import { QUIZ } from '@/lib/quiz';
+import { socialsFromForm } from '@/lib/socials';
 
 
 async function patch(partnerId: string, obj: Record<string, unknown>) {
@@ -28,7 +29,7 @@ export async function saveProfile(fd: FormData) {
   const { partner } = await requirePartner({ allowOnboarding: true });
   const display = String(fd.get('display_name') ?? '').trim().slice(0, 60);
   if (display.length < 2) redirect('/app/onboarding?error=profile');
-  await q(`update partners set display_name=$2, leaderboard_opt_in=$3 where id=$1`, [partner.id, display, fd.get('leaderboard') === 'on']);
+  await q(`update partners set display_name=$2, leaderboard_opt_in=$3, socials=$4 where id=$1`, [partner.id, display, fd.get('leaderboard') === 'on', JSON.stringify(socialsFromForm(fd))]);
   await patch(partner.id, { profile: { done_at: new Date().toISOString(), primary_platform: String(fd.get('platform') ?? '').slice(0, 40) } });
 }
 

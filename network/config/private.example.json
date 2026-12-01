@@ -12,5 +12,7 @@
   "owner_name_tokens": [
     "firstname",
     "lastname"
-  ]
+  ],
+  "owner_calendar_email": "you@gmail.com",
+  "busy_ics_url": "https://calendar.google.com/calendar/ical/.../private-.../basic.ics"
 }

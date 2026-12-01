@@ -9,8 +9,24 @@ export const DEFAULT_TEMPLATES: Record<string, { subject: string; body: string }
     subject: 'Your call is booked',
     body: `You are booked with the {{brand}} partnerships team for {{call_time}}.\n\nCome ready to talk about your audience, the content you make, and your goals for the next 90 days.`,
   },
-  call_reminder_24h: { subject: 'Your call is tomorrow', body: `Quick reminder: your {{brand}} call is at {{call_time}}.` },
-  call_reminder_1h: { subject: 'Your call starts in 1 hour', body: `Your {{brand}} call starts at {{call_time}}. See you soon.` },
+  call_booked: {
+    subject: 'Booked: your {{brand}} call, {{call_time}}',
+    body: `You're booked with the {{brand}} partnerships team.\n\nWhen: {{call_time}} ({{duration}} minutes)\nWhere: {{meeting_line}}\n\nThe calendar invite is attached, so it lands in your calendar automatically. Come ready to talk about your audience, the content you make, and your goals for the next 90 days.\n\n[button: Add to Google Calendar | {{gcal_url}}]\n\nNeed a different time?\n\n[button: Reschedule or cancel | {{manage_url}}]`,
+  },
+  call_rescheduled: {
+    subject: 'Updated: your {{brand}} call is now {{call_time}}',
+    body: `Your call has moved to {{call_time}} ({{duration}} minutes).\nWhere: {{meeting_line}}\n\nThe updated invite is attached and replaces the old one in your calendar.\n\n[button: Reschedule or cancel | {{manage_url}}]`,
+  },
+  call_cancelled: {
+    subject: 'Cancelled: your {{brand}} call',
+    body: `Your call on {{call_time}} is cancelled and removed from your calendar. Whenever you're ready, pick a new time:\n\n[button: Book a new time | {{manage_url}}]`,
+  },
+  owner_call_booked: {
+    subject: '{{action}}: {{name}}, {{call_time}}',
+    body: `{{name}} ({{email}}) {{action_lower}} a qualification call.\n\nWhen: {{call_time}}\nScore: {{score}}\nAudience: {{audience}}\nNiche: {{niche}}\nNote: {{note}}\n\nThe calendar invite is attached and goes straight to your calendar.\n\n[button: Open application | {{admin_url}}]`,
+  },
+  call_reminder_24h: { subject: 'Your call is tomorrow', body: `Quick reminder: your {{brand}} call is at {{call_time}}.\n\nWhere: {{meeting_line}}\n\n[button: Reschedule or cancel | {{manage_url}}]` },
+  call_reminder_1h: { subject: 'Your call starts in 1 hour', body: `Your {{brand}} call starts at {{call_time}}. See you soon.\n\nWhere: {{meeting_line}}` },
   booking_nudge: {
     subject: 'Finish your application: book your call',
     body: `Your application is in, but you have not booked your call yet. Spots in the founding cohort are limited.\n\n[button: Book your call | {{booking_url}}]`,
