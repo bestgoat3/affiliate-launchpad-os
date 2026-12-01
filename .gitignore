@@ -37,3 +37,4 @@ network/.next/
 network/data/
 network/.env*
 network/config/private.json
+research/private/
