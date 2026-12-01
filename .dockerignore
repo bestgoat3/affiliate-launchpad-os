@@ -1,0 +1,9 @@
+**/node_modules
+**/.next
+network/data
+network/config/private.json
+network/e2e/*.png
+business-os
+landing-page
+research
+.git

@@ -179,9 +179,15 @@ export async function ensureDefaults(d: Exec): Promise<void> {
   for (const [key, t] of Object.entries(DEFAULT_TEMPLATES)) {
     await d.query(`insert into email_templates(key, subject, body) values ($1,$2,$3) on conflict (key) do nothing`, [key, t.subject, t.body]);
   }
-  // Owner account: created from env on first boot; password set via invite-style link printed to the console.
+  // Owner account: created from env on first boot. OWNER_PASSWORD only sets a password when none exists yet
+  // (remove the variable after first login). Admin then must enroll two-factor before /admin opens.
   const ownerEmail = process.env.OWNER_EMAIL;
   if (ownerEmail) {
     await d.query(`insert into users(email, name, role, email_verified_at) values (lower($1), 'Owner', 'owner', now()) on conflict (email) do nothing`, [ownerEmail]);
+    const pw = process.env.OWNER_PASSWORD;
+    if (pw && pw.length >= 12) {
+      const { hashPassword } = await import('./auth');
+      await d.query(`update users set password_hash=$2 where email=lower($1) and password_hash is null`, [ownerEmail, hashPassword(pw)]);
+    }
   }
 }

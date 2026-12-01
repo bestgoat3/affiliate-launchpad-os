@@ -404,3 +404,7 @@ language sql stable security definer set search_path = public as $$
 $$;
 revoke all on function partner_leaderboard() from public;
 grant execute on function partner_leaderboard() to app_partner;
+
+-- Admin two-factor: sessions start unverified for owner/admin until a TOTP code is entered.
+alter table sessions add column if not exists mfa_ok boolean not null default true;
+alter table users add column if not exists totp_pending text;

@@ -34,7 +34,10 @@ export function passwordProblem(pw: string): string | null {
 
 export async function createSession(userId: string): Promise<void> {
   const token = randomToken();
-  await q(`insert into sessions(id, user_id, expires_at) values ($1,$2, now() + interval '${SESSION_DAYS} days')`, [sha256(token), userId]);
+  // Owner/admin sessions start unverified: /login/2fa must accept a TOTP code before admin pages open.
+  const u = await one<{ role: Role }>(`select role from users where id=$1`, [userId]);
+  const mfaOk = u?.role === 'partner';
+  await q(`insert into sessions(id, user_id, expires_at, mfa_ok) values ($1,$2, now() + interval '${SESSION_DAYS} days', $3)`, [sha256(token), userId, mfaOk]);
   (await cookies()).set(SESSION_COOKIE, token, {
     httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', path: '/', maxAge: SESSION_DAYS * 86400,
   });
@@ -57,7 +60,21 @@ export async function requireAdmin(): Promise<SessionUser> {
   const u = await currentUser();
   if (!u) redirect('/login?next=/admin');
   if (u.role !== 'owner' && u.role !== 'admin') redirect('/app');
+  if (!(await sessionMfaOk())) redirect('/login/2fa');
   return u;
+}
+
+/** True when this session passed two-factor (always true for partner sessions). */
+export async function sessionMfaOk(): Promise<boolean> {
+  const t = (await cookies()).get(SESSION_COOKIE)?.value;
+  if (!t) return false;
+  const r = await one<{ mfa_ok: boolean }>(`select mfa_ok from sessions where id=$1 and expires_at > now()`, [sha256(t)]);
+  return !!r?.mfa_ok;
+}
+
+export async function markSessionMfaOk(): Promise<void> {
+  const t = (await cookies()).get(SESSION_COOKIE)?.value;
+  if (t) await q(`update sessions set mfa_ok=true where id=$1`, [sha256(t)]);
 }
 
 export async function requirePartner(opts: { allowOnboarding?: boolean } = {}): Promise<{ user: SessionUser; partner: PartnerRow }> {

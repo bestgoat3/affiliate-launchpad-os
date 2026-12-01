@@ -1,5 +1,13 @@
 const { chromium } = require('playwright');
 const B = process.env.BASE_URL ?? 'http://localhost:3100';
+const crypto = require('node:crypto');
+function totp(secret) {
+  const A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'; let bits = 0, val = 0; const out = [];
+  for (const c of secret) { val = (val << 5) | A.indexOf(c); bits += 5; if (bits >= 8) { out.push((val >>> (bits - 8)) & 255); bits -= 8; } }
+  const msg = Buffer.alloc(8); msg.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000)));
+  const h = crypto.createHmac('sha1', Buffer.from(out)).update(msg).digest(); const o = h[h.length - 1] & 15;
+  return String((((h[o] & 127) << 24) | (h[o + 1] << 16) | (h[o + 2] << 8) | h[o + 3]) % 1000000).padStart(6, '0');
+}
 (async () => {
   const browser = await chromium.launch();
   const errors = [];
@@ -27,7 +35,12 @@ const B = process.env.BASE_URL ?? 'http://localhost:3100';
 
   // 2. Owner approves
   await page.goto(B + '/login'); await page.fill('[name=email]', 'owner@example.com'); await page.fill('[name=password]', 'ownerpass123'); await page.click('button:has-text("Log in")');
-  await page.waitForURL(/\/admin/); step('owner login');
+  await page.waitForURL(/\/login\/2fa/);
+  if ((await page.goto(B + '/admin')) && !page.url().includes('/login/2fa')) throw new Error('admin opened without 2FA');
+  const key = (await page.locator('text=/Key: [A-Z2-7]+/').innerText()).split('Key: ')[1].trim();
+  await page.fill('[name=code]', '000000'); await page.click('button:has-text("Verify")'); await page.waitForURL(/error=code/); step('wrong 2FA code rejected');
+  await page.fill('[name=code]', totp(key)); await page.click('button:has-text("Verify")');
+  await page.waitForURL(/\/admin/); step('owner login with 2FA enrollment');
   for (const p of ['/admin', '/admin?view=real', '/admin/applications', '/admin/applications?tab=table', '/admin/applications?tab=invites', '/admin/partners?view=demo', '/admin/offers', '/admin/payouts', '/admin/sync', '/admin/emails', '/admin/emails?tab=templates', '/admin/settings', '/admin/audit']) {
     const r = await page.goto(B + p); if (r.status() !== 200) throw new Error(p + ' ' + r.status());
   }

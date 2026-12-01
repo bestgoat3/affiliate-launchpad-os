@@ -15,5 +15,5 @@ export async function login(fd: FormData) {
   if (!u || !verifyPassword(pw, u.password_hash)) redirect('/login?error=invalid');
   await createSession(u.id);
   const safeNext = next.startsWith('/') && !next.startsWith('//') ? next : null;
-  redirect(safeNext ?? (u.role === 'partner' ? '/app' : '/admin'));
+  redirect(u.role === 'partner' ? (safeNext ?? '/app') : '/login/2fa');
 }
