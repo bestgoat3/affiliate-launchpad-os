@@ -39,3 +39,6 @@ network/.env*
 network/config/private.json
 research/private/
 network/*.tsbuildinfo
+
+# Agent worktrees
+.claude/worktrees/
