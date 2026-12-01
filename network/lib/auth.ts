@@ -64,6 +64,13 @@ export async function requireAdmin(): Promise<SessionUser> {
   return u;
 }
 
+/** Route-handler variant of requireAdmin: the owner/admin user when signed in with two-factor done, else null (caller returns 403). */
+export async function adminForRoute(): Promise<SessionUser | null> {
+  const u = await currentUser();
+  if (!u || (u.role !== 'owner' && u.role !== 'admin')) return null;
+  return (await sessionMfaOk()) ? u : null;
+}
+
 /** True when this session passed two-factor (always true for partner sessions). */
 export async function sessionMfaOk(): Promise<boolean> {
   const t = (await cookies()).get(SESSION_COOKIE)?.value;

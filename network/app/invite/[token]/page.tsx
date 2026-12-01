@@ -94,6 +94,7 @@ export default async function Invite({ params, searchParams }: { params: Promise
                 <Field label="Country"><select className="input" name="country" defaultValue={p.country || 'United States'}>{COUNTRIES.map((c) => <option key={c}>{c}</option>)}</select></Field>
                 <Field label="State (US)" hint="Most offers are available to US residents and US audiences only."><select className="input" name="state" defaultValue={p.state ?? ''}><option value="">Select state</option>{US_STATES.map((s) => <option key={s}>{s}</option>)}</select></Field>
               </div>
+              <label className="flex items-start gap-2.5 text-sm text-muted"><input type="checkbox" name="sms_opt_in" defaultChecked={!!p.sms_opt_in} className="mt-0.5 accent-[#5B2EFF]" /><span>Text me partner updates (payout reminders, new offers). Up to a few messages a month. Reply STOP any time.</span></label>
               <Footer formId={formId} token={token} step={step.id} />
             </form>
           )}

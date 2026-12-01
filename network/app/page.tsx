@@ -11,7 +11,7 @@ export const dynamic = 'force-dynamic';
 const FAQ: [string, string][] = [
   ['How much can I earn?', "It depends on your audience, your content and the offer. We don't guarantee any income. Inside, each offer shows exactly what you earn per approved action, and the simulator above gives a rough estimate. Treat it as a guess, not a promise."],
   ['How much of the payout do I keep?', 'You keep 70% of what the advertiser pays for each approved action. We keep 30% to run tracking, advertiser partnerships, compliance review and support. The number you see on each offer is already your share.'],
-  ['When do I get paid?', 'Once the advertiser approves a conversion, it moves to approved and is paid on the next payout date. Your dashboard shows the status of every conversion, so you never have to guess.'],
+  ['When do I get paid?', "Once the advertiser approves a conversion, it moves to approved and is paid on the 30th of the month after it's approved (net 30). Your dashboard shows the status of every conversion and your next payout date, so you never have to guess."],
   ['Why would a conversion be declined or reversed?', "Common reasons: the person didn't finish signing up, didn't qualify, or was a duplicate. Every reversal shows in your dashboard, and you can ask us to review it."],
   ['Do I need a big following?', 'No. We care more about whether your audience fits the offer than follower count. Small, trusted audiences often do well with finance offers.'],
   ['What offers can I promote?', 'Finance offers such as business registration, LLC formation, business checking, high-yield savings, personal loans and debt relief. You choose what fits your audience.'],

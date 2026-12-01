@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { requirePartner } from '@/lib/auth';
 import { asPartner } from '@/lib/db';
 import { fmt } from '@/lib/money';
+import { nextPayoutDate, fmtDate } from '@/lib/backup';
 import { Header, Panel } from '@/components/partner/Kit';
 import CountUp from '@/components/partner/CountUp';
 import { IconCheck, IconClock, IconWallet } from '@/components/partner/Icons';
@@ -17,8 +18,6 @@ const STATUS: Record<string, { label: string; cls: string; dot: string }> = {
 const SHOW = 20;
 const KIND: Record<string, string> = { commission: 'Conversion', reversal: 'Reversal', adjustment: 'Adjustment' };
 
-/** Payouts run monthly after advertiser approval; shown as an estimate (the 15th of next month). */
-function nextPayoutDate(now = new Date()): Date { return new Date(now.getFullYear(), now.getMonth() + 1, 15); }
 
 function Illustration({ kind }: { kind: 'conversions' | 'payouts' }) {
   return (
@@ -70,7 +69,8 @@ export default async function Payouts() {
         coalesce(sum(net_cents) filter (where status='paid'),0)::int paid,
         count(*) filter (where status='paid' and kind='commission')::int paid_n from ledger`))[0],
   }));
-  const next = nextPayoutDate();
+  // Net 30: earnings of month M are paid on the 30th of month M+1 (last day of a shorter month).
+  const next = fmtDate(nextPayoutDate()).replace(/, \d{4}$/, '');
   const stages = [
     { key: 'pending', label: 'Pending', sub: 'Waiting on the advertiser', cents: sums.pending, n: sums.pending_n, icon: <IconClock size={16} /> },
     { key: 'approved', label: 'Approved', sub: 'Ready for the next payout', cents: Math.max(0, sums.owed), n: sums.owed_n, icon: <IconWallet size={16} /> },
@@ -88,7 +88,7 @@ export default async function Payouts() {
           <div>
             <div className="text-[11px] font-semibold uppercase tracking-[0.2em] text-iris">Next payout</div>
             <div className="mt-2 text-[44px] font-semibold leading-none tracking-[-0.04em] sm:text-[56px]"><CountUp value={Math.max(0, sums.owed)} money className="num" /></div>
-            <div className="mt-2 text-sm text-pearl/70">Est. {next.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })} · paid monthly after advertiser approval</div>
+            <div className="mt-2 text-sm text-pearl/70">{next} · paid on the 30th of the month after it&apos;s approved (net 30)</div>
           </div>
           <div className="grid grid-cols-2 gap-3 text-sm sm:w-72">
             <div className="rounded-2xl bg-white/5 p-3 ring-1 ring-white/10"><div className="text-pearl/60">Pending</div><div className="num mt-1 text-lg font-semibold"><CountUp value={sums.pending} money /></div></div>
@@ -182,7 +182,7 @@ export default async function Payouts() {
                 </li>
               ))}
             </ol>
-          ) : <Empty kind="payouts" title="No payouts yet" body={`Approved earnings are paid monthly. Your first payout will show here with its date and amount, est. ${next.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}.`} />}
+          ) : <Empty kind="payouts" title="No payouts yet" body={`Approved earnings are paid on the 30th of the month after they're approved (net 30). Your first payout will show here with its date and amount. Next payout date: ${next}.`} />}
         </Panel>
       </section>
     </>

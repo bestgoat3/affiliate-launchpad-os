@@ -103,6 +103,11 @@ export default async function PartnerDetail({ params, searchParams }: { params: 
           <form action={savePartnerSocials} className="card space-y-3"><input type="hidden" name="id" value={id} />
             <SocialsFields socials={normalizeSocials(p.socials ?? [])} rows={3} avatarUrl={p.avatar_url ?? null} />
             <button className="btn-dark btn-sm">Save socials</button></form>
+          <form action={updatePartner} className="card space-y-3"><input type="hidden" name="id" value={id} /><input type="hidden" name="op" value="sms" />
+            <div className="label">Text messages</div>
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="sms_opt_in" defaultChecked={!!p.sms_opt_in} className="accent-[#5B2EFF]" />Opted in to SMS broadcasts</label>
+            <p className="text-xs text-muted">Only tick this when the creator agreed to receive texts. Phone: {p.profile?.phone || 'not on file'}.</p>
+            <button className="btn-dark btn-sm">Save</button></form>
           <form action={updatePartner} className="card space-y-3"><input type="hidden" name="id" value={id} /><input type="hidden" name="op" value="tier" />
             <Field label="Tier"><select name="tier" defaultValue={p.tier} className="input">{tiers.map((t: any) => <option key={t.name}>{t.name}</option>)}</select></Field><button className="btn-dark btn-sm">Save tier</button></form>
           <form action={updatePartner} className="card space-y-3"><input type="hidden" name="id" value={id} /><input type="hidden" name="op" value="access" />

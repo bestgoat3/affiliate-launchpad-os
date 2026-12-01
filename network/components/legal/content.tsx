@@ -75,7 +75,7 @@ function terms(c: LegalCtx): LegalDoc {
       { id: 'disclaimers', title: 'Disclaimers', body: <p>The Site is provided &quot;as is&quot; and &quot;as available&quot;. To the fullest extent permitted by law, we disclaim all warranties, express or implied, including merchantability, fitness for a particular purpose, and non-infringement. We do not promise that the Site will be uninterrupted, error-free, or that any figures shown are accurate for your situation.</p> },
       { id: 'liability', title: 'Limitation of liability', body: <p>To the fullest extent permitted by law, {c.entity} will not be liable for any indirect, incidental, special, consequential, or punitive damages, or for lost profits, data, or goodwill, arising from your use of the Site. Our total liability for any claim related to the Site is limited to one hundred US dollars (US$100). Some jurisdictions do not allow these limits, so they may not fully apply to you.</p> },
       { id: 'indemnity', title: 'Indemnity', body: <p>You agree to defend and indemnify {c.entity} against claims, losses, and costs (including reasonable legal fees) arising from your misuse of the Site or your violation of these Terms.</p> },
-      { id: 'law', title: 'Governing law and disputes', body: <p>These Terms are governed by the laws of the State of [STATE], United States, without regard to conflict-of-law rules. Any dispute will be resolved in the state or federal courts located in [COUNTY, STATE], and you consent to their jurisdiction. Before filing a claim, you agree to contact us first so we can try to resolve it informally within 30 days.</p> },
+      { id: 'law', title: 'Governing law and disputes', body: <p>These terms are governed by applicable law. Before filing a claim, you agree to contact us first so we can try to resolve it informally within 30 days.</p> },
       { id: 'changes', title: 'Changes to these Terms', body: <p>We may update these Terms from time to time. We will change the &quot;Last updated&quot; date above and, for material changes, notify partners by email or in the dashboard. Continued use after changes take effect means you accept them.</p> },
       { id: 'contact', title: 'Contact', body: <Contact c={c} /> },
     ],
@@ -168,7 +168,7 @@ function partnerTerms(c: LegalCtx): LegalDoc {
     keyPoints: [
       'Use only your assigned links, and disclose your commission in every post.',
       'You earn the payout shown in your dashboard for each conversion the advertiser approves.',
-      'Payouts are monthly, after the advertiser approves and pays. Reversed conversions are clawed back.',
+      "Each approved commission is paid on the 30th of the month after it's approved (net 30). Reversed conversions are clawed back.",
       'No fake, incentivized, or misleading traffic, and never promise approval, rates, or income.',
     ],
     sections: [
@@ -192,7 +192,7 @@ function partnerTerms(c: LegalCtx): LegalDoc {
         <li>We may change an Offer&apos;s payout going forward. Changes never reduce amounts already approved.</li>
       </ul> },
       { id: 'payouts', title: 'Payouts', body: <ul>
-        <li>Approved commissions are paid monthly, after the Advertiser or network approves them and we receive payment. Network payment terms typically mean commissions are paid 30 to 60 days after the month they were earned.</li>
+        <li>Approved commissions are paid on the 30th of the month after they are approved (net 30), or on the last day of that month when it has fewer than 30 days. For example, commissions approved in January are paid on February 28 (or 29), and commissions approved in December are paid on January 30.</li>
         <li>Payouts are made through our payments provider. You must complete payout and tax setup (for example a W-9 or W-8BEN) before payment.</li>
         <li>We may hold payment for activity under review for fraud or compliance until the review is complete.</li>
         <li>You are responsible for your own taxes. We may issue tax forms (such as a 1099) as required by law.</li>
@@ -231,7 +231,7 @@ function partnerTerms(c: LegalCtx): LegalDoc {
       { id: 'term', title: 'Term and termination', body: <p>This agreement starts when you e-sign it and continues until either side ends it. You may end it at any time by emailing us. We may end it at any time, with immediate effect for violations. On termination your links stop sending traffic to Offers. Approved commissions earned through compliant traffic before termination remain payable, subject to reversals.</p> },
       { id: 'warranties', title: 'Warranties and indemnity', body: <p>You confirm that you are at least 18, that the information you gave us is accurate, and that your content and traffic comply with this agreement and the law. You agree to defend and indemnify {c.entity} and Advertisers against claims, fines, and costs caused by your content, your traffic, or your breach of this agreement.</p> },
       { id: 'liability', title: 'Limitation of liability', body: <p>To the fullest extent permitted by law, neither party is liable for indirect, incidental, special, or consequential damages, or lost profits. Our total liability under this agreement is limited to the commissions owed to you for the three months before the claim. The program and Dashboard are provided &quot;as is&quot;.</p> },
-      { id: 'law', title: 'Governing law', body: <p>This agreement is governed by the laws of the State of [STATE], United States. Disputes will be resolved in the courts of [COUNTY, STATE]. We may update this agreement by giving you at least 14 days&apos; notice in the Dashboard or by email; continuing to promote Offers after the effective date means you accept the update.</p> },
+      { id: 'law', title: 'Governing law', body: <p>These terms are governed by applicable law. We may update this agreement by giving you at least 14 days&apos; notice in the Dashboard or by email; continuing to promote Offers after the effective date means you accept the update.</p> },
       { id: 'general', title: 'General', body: <p>This agreement, together with the Offer rules shown in your Dashboard, is the entire agreement between us about the program. If any part is unenforceable, the rest stays in effect. You may not assign this agreement without our consent. Notices to us go to <a href={`mailto:${c.email}`}>{c.email}</a>; notices to you go to your account email.</p> },
       { id: 'contact', title: 'Contact', body: <Contact c={c} /> },
     ],

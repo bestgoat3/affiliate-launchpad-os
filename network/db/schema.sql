@@ -691,3 +691,50 @@ create index if not exists emails_created on emails(created_at desc);
 create index if not exists audit_log_at on audit_log(at desc);
 create index if not exists fraud_flags_open on fraud_flags(status) where status = 'open';
 create index if not exists page_events_partner_ts on page_events(partner_id, ts);
+
+-- ============ Nightly backup + partner broadcasts (admin only; app_partner has no grants on these) ============
+alter table emails add column if not exists text_body text;
+create table if not exists backups (
+  id uuid primary key default gen_random_uuid(),
+  taken_at timestamptz not null default now(),
+  data jsonb not null
+);
+create index if not exists backups_taken on backups(taken_at desc);
+alter table backups enable row level security;
+revoke all on backups from app_partner;
+
+-- SMS consent: only partners who opted in can receive SMS broadcasts. Not granted to app_partner.
+alter table partners add column if not exists sms_opt_in boolean not null default false;
+
+create table if not exists broadcasts (
+  id uuid primary key default gen_random_uuid(),
+  channel text not null default 'email' check (channel in ('email','sms')),
+  subject text not null default '',
+  body text not null,
+  segment jsonb not null default '{}',
+  status text not null default 'draft' check (status in ('draft','queued','done','cancelled')),
+  total integer not null default 0,
+  created_by uuid,
+  created_at timestamptz not null default now(),
+  queued_at timestamptz,
+  finished_at timestamptz
+);
+-- One row per recipient: the unique key makes a broadcast idempotent per partner (re-queueing never double-sends).
+create table if not exists broadcast_recipients (
+  id bigserial primary key,
+  broadcast_id uuid not null references broadcasts(id) on delete cascade,
+  partner_id uuid not null references partners(id) on delete cascade,
+  to_addr text not null,
+  status text not null default 'queued' check (status in ('queued','sending','sent','failed')),
+  email_id uuid,
+  error text,
+  claimed_at timestamptz,
+  sent_at timestamptz,
+  unique (broadcast_id, partner_id)
+);
+create index if not exists broadcast_recipients_queue on broadcast_recipients(id) where status = 'queued';
+create index if not exists broadcast_recipients_sent on broadcast_recipients(sent_at);
+alter table broadcasts enable row level security;
+alter table broadcast_recipients enable row level security;
+revoke all on broadcasts from app_partner;
+revoke all on broadcast_recipients from app_partner;

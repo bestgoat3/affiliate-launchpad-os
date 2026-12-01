@@ -9,6 +9,8 @@ const P: Record<string, React.ReactNode> = {
   emails: <><rect x="3" y="5" width="18" height="14" rx="2.5" /><path d="m3.5 6.5 8.5 6.5 8.5-6.5" /></>,
   settings: <><circle cx="12" cy="12" r="3" /><path d="M12 2.75v2.5M12 18.75v2.5M4.6 4.6l1.8 1.8M17.6 17.6l1.8 1.8M2.75 12h2.5M18.75 12h2.5M4.6 19.4l1.8-1.8M17.6 6.4l1.8-1.8" /></>,
   audit: <><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6z" /><path d="m9 12 2 2 4-4" /></>,
+  backup: <><ellipse cx="12" cy="6" rx="7.5" ry="2.75" /><path d="M4.5 6v6c0 1.5 3.4 2.75 7.5 2.75s7.5-1.25 7.5-2.75V6" /><path d="M4.5 12v6c0 1.5 3.4 2.75 7.5 2.75s7.5-1.25 7.5-2.75v-6" /></>,
+  broadcast: <><path d="M4 10.5v3a1 1 0 0 0 1 1h2.5l6 4V5.5l-6 4H5a1 1 0 0 0-1 1z" /><path d="M17 9a4 4 0 0 1 0 6M19.5 6.5a7.5 7.5 0 0 1 0 11" /></>,
   answers: <><rect x="4.5" y="3.5" width="15" height="17" rx="2.5" /><path d="M8.5 8h7M8.5 12h7M8.5 16h4" /></>,
   arrowUp: <path d="M12 19V5m0 0-6 6m6-6 6 6" />,
   arrowDown: <path d="M12 5v14m0 0 6-6m-6 6-6-6" />,
