@@ -15,8 +15,16 @@ export interface ResolvedLink {
   isDemo: boolean;
   /** Offer is live but its link is waiting for a direct brand link (see offer_link_safe). */
   upgrading?: boolean;
-  /** 'direct' redirects to destination; 'comparison' routes via our branded comparison page (never the raw destination). */
-  mode?: 'direct' | 'comparison';
+  /**
+   * Admin setting (offers.destination_mode): 'direct' | 'comparison' | 'auto' (automatic detection via lib/comparison).
+   * The effective mode is decided per request by offerMode() in lib/comparison.ts.
+   */
+  mode?: 'direct' | 'comparison' | 'auto';
+  /**
+   * SERVER-SIDE ONLY: the offer's stored network URL (set when the offer is visible and the partner may promote it),
+   * used to resolve comparison pages. Never redirect to it, render it or log it — direct redirects use `destination`.
+   */
+  offerUrl?: string;
 }
 
 // Small in-memory cache so the redirect never waits on more than one DB round trip, usually zero.
@@ -64,14 +72,17 @@ export async function resolveCode(code: string): Promise<ResolvedLink | null> {
 // Destinations are only used once an admin confirmed they are direct brand links (link_safe); the network's
 // comparison pages can show the publisher's own name, so unconfirmed offers send visitors to a holding page.
 function toResolved(r: any): ResolvedLink {
-  // Direct redirects only for confirmed brand links; comparison-mode offers never expose the raw destination here.
-  const allowed = r.visible && r.link_safe && r.destination_mode !== 'comparison' && (r.offer_access == null || (r.offer_access as string[]).includes(r.offer_id) || (r.offer_access as string[]).includes(r.orig_offer_id));
+  const reachable = !!r.visible && !!r.destination_url && (r.offer_access == null || (r.offer_access as string[]).includes(r.offer_id) || (r.offer_access as string[]).includes(r.orig_offer_id));
+  // Direct redirects only for confirmed brand links (offer_link_safe). Whether the visitor goes direct or through our
+  // branded comparison page is decided per request (lib/redirect.ts); comparison never uses `destination`.
+  const allowed = reachable && !!r.link_safe;
   return {
     linkId: r.link_id, partnerId: r.partner_id, partnerSlug: r.partner_slug, partnerStatus: r.partner_status,
     offerId: r.offer_id, offerSlug: r.offer_slug, subSlug: r.sub_slug ?? null, isDemo: r.is_demo,
     destination: allowed ? r.destination_url : '',
-    upgrading: !!(r.visible && (!r.link_safe || r.destination_mode === 'comparison')),
-    mode: r.destination_mode === 'comparison' ? 'comparison' : 'direct',
+    offerUrl: reachable ? r.destination_url : '',
+    upgrading: !!(r.visible && !r.link_safe),
+    mode: r.destination_mode === 'comparison' || r.destination_mode === 'direct' ? r.destination_mode : 'auto',
   };
 }
 

@@ -626,13 +626,40 @@ alter table offers add column if not exists redirect_to_offer_id uuid references
 -- destination_mode: 'direct' = redirect to the destination (must be link_safe); 'comparison' = route through our
 -- branded per-creator comparison page (see comparison mode), so the network's comparison page is never shown.
 alter table offers add column if not exists destination_mode text not null default 'direct';
+-- 'auto' = detect automatically (lib/comparison.ts: comparison when the Money.com /pr/ link lands on a comparison page).
+-- Older dev databases may have the nullable variant: normalise to NOT NULL with 'auto' standing in for "automatic".
+update offers set destination_mode = 'auto' where destination_mode is null;
+alter table offers alter column destination_mode set default 'direct';
+alter table offers alter column destination_mode set not null;
+do $$ begin
+  if not exists (select 1 from pg_constraint where conname = 'offers_destination_mode_check' and pg_get_constraintdef(oid) like '%auto%') then
+    alter table offers drop constraint if exists offers_destination_mode_check;
+    alter table offers add constraint offers_destination_mode_check check (destination_mode in ('direct','comparison','auto'));
+  end if;
+end $$;
 create or replace function offer_link_safe(o offers) returns boolean language sql immutable as $$
   select coalesce(o.link_safe, o.destination_url !~* '(^|\.)money\.com(/|$)' and o.destination_url !~* '//([a-z0-9-]+\.)*money\.com')
 $$;
 
--- A partner link is usable when the offer has a destination that is either a confirmed direct brand link or runs in comparison mode.
-create or replace function offer_link_ready(o offers) returns boolean language sql immutable as $$
-  select o.destination_url <> '' and (o.destination_mode = 'comparison' or offer_link_safe(o))
+-- ============ Branded comparison pages (lib/comparison.ts) ============
+-- The resolved comparison-page URL contains the publisher's name: server-side only, never sent to a browser.
+create table if not exists offer_lp_cache (
+  offer_id uuid primary key references offers(id) on delete cascade,
+  destination text not null,
+  lp_url text,
+  resolved_at timestamptz not null default now()
+);
+alter table offer_lp_cache enable row level security;   -- no policy, no grant: app_partner can never read it
+
+-- A partner link is usable when the offer has a destination that is either a confirmed direct brand link or runs in
+-- comparison mode (explicitly, or 'auto' with the /pr/ link last resolved to a comparison page). Returns only a boolean;
+-- security definer so callers never need (and never get) read access to offer_lp_cache.
+create or replace function offer_link_ready(o offers) returns boolean language sql stable security definer set search_path = public as $$
+  select o.destination_url <> '' and (
+    o.destination_mode = 'comparison'
+    or (o.destination_mode = 'auto' and exists (select 1 from offer_lp_cache c
+          where c.offer_id = o.id and c.destination = o.destination_url and c.lp_url is not null))
+    or offer_link_safe(o))
 $$;
 
 drop function if exists partner_offer_catalog();

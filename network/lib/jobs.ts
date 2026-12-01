@@ -96,6 +96,8 @@ export async function runHourly(): Promise<Record<string, number>> {
 }
 
 export async function runDaily(): Promise<Record<string, unknown>> {
+  // Keep comparison-page detection fresh for every Money.com offer link (never logs the page address).
+  await import('./comparison').then((m) => m.refreshAllLp()).catch(() => undefined);
   const s = await one(`select
       (select count(*) from applications where submitted_at > now() - interval '1 day') new_apps,
       (select count(*) from applications where call_at::date = (now() at time zone 'America/Los_Angeles')::date) calls_today,

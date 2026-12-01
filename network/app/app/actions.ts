@@ -86,6 +86,15 @@ export async function testLink(code: string): Promise<{ ok: boolean; host?: stri
   const l = await resolveCode(String(code).slice(0, 40));
   if (!l || l.partnerId !== partner.id) return { ok: false, reason: 'This link was not found on your account.' };
   if (l.partnerStatus !== 'active') return { ok: false, reason: 'Your account is not active yet, so links show a holding page.' };
+  if (l.offerUrl) {
+    const { offerMode } = await import('@/lib/comparison');
+    if ((await offerMode(l.offerId, l.offerUrl, l.mode, { allowNetwork: false })) === 'comparison') {
+      const { appUrl } = await import('@/lib/settings');
+      // Visitors land on the creator's branded comparison page; each provider button carries s1/s2/s3.
+      return { ok: true, host: new URL(appUrl()).host, params: ['s1', 's2', 's3'] };
+    }
+  }
+  if (!l.destination && l.upgrading) return { ok: false, reason: "This offer's link is being upgraded. Your link shows a holding page until it is ready." };
   if (!l.destination) return { ok: false, reason: 'This offer is paused right now. Your link shows a holding page until it is back.' };
   const dest = buildDestination(l.destination, await getSetting<string>('subid_template'), {
     click_id: 'test', partner_id: l.partnerId, partner_slug: l.partnerSlug, offer_slug: l.offerSlug, sub_slug: l.subSlug ?? 'main',
