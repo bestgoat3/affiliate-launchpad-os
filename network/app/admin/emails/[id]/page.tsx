@@ -1,0 +1,21 @@
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { one } from '@/lib/db';
+import { PageHead } from '@/components/ui';
+
+export const dynamic = 'force-dynamic';
+export default async function EmailPreview({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
+  const e = await one(`select * from emails where id=$1`, [id]);
+  if (!e) notFound();
+  return (
+    <>
+      <PageHead title={e.subject} sub={`To ${e.to_email} · ${e.template} · ${e.status}`} right={<Link href="/admin/emails" className="btn-ghost btn-sm">Back</Link>} />
+      <div className="grid gap-4 lg:grid-cols-[390px_1fr]">
+        <div><div className="label mb-2">Mobile</div><iframe title="Mobile preview" sandbox="" srcDoc={e.html} className="h-[720px] w-[390px] rounded-xl2 border border-line/10 bg-white" /></div>
+        <div><div className="label mb-2">Desktop</div><iframe title="Desktop preview" sandbox="" srcDoc={e.html} className="h-[720px] w-full rounded-xl2 border border-line/10 bg-white" /></div>
+      </div>
+    </>
+  );
+}

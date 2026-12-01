@@ -1,0 +1,67 @@
+import Link from 'next/link';
+import { q } from '@/lib/db';
+import { getSetting } from '@/lib/settings';
+import { PageHead, Pill, Field } from '@/components/ui';
+import { fmt, netFor } from '@/lib/money';
+import { ownerNameLeak, looksLikePersonalLandingPage, OPAQUE_LINK_HINT } from '@/lib/guard';
+import { saveOffer } from '../actions';
+
+export const dynamic = 'force-dynamic';
+export const metadata = { title: 'Offers' };
+
+export default async function AdminOffers({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
+  const sp = await searchParams;
+  const offers = await q(`select * from offers order by visible desc, featured desc, sort, name`);
+  const cut = await getSetting<number>('default_cut_bps');
+  const tokens = (await getSetting<string[]>('owner_name_tokens')) ?? [];
+  const edit = offers.find((o: any) => o.id === sp.edit);
+  const lines = (a: string[] | null) => (a ?? []).join('\n');
+  return (
+    <>
+      <PageHead title="Offers" sub="AdsByMoney calls these campaigns. Paste each campaign's opaque tracking link to make it live. Partners only ever see their net payout." />
+      {sp.saved && <p className="mb-4 rounded-xl bg-aqua/50 px-4 py-2 text-sm">Offer saved. Links update within 30 seconds.</p>}
+      {edit && (
+        <form action={saveOffer} className="card mb-6 grid gap-4 lg:grid-cols-2">
+          <input type="hidden" name="id" value={edit.id} />
+          <div className="lg:col-span-2 flex items-center justify-between"><h2 className="text-lg font-semibold">Edit: {edit.name}</h2><Link href="/admin/offers" className="text-sm text-muted">Close</Link></div>
+          {sp.error === 'leak' && <p role="alert" className="lg:col-span-2 rounded-xl bg-[#fde2df] px-4 py-3 text-sm text-bad"><b>This link would show your name to visitors.</b> {OPAQUE_LINK_HINT} Tick the box below only if you are sure.</p>}
+          {sp.error === 'url' && <p role="alert" className="lg:col-span-2 text-sm text-bad">That is not a valid http(s) URL.</p>}
+          {sp.error === 'money' && <p role="alert" className="lg:col-span-2 text-sm text-bad">Enter dollar amounts like 700 or 12.50.</p>}
+          <Field label="Name"><input name="name" className="input" defaultValue={edit.name} required /></Field>
+          <Field label="AdsByMoney campaign name" hint="Matches the Campaign column in CSV exports."><input name="network_campaign" className="input" defaultValue={edit.network_campaign ?? ''} /></Field>
+          <Field label="Destination (AdsByMoney tracking link)" hint="Use the opaque secure.money.com/pr/... link. Sub-IDs s1/s2/s3 are added automatically."><input name="destination_url" className="input font-mono text-sm" defaultValue={edit.destination_url} placeholder="https://secure.money.com/pr/..." /></Field>
+          <div className="grid grid-cols-2 gap-3"><Field label="Vertical"><input name="vertical" className="input" defaultValue={edit.vertical} /></Field><Field label="Payout type"><input name="payout_type" className="input" defaultValue={edit.payout_type} /></Field></div>
+          <Field label="Gross payout per conversion ($)" hint={`Partners at 30% see ${fmt(netFor(edit.gross_payout_cents, 3000))}; at 25% see ${fmt(netFor(edit.gross_payout_cents, 2500))}.`}><input name="gross" className="input" defaultValue={(edit.gross_payout_cents / 100).toFixed(2)} /></Field>
+          <div className="grid grid-cols-2 gap-3"><Field label="Est. EPC low ($)"><input name="epc_low" className="input" defaultValue={edit.epc_low_cents != null ? (edit.epc_low_cents / 100).toFixed(2) : ''} /></Field><Field label="Est. EPC high ($)"><input name="epc_high" className="input" defaultValue={edit.epc_high_cents != null ? (edit.epc_high_cents / 100).toFixed(2) : ''} /></Field></div>
+          <div className="flex flex-wrap gap-4 text-sm lg:col-span-2">
+            <label className="flex items-center gap-2"><input type="checkbox" name="estimate" defaultChecked={edit.payout_is_estimate} className="accent-[#5B2EFF]" />Payout is an estimate (shown as &quot;est.&quot;, never on the public site)</label>
+            <label className="flex items-center gap-2"><input type="checkbox" name="visible" defaultChecked={edit.visible} className="accent-[#5B2EFF]" />Visible to partners</label>
+            <label className="flex items-center gap-2"><input type="checkbox" name="featured" defaultChecked={edit.featured} className="accent-[#5B2EFF]" />Featured</label>
+            {sp.error === 'leak' && <label className="flex items-center gap-2 text-bad"><input type="checkbox" name="confirm_leak" className="accent-[#B42318]" />Save anyway</label>}
+          </div>
+          <Field label="What counts as a conversion"><input name="conversion_event" className="input" defaultValue={edit.conversion_event} /></Field>
+          <Field label="Monthly cap (optional)"><input name="monthly_cap" className="input" defaultValue={edit.monthly_cap ?? ''} /></Field>
+          <Field label="Key points (one per line)"><textarea name="key_points" className="input min-h-[90px] py-2 text-sm" defaultValue={lines(edit.key_points)} /></Field>
+          <Field label="Hooks (one per line)"><textarea name="hooks" className="input min-h-[90px] py-2 text-sm" defaultValue={lines(edit.hooks)} /></Field>
+          <Field label="Best traffic (one per line)"><textarea name="best_traffic" className="input min-h-[70px] py-2 text-sm" defaultValue={lines(edit.best_traffic)} /></Field>
+          <Field label="Not allowed (one per line)"><textarea name="banned_traffic" className="input min-h-[70px] py-2 text-sm" defaultValue={lines(edit.banned_traffic)} /></Field>
+          <Field label="Rules"><textarea name="rules" className="input min-h-[70px] py-2 text-sm" defaultValue={edit.rules} /></Field>
+          <Field label="Required disclosure"><textarea name="disclosure" className="input min-h-[70px] py-2 text-sm" defaultValue={edit.disclosure} /></Field>
+          <div className="lg:col-span-2"><button className="btn-primary">Save offer</button></div>
+        </form>
+      )}
+      <div className="card overflow-x-auto">
+        <table className="table"><thead><tr><th>Offer</th><th>Status</th><th className="text-right">Gross</th><th className="text-right">Partner (30%)</th><th>EPC</th><th>Link</th><th></th></tr></thead>
+          <tbody>{offers.map((o: any) => {
+            const leak = ownerNameLeak(o.destination_url, tokens).length > 0 || looksLikePersonalLandingPage(o.destination_url);
+            return <tr key={o.id}><td className="font-medium">{o.name}<div className="text-xs text-muted">{o.network_campaign ?? o.vertical}</div></td>
+              <td className="space-x-1">{o.visible ? <Pill tone="good">live</Pill> : <Pill>hidden</Pill>}{o.featured && <Pill tone="uv">featured</Pill>}{o.payout_is_estimate ? <Pill tone="warn">est.</Pill> : <Pill tone="good">confirmed</Pill>}</td>
+              <td className="num text-right">{fmt(o.gross_payout_cents)}</td><td className="num text-right">{fmt(netFor(o.gross_payout_cents, cut))}</td>
+              <td className="num text-xs">{o.epc_low_cents != null ? `${fmt(o.epc_low_cents, { cents: true })}–${fmt(o.epc_high_cents, { cents: true })}` : '—'}</td>
+              <td className="text-xs">{o.destination_url ? (leak ? <span className="text-bad">Shows your name</span> : <span className="text-good">Set</span>) : <span className="text-muted">Missing</span>}</td>
+              <td><Link href={`?edit=${o.id}`} className="btn-ghost btn-sm">Edit</Link></td></tr>;
+          })}</tbody></table>
+      </div>
+    </>
+  );
+}

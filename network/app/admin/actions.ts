@@ -1,0 +1,272 @@
+'use server';
+import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
+import { q, one } from '@/lib/db';
+import { requireAdmin, audit } from '@/lib/auth';
+import { approveApplication, waitlistApplication, declineApplication, requestInfo, createInvite, setStage, newInviteCode, STAGES, type Stage } from '@/lib/vetting';
+import { setSetting, getSetting } from '@/lib/settings';
+import { parseDollars, CUT_OPTIONS_BPS } from '@/lib/money';
+import { recordPayout, ingestConversion, assignConversion, setConversionStatusById } from '@/lib/ledger';
+import { importConversionsCsv, reconcile } from '@/lib/jobs';
+import { clearLinkCache } from '@/lib/tracking';
+import { sendEmail } from '@/lib/email';
+import { ownerNameLeak, looksLikePersonalLandingPage } from '@/lib/guard';
+import { seedDemo, wipeDemo } from '@/lib/demo';
+
+const s = (fd: FormData, k: string, max = 2000) => String(fd.get(k) ?? '').trim().slice(0, max);
+const bps = (v: string) => { const n = Number(v); if (!Number.isInteger(n) || n < 0 || n > 10000) throw new Error('bad cut'); return n; };
+const back = (fd: FormData, fallback: string) => { const r = s(fd, 'back'); return r.startsWith('/admin') ? r : fallback; };
+
+// ---------- applications ----------
+export async function decideApplication(fd: FormData) {
+  const admin = await requireAdmin();
+  const ids = fd.getAll('id').map(String).filter(Boolean);
+  const decision = s(fd, 'decision');
+  const cut = bps(s(fd, 'cut_bps') || String(await getSetting<number>('default_cut_bps')));
+  const tier = s(fd, 'tier') || 'Associate';
+  const offerAccess = fd.getAll('offer_access').map(String).filter(Boolean);
+  const override = fd.get('override') === 'on';
+  for (const id of ids) {
+    if (decision === 'approve') await approveApplication(id, { cutBps: cut, tier, offerAccess: offerAccess.length ? offerAccess : null, actorId: admin.id, override });
+    else if (decision === 'waitlist') await waitlistApplication(id);
+    else if (decision === 'decline') await declineApplication(id, s(fd, 'reason') || undefined);
+    else if (decision === 'info') await requestInfo(id, s(fd, 'message') || 'Could you share a link to your best-performing post and your audience location breakdown?');
+    else if (decision === 'call_done') await setStage(id, 'call_done', admin.email);
+    else if (STAGES.includes(decision as Stage)) await setStage(id, decision as Stage, admin.email);
+    await audit(admin, `application.${decision}`, id, { cut, tier });
+  }
+  revalidatePath('/admin/applications');
+  redirect(back(fd, '/admin/applications'));
+}
+
+export async function saveApplicationNotes(fd: FormData) {
+  const admin = await requireAdmin();
+  const id = s(fd, 'id');
+  const checklist = Object.fromEntries(fd.getAll('check').map((k) => [String(k), true]));
+  await q(`update applications set notes=$2, checklist=$3, updated_at=now() where id=$1`, [id, s(fd, 'notes', 5000), JSON.stringify(checklist)]);
+  await audit(admin, 'application.notes', id);
+  revalidatePath(`/admin/applications/${id}`);
+}
+
+export async function addCreator(fd: FormData) {
+  const admin = await requireAdmin();
+  const email = s(fd, 'email', 200).toLowerCase();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) redirect('/admin/applications?error=email');
+  if (await one(`select 1 from users where email=$1`, [email])) redirect('/admin/applications?error=exists');
+  await createInvite({ email, name: s(fd, 'name', 120), cutBps: bps(s(fd, 'cut_bps') || '3000'), tier: s(fd, 'tier') || 'Associate', createdBy: admin.id });
+  await audit(admin, 'invite.manual', email);
+  redirect('/admin/applications?invited=1');
+}
+
+export async function resendInvite(fd: FormData) {
+  const admin = await requireAdmin();
+  const inv = await one(`select * from invites where id=$1`, [s(fd, 'id')]);
+  if (inv) {
+    await createInvite({ email: inv.email, name: inv.name, applicationId: inv.application_id, cutBps: inv.cut_bps, tier: inv.tier, offerAccess: inv.offer_access, createdBy: admin.id });
+    await audit(admin, 'invite.resend', inv.email);
+  }
+  revalidatePath('/admin/applications');
+  redirect(back(fd, '/admin/applications'));
+}
+
+export async function revokeInvite(fd: FormData) {
+  const admin = await requireAdmin();
+  const inv = await one(`update invites set revoked_at=now() where id=$1 and used_at is null returning email`, [s(fd, 'id')]);
+  await audit(admin, 'invite.revoke', inv?.email ?? '');
+  revalidatePath('/admin/applications');
+  redirect(back(fd, '/admin/applications'));
+}
+
+export async function createInviteCode(fd: FormData) {
+  const admin = await requireAdmin();
+  const code = newInviteCode();
+  await q(`insert into invite_codes(code, label, max_uses) values ($1,$2,$3)`, [code, s(fd, 'label', 80), Math.max(1, Math.min(500, Number(s(fd, 'max_uses')) || 25))]);
+  await audit(admin, 'invite_code.create', code);
+  revalidatePath('/admin/applications');
+}
+
+// ---------- partners ----------
+export async function updatePartner(fd: FormData) {
+  const admin = await requireAdmin();
+  const id = s(fd, 'id');
+  const op = s(fd, 'op');
+  const p = await one(`select * from partners where id=$1`, [id]);
+  if (!p) redirect('/admin/partners');
+  if (op === 'cut') {
+    const v = bps(s(fd, 'cut_bps'));
+    if (!(CUT_OPTIONS_BPS as readonly number[]).includes(v) && fd.get('custom') !== 'on') throw new Error('cut must be 25% or 30%');
+    await q(`update partners set cut_bps=$2 where id=$1`, [id, v]);
+  } else if (op === 'override') {
+    const offerId = s(fd, 'offer_id');
+    if (s(fd, 'cut_bps') === '') await q(`delete from partner_offer_rates where partner_id=$1 and offer_id=$2`, [id, offerId]);
+    else await q(`insert into partner_offer_rates(partner_id, offer_id, cut_bps) values ($1,$2,$3) on conflict (partner_id, offer_id) do update set cut_bps=excluded.cut_bps`, [id, offerId, bps(s(fd, 'cut_bps'))]);
+  } else if (op === 'pause' || op === 'reactivate' || op === 'remove') {
+    const status = op === 'pause' ? 'paused' : op === 'remove' ? 'removed' : 'active';
+    await q(`update partners set status=$2 where id=$1`, [id, status]);
+    if (op === 'pause' && !p.is_demo) await sendEmail('paused', p.email, { name: p.display_name, reason: s(fd, 'reason') || 'a quality or compliance question' }, id);
+    if (op === 'remove') await q(`delete from sessions where user_id=$1`, [p.user_id]);
+    clearLinkCache();
+  } else if (op === 'notes') {
+    await q(`update partners set notes=$2, compliance_status=$3 where id=$1`, [id, s(fd, 'notes', 5000), s(fd, 'compliance_status', 40) || 'ok']);
+  } else if (op === 'tier') {
+    await q(`update partners set tier=$2 where id=$1`, [id, s(fd, 'tier', 40)]);
+  } else if (op === 'access') {
+    const all = fd.get('all_offers') === 'on';
+    await q(`update partners set offer_access=$2 where id=$1`, [id, all ? null : JSON.stringify(fd.getAll('offer_access').map(String))]);
+    clearLinkCache();
+  }
+  await audit(admin, `partner.${op}`, id, Object.fromEntries(Array.from(fd.entries()).filter(([k]) => !k.startsWith('$')).map(([k, v]) => [k, String(v).slice(0, 200)])));
+  revalidatePath(`/admin/partners/${id}`);
+  redirect(`/admin/partners/${id}?saved=1`);
+}
+
+// ---------- offers ----------
+export async function saveOffer(fd: FormData) {
+  const admin = await requireAdmin();
+  const id = s(fd, 'id');
+  const url = s(fd, 'destination_url', 2000);
+  if (url) { try { const u = new URL(url); if (!/^https?:$/.test(u.protocol)) throw 0; } catch { redirect(`/admin/offers?edit=${id}&error=url`); } }
+  const tokens = await getSetting<string[]>('owner_name_tokens');
+  const leak = ownerNameLeak(url, tokens ?? []);
+  if ((leak.length || looksLikePersonalLandingPage(url)) && fd.get('confirm_leak') !== 'on') redirect(`/admin/offers?edit=${id}&error=leak`);
+  let gross: number, lo: number | null = null, hi: number | null = null;
+  try {
+    gross = parseDollars(s(fd, 'gross') || '0');
+    if (s(fd, 'epc_low')) lo = parseDollars(s(fd, 'epc_low'));
+    if (s(fd, 'epc_high')) hi = parseDollars(s(fd, 'epc_high'));
+  } catch { redirect(`/admin/offers?edit=${id}&error=money`); }
+  const lines = (k: string) => JSON.stringify(s(fd, k, 5000).split('\n').map((x) => x.trim()).filter(Boolean));
+  await q(`update offers set name=$2, vertical=$3, payout_type=$4, gross_payout_cents=$5, payout_is_estimate=$6, destination_url=$7,
+      visible=$8, featured=$9, conversion_event=$10, key_points=$11::jsonb, hooks=$12::jsonb, rules=$13, disclosure=$14, network_campaign=$15,
+      epc_low_cents=$16, epc_high_cents=$17, monthly_cap=$18, best_traffic=$19::jsonb, banned_traffic=$20::jsonb where id=$1`,
+    [id, s(fd, 'name', 120), s(fd, 'vertical', 60), s(fd, 'payout_type', 30), gross!, fd.get('estimate') === 'on', url,
+      fd.get('visible') === 'on' && url !== '', fd.get('featured') === 'on', s(fd, 'conversion_event', 500), lines('key_points'), lines('hooks'),
+      s(fd, 'rules', 2000), s(fd, 'disclosure', 500), s(fd, 'network_campaign', 120) || null, lo, hi, Number(s(fd, 'monthly_cap')) || null, lines('best_traffic'), lines('banned_traffic')]);
+  clearLinkCache();
+  await audit(admin, 'offer.save', id, { gross: gross!, url_set: !!url, leak_ack: leak.length > 0 });
+  redirect('/admin/offers?saved=1');
+}
+
+// ---------- payouts & conversions ----------
+export async function markPaid(fd: FormData) {
+  const admin = await requireAdmin();
+  const r = await recordPayout(s(fd, 'partner_id'), s(fd, 'reference', 120), admin.id);
+  await audit(admin, 'payout.mark_paid', s(fd, 'partner_id'), { amount: r?.amount ?? 0, reference: s(fd, 'reference', 120) });
+  revalidatePath('/admin/payouts');
+  redirect(`/admin/payouts?${r ? 'paid=' + r.amount : 'nothing=1'}`);
+}
+
+export async function setConversionStatus(fd: FormData) {
+  const admin = await requireAdmin();
+  const status = s(fd, 'status');
+  if (['pending', 'approved', 'reversed'].includes(status)) await setConversionStatusById(s(fd, 'id'), status as any);
+  await audit(admin, 'conversion.status', s(fd, 'id'), { status });
+  redirect(back(fd, '/admin/sync'));
+}
+
+export async function approveAllPending(fd: FormData) {
+  const admin = await requireAdmin();
+  const before = s(fd, 'before'); // approve everything that occurred before this date (e.g. matching an AdsByMoney invoice)
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(before)) redirect('/admin/sync?error=date');
+  const rows = await q(`select id from conversions where status='pending' and not is_demo and occurred_at < $1::date`, [before]);
+  for (const r of rows) await setConversionStatusById(r.id, 'approved');
+  await audit(admin, 'conversion.approve_batch', before, { count: rows.length });
+  redirect(`/admin/sync?approved=${rows.length}`);
+}
+
+export async function manualConversion(fd: FormData) {
+  const admin = await requireAdmin();
+  let gross: number;
+  try { gross = parseDollars(s(fd, 'gross')); } catch { redirect('/admin/sync?error=money'); }
+  const r = await ingestConversion({ source: 'manual', partnerId: s(fd, 'partner_id'), offerId: s(fd, 'offer_id'), externalId: s(fd, 'txid') || `manual-${Date.now()}`, status: (s(fd, 'status') || 'pending') as any, grossCents: gross!, raw: { note: s(fd, 'note', 500), by: admin.email } });
+  await audit(admin, 'conversion.manual', r.conversionId ?? '', { gross: gross! });
+  redirect('/admin/sync?manual=1');
+}
+
+export async function importCsv(fd: FormData) {
+  const admin = await requireAdmin();
+  const f = fd.get('file');
+  const text = f && typeof f !== 'string' ? await f.text() : s(fd, 'csv', 2_000_000);
+  if (!text || text.length > 5_000_000) redirect('/admin/sync?error=csv');
+  const r = await importConversionsCsv(text);
+  await audit(admin, 'sync.csv_import', '', { mode: r.mode, rows: r.rows, created: r.created, mismatches: r.mismatches.length });
+  redirect(`/admin/sync?import=${encodeURIComponent(JSON.stringify({ mode: r.mode, rows: r.rows, created: r.created, updated: r.updated, matched: r.matched, mismatches: r.mismatches.length, partnerGaps: r.partnerGaps.length, unattributedCents: r.unattributedCents, errors: r.errors.slice(0, 3) }))}`);
+}
+
+export async function runReconcile(fd: FormData) {
+  const admin = await requireAdmin();
+  let theirs: number;
+  try { theirs = parseDollars(s(fd, 'theirs_gross')); } catch { redirect('/admin/sync?error=money'); }
+  const r = await reconcile(s(fd, 'from'), s(fd, 'to'), Number(s(fd, 'theirs_conversions')) || 0, theirs!);
+  await audit(admin, 'sync.reconcile', `${s(fd, 'from')}..${s(fd, 'to')}`, r);
+  redirect('/admin/sync?reconciled=1');
+}
+
+export async function resolveFlag(fd: FormData) {
+  const admin = await requireAdmin();
+  const status = s(fd, 'status') === 'confirmed' ? 'confirmed' : 'cleared';
+  const f = await one(`update fraud_flags set status=$2 where id=$1 returning *`, [s(fd, 'id'), status]);
+  if (status === 'confirmed' && f?.partner_id && fd.get('pause') === 'on') {
+    const p = await one(`update partners set status='paused' where id=$1 returning email, display_name, is_demo`, [f.partner_id]);
+    if (p && !p.is_demo) await sendEmail('paused', p.email, { name: p.display_name, reason: 'a traffic quality flag' });
+    clearLinkCache();
+  }
+  await audit(admin, `flag.${status}`, s(fd, 'id'));
+  redirect('/admin/sync');
+}
+
+export async function assignUnattributed(fd: FormData) {
+  const admin = await requireAdmin();
+  await assignConversion(s(fd, 'conversion_id'), s(fd, 'partner_id'), s(fd, 'offer_id'));
+  await audit(admin, 'conversion.assign', s(fd, 'conversion_id'), { partner: s(fd, 'partner_id') });
+  redirect('/admin/sync?assigned=1');
+}
+
+// ---------- settings, emails, demo ----------
+export async function saveSettings(fd: FormData) {
+  const admin = await requireAdmin();
+  const brand = await getSetting<any>('brand');
+  const name = s(fd, 'brand_name', 60) || brand.name;
+  const domain = s(fd, 'brand_domain', 120).toLowerCase() || brand.domain;
+  await setSetting('brand', { ...brand, name, domain, link_host: s(fd, 'link_host', 120) || `go.${domain}`, support_email: s(fd, 'support_email', 200) || `partners@${domain}`, pending_choice: false });
+  await setSetting('legal_entity', s(fd, 'legal_entity', 200));
+  await setSetting('legal_address', s(fd, 'legal_address', 300));
+  await setSetting('cohort_cap', Math.max(0, Math.min(100000, Number(s(fd, 'cohort_cap')) || 0)));
+  await setSetting('booking_url', s(fd, 'booking_url', 500));
+  await setSetting('default_cut_bps', bps(s(fd, 'default_cut_bps') || '3000'));
+  const tpl = s(fd, 'subid_template', 300);
+  if (!tpl.includes('{click_id}')) redirect('/admin/settings?error=subid');
+  await setSetting('subid_template', tpl);
+  await setSetting('postback_default_status', s(fd, 'postback_default_status') === 'approved' ? 'approved' : 'pending');
+  await setSetting('owner_name_tokens', s(fd, 'owner_name_tokens', 300).split(',').map((x) => x.trim().toLowerCase()).filter(Boolean));
+  try {
+    await setSetting('tiers', JSON.parse(s(fd, 'tiers', 5000)));
+    await setSetting('scoring', JSON.parse(s(fd, 'scoring', 5000)));
+  } catch { redirect('/admin/settings?error=json'); }
+  await setSetting('alerts', { slack_webhook_url: s(fd, 'slack_webhook_url', 500), daily_digest: true });
+  await audit(admin, 'settings.save', '', { brand: name });
+  revalidatePath('/', 'layout');
+  redirect('/admin/settings?saved=1');
+}
+
+export async function saveTemplate(fd: FormData) {
+  const admin = await requireAdmin();
+  await q(`update email_templates set subject=$2, body=$3, updated_at=now() where key=$1`, [s(fd, 'key', 60), s(fd, 'subject', 300), s(fd, 'body', 10000)]);
+  await audit(admin, 'email_template.save', s(fd, 'key', 60));
+  redirect(`/admin/emails?tab=templates&saved=${s(fd, 'key', 60)}`);
+}
+
+export async function sendTestEmail(fd: FormData) {
+  const admin = await requireAdmin();
+  await sendEmail(s(fd, 'key', 60), admin.email, { name: 'Test Partner', email: admin.email, invite_url: '#', url: '#', call_time: 'Tomorrow, 10:00 AM PT', net: '$490', offer: 'Business Registration', days: '7', month: 'November', pending: '$0', approved: '$0', paid: '$0', reason: 'a review', message: 'Example question', clicks: '120', conversions: '3', expires: 'in 7 days', new_apps: '2', calls_today: '1', waiting: '3', top_partner: 'Jordan', sync: 'ok', title: 'Test alert' });
+  await audit(admin, 'email.test', s(fd, 'key', 60));
+  redirect(`/admin/emails?tested=${s(fd, 'key', 60)}`);
+}
+
+export async function demoAction(fd: FormData) {
+  const admin = await requireAdmin();
+  if (s(fd, 'op') === 'wipe') await wipeDemo(); else await seedDemo();
+  await audit(admin, `demo.${s(fd, 'op') || 'seed'}`);
+  revalidatePath('/admin', 'layout');
+  redirect('/admin?demo=1');
+}

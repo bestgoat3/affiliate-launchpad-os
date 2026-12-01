@@ -1,0 +1,93 @@
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { q, one } from '@/lib/db';
+import { getSetting } from '@/lib/settings';
+import { PageHead, Pill, Stat, Field, Empty, pct, epc } from '@/components/ui';
+import { fmt } from '@/lib/money';
+import { linkUrls } from '@/lib/links';
+import { updatePartner, setConversionStatus } from '../../actions';
+
+export const dynamic = 'force-dynamic';
+
+export default async function PartnerDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string>> }) {
+  const { id } = await params;
+  const sp = await searchParams;
+  if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
+  const p = await one(`select * from partners where id=$1`, [id]);
+  if (!p) notFound();
+  const dim = ['source', 'device', 'country', 'hour', 'link', 'offer', 'os'].includes(sp.dim) ? sp.dim : 'offer';
+  const DIM: Record<string, string> = { source: `coalesce(c.utm->>'source','direct')`, device: `coalesce(c.device,'?')`, country: `coalesce(c.country,'??')`, hour: `lpad(extract(hour from c.ts)::text,2,'0')||':00'`, link: `coalesce(lk.label,'Main link')`, offer: `o.name`, os: `coalesce(c.os,'?')` };
+  const [sum, bd, links, conv, offers, overrides, flags, apps] = await Promise.all([
+    one(`select (select count(*)::int from clicks where partner_id=$1 and not is_bot) clicks, (select count(*)::int from clicks where partner_id=$1 and not is_bot and is_unique) uniques,
+      count(*) filter (where kind='commission' and status <> 'reversed')::int conv, coalesce(sum(gross_cents) filter (where status <> 'reversed'),0)::int gross,
+      coalesce(sum(net_cents) filter (where status <> 'reversed'),0)::int net, coalesce(sum(platform_cents) filter (where status <> 'reversed'),0)::int profit,
+      coalesce(sum(net_cents) filter (where status='approved' and payout_id is null),0)::int owed from ledger where partner_id=$1`, [id]),
+    q(`select ${DIM[dim]} k, count(c.id)::int clicks, count(l.id)::int conv, coalesce(sum(l.gross_cents),0)::int gross, coalesce(sum(l.net_cents),0)::int net
+      from clicks c join offers o on o.id=c.offer_id left join links lk on lk.id=c.link_id left join ledger l on l.click_id=c.id and l.kind='commission' and l.status <> 'reversed'
+      where c.partner_id=$1 and not c.is_bot group by 1 order by gross desc, clicks desc limit 30`, [id]),
+    q(`select lk.*, o.name offer_name, o.slug offer_slug, (select count(*)::int from clicks c where c.link_id=lk.id) clicks from links lk join offers o on o.id=lk.offer_id where lk.partner_id=$1 order by o.sort, lk.sub_slug nulls first`, [id]),
+    q(`select c.id, c.status, c.gross_cents, c.occurred_at, c.source, o.name offer, l.net_cents from conversions c left join offers o on o.id=c.offer_id left join ledger l on l.conversion_id=c.id and l.kind='commission' where c.partner_id=$1 order by c.occurred_at desc limit 50`, [id]),
+    q(`select id, name from offers order by sort`),
+    q(`select r.offer_id, r.cut_bps, o.name from partner_offer_rates r join offers o on o.id=r.offer_id where r.partner_id=$1`, [id]),
+    q(`select * from fraud_flags where partner_id=$1 order by created_at desc limit 20`, [id]),
+    one(`select id from applications where partner_id=$1`, [id]),
+  ]);
+  const tiers = await getSetting<any[]>('tiers');
+  const linkRows = await Promise.all(links.map(async (l: any) => ({ ...l, ...(await linkUrls(p.slug, l.offer_slug, l.sub_slug, l.code)) })));
+  return (
+    <>
+      <PageHead title={p.display_name} sub={`${p.email} · /${p.slug} · joined ${new Date(p.created_at).toLocaleDateString('en-US')}${p.is_demo ? ' · demo' : ''}`} right={<div className="flex gap-2"><Pill tone={p.status === 'active' ? 'good' : 'warn'}>{p.status}</Pill>{apps && <Link className="btn-ghost btn-sm" href={`/admin/applications/${apps.id}`}>Application</Link>}</div>} />
+      {sp.saved && <p className="mb-4 rounded-xl bg-aqua/50 px-4 py-2 text-sm">Saved.</p>}
+      <section className="grid grid-cols-2 gap-3 lg:grid-cols-6">
+        <Stat label="Clicks" value={sum!.clicks} hint={`${sum!.uniques} unique`} /><Stat label="Conversions" value={sum!.conv} hint={`CVR ${pct(sum!.conv, sum!.clicks)}`} />
+        <Stat label="Gross" value={sum!.gross} money /><Stat label="Partner net" value={sum!.net} money /><Stat label="Your profit" value={sum!.profit} money /><Stat label="Owed now" value={sum!.owed} money />
+      </section>
+      <div className="mt-6 grid gap-4 lg:grid-cols-[1.5fr_1fr]">
+        <div className="space-y-4">
+          <div className="card overflow-x-auto">
+            <div className="mb-3 flex flex-wrap gap-1">{Object.keys(DIM).map((d) => <Link key={d} href={`?dim=${d}`} className={`chip ${dim === d ? 'bg-ink text-pearl' : ''}`}>{d}</Link>)}</div>
+            {bd.length ? <table className="table"><thead><tr><th>{dim}</th><th className="text-right">Clicks</th><th className="text-right">Conv.</th><th className="text-right">CVR</th><th className="text-right">EPC</th><th className="text-right">Gross</th><th className="text-right">Net</th></tr></thead>
+              <tbody>{bd.map((r: any) => <tr key={r.k}><td>{r.k}</td><td className="num text-right">{r.clicks}</td><td className="num text-right">{r.conv}</td><td className="num text-right">{pct(r.conv, r.clicks)}</td><td className="num text-right">{epc(r.gross, r.clicks)}</td><td className="num text-right">{fmt(r.gross)}</td><td className="num text-right">{fmt(r.net)}</td></tr>)}</tbody></table> : <Empty title="No clicks yet" />}
+          </div>
+          <div className="card overflow-x-auto"><div className="label mb-2">Links</div>
+            <table className="table"><tbody>{linkRows.map((l: any) => <tr key={l.id}><td>{l.offer_name}<div className="text-xs text-muted">{l.label}</div></td><td><code className="text-xs">{l.full}</code></td><td className="num text-right">{l.clicks}</td></tr>)}</tbody></table></div>
+          <div className="card overflow-x-auto"><div className="label mb-2">Conversions</div>
+            {conv.length ? <table className="table"><thead><tr><th>Date</th><th>Offer</th><th>Source</th><th className="text-right">Gross</th><th className="text-right">Net</th><th>Status</th></tr></thead>
+              <tbody>{conv.map((c: any) => <tr key={c.id}><td className="text-xs">{new Date(c.occurred_at).toLocaleDateString('en-US')}</td><td>{c.offer}</td><td className="text-xs">{c.source}</td><td className="num text-right">{fmt(c.gross_cents)}</td><td className="num text-right">{c.net_cents != null ? fmt(c.net_cents) : '—'}</td>
+                <td><form action={setConversionStatus} className="flex gap-1"><input type="hidden" name="id" value={c.id} /><input type="hidden" name="back" value={`/admin/partners/${id}`} />
+                  <select name="status" defaultValue={c.status} className="input !min-h-[30px] w-28 text-xs" disabled={c.status === 'paid'}>{['pending', 'approved', 'reversed', 'paid'].map((s) => <option key={s} disabled={s === 'paid'}>{s}</option>)}</select>{c.status !== 'paid' && <button className="btn-ghost btn-sm">Set</button>}</form></td></tr>)}</tbody></table> : <Empty title="No conversions yet" />}
+          </div>
+        </div>
+        <div className="space-y-4">
+          <form action={updatePartner} className="card space-y-3"><input type="hidden" name="id" value={id} /><input type="hidden" name="op" value="cut" />
+            <div className="label">Cut rate</div>
+            <div className="flex gap-2">{[2500, 3000].map((b) => <button key={b} name="cut_bps" value={b} className={p.cut_bps === b ? 'btn-primary btn-sm' : 'btn-ghost btn-sm'}>{b / 100}%</button>)}</div>
+            <p className="text-xs text-muted">Applies to new conversions only. History keeps the rate it was earned at.</p></form>
+          <div className="card space-y-3"><div className="label">Per-offer override</div>
+            {overrides.map((o: any) => <div key={o.offer_id} className="flex justify-between text-sm"><span>{o.name}</span><span className="num">{o.cut_bps / 100}%</span></div>)}
+            <form action={updatePartner} className="flex gap-2"><input type="hidden" name="id" value={id} /><input type="hidden" name="op" value="override" />
+              <select name="offer_id" className="input text-sm">{offers.map((o: any) => <option key={o.id} value={o.id}>{o.name}</option>)}</select>
+              <select name="cut_bps" className="input w-28 text-sm"><option value="2500">25%</option><option value="3000">30%</option><option value="2000">20%</option><option value="">Remove</option></select><button className="btn-dark btn-sm">Set</button></form></div>
+          <form action={updatePartner} className="card space-y-3"><input type="hidden" name="id" value={id} /><input type="hidden" name="op" value="tier" />
+            <Field label="Tier"><select name="tier" defaultValue={p.tier} className="input">{tiers.map((t: any) => <option key={t.name}>{t.name}</option>)}</select></Field><button className="btn-dark btn-sm">Save tier</button></form>
+          <form action={updatePartner} className="card space-y-3"><input type="hidden" name="id" value={id} /><input type="hidden" name="op" value="access" />
+            <div className="label">Offer access</div>
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="all_offers" defaultChecked={p.offer_access == null} className="accent-[#5B2EFF]" />All visible offers</label>
+            <div className="grid grid-cols-2 gap-1 text-sm">{offers.map((o: any) => <label key={o.id} className="flex items-center gap-2"><input type="checkbox" name="offer_access" value={o.id} defaultChecked={(p.offer_access ?? []).includes(o.id)} className="accent-[#5B2EFF]" />{o.name}</label>)}</div>
+            <button className="btn-dark btn-sm">Save access</button></form>
+          <form action={updatePartner} className="card space-y-3"><input type="hidden" name="id" value={id} /><input type="hidden" name="op" value="notes" />
+            <Field label="Compliance status"><select name="compliance_status" defaultValue={p.compliance_status} className="input"><option value="ok">OK</option><option value="warning">Warning</option><option value="review">Under review</option></select></Field>
+            <Field label="Notes"><textarea name="notes" defaultValue={p.notes} className="input min-h-[90px] py-2 text-sm" /></Field><button className="btn-dark btn-sm">Save notes</button></form>
+          <div className="card space-y-2"><div className="label">Account</div>
+            <div className="flex flex-wrap gap-2">
+              {p.status !== 'paused' && p.status !== 'removed' && <form action={updatePartner}><input type="hidden" name="id" value={id} /><input type="hidden" name="op" value="pause" /><button className="btn-ghost btn-sm">Pause</button></form>}
+              {p.status !== 'active' && <form action={updatePartner}><input type="hidden" name="id" value={id} /><input type="hidden" name="op" value="reactivate" /><button className="btn-ghost btn-sm">Reactivate</button></form>}
+              {p.status !== 'removed' && <form action={updatePartner}><input type="hidden" name="id" value={id} /><input type="hidden" name="op" value="remove" /><button className="btn-ghost btn-sm text-bad">Remove</button></form>}
+            </div>
+            <p className="text-xs text-muted">Removed partners&apos; links show a neutral page. Earned commissions stay in the ledger.</p></div>
+          {flags.length > 0 && <div className="card"><div className="label mb-2">Flags</div><ul className="space-y-1.5 text-sm">{flags.map((f: any) => <li key={f.id}><Pill tone={f.status === 'open' ? 'bad' : 'neutral'}>{f.kind}</Pill> <span className="text-muted">{f.detail}</span></li>)}</ul></div>}
+        </div>
+      </div>
+    </>
+  );
+}

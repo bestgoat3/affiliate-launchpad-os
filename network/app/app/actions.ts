@@ -1,0 +1,57 @@
+'use server';
+import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
+import { q, asPartner } from '@/lib/db';
+import { requirePartner } from '@/lib/auth';
+import { createLink } from '@/lib/links';
+import { parseDollars } from '@/lib/money';
+import { clearLinkCache } from '@/lib/tracking';
+
+export async function addSubLink(fd: FormData) {
+  const { partner } = await requirePartner();
+  const offerId = String(fd.get('offer_id') ?? '');
+  const label = String(fd.get('label') ?? '').trim().slice(0, 60);
+  if (!label) redirect('/app/links?error=label');
+  // The offer must be in this partner's catalog (RLS-scoped function).
+  const ok = await asPartner(partner.id, (t) => t.query(`select 1 from partner_offer_catalog() where id=$1`, [offerId]));
+  if (!ok.length) redirect('/app/links?error=offer');
+  await createLink(partner.id, offerId, label, label);
+  revalidatePath('/app/links');
+  redirect('/app/links?added=1');
+}
+
+export async function getMainLink(fd: FormData) {
+  const { partner } = await requirePartner();
+  const offerId = String(fd.get('offer_id') ?? '');
+  const ok = await asPartner(partner.id, (t) => t.query(`select 1 from partner_offer_catalog() where id=$1`, [offerId]));
+  if (ok.length) await createLink(partner.id, offerId, null, 'Main link');
+  revalidatePath('/app/offers');
+}
+
+export async function deleteSubLink(fd: FormData) {
+  const { partner } = await requirePartner();
+  // Runs as the partner role: RLS only allows deleting their own links. Main links are kept.
+  await asPartner(partner.id, (t) => t.query(`delete from links where id=$1 and sub_slug is not null`, [String(fd.get('id') ?? '')]));
+  clearLinkCache();
+  revalidatePath('/app/links');
+}
+
+export async function setGoal(fd: FormData) {
+  const { partner } = await requirePartner();
+  let cents: number | null = null;
+  try { cents = Math.max(0, Math.min(100_000_000, parseDollars(String(fd.get('goal') ?? '0')))); } catch { cents = null; }
+  await q(`update partners set goal_monthly_cents=$2 where id=$1`, [partner.id, cents || null]);
+  revalidatePath('/app');
+}
+
+export async function markNotificationsRead() {
+  const { partner } = await requirePartner();
+  await asPartner(partner.id, (t) => t.query(`update notifications set read_at = now() where read_at is null`));
+  revalidatePath('/app');
+}
+
+export async function toggleLeaderboard() {
+  const { partner } = await requirePartner();
+  await q(`update partners set leaderboard_opt_in = not leaderboard_opt_in where id=$1`, [partner.id]);
+  revalidatePath('/app');
+}

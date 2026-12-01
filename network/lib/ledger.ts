@@ -209,3 +209,12 @@ export async function owedByPartner(): Promise<{ partner_id: string; display_nam
     from partners p left join ledger l on l.partner_id=p.id
     where not p.is_demo or $1 group by p.id order by owed desc`, [true]);
 }
+
+/** Admin: change one conversion's status (mirrors onto the ledger, reversals claw back). */
+export async function setConversionStatusById(conversionId: string, status: ConvStatus): Promise<void> {
+  await tx(async (t) => {
+    const conv = (await t.query(`select * from conversions where id=$1 for update`, [conversionId]))[0];
+    if (!conv || conv.status === status) return;
+    await applyStatus(t, conv, status, { admin_status_change: status });
+  });
+}
