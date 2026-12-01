@@ -25,6 +25,13 @@ const securityHeaders = [
   },
 ];
 export default {
+  // Put <title>/<meta description> in <head> for every user agent (not streamed into <body>); our metadata is cheap.
+  htmlLimitedBots: /.*/,
+  // Separate build dirs let parallel local builds/servers coexist (NEXT_DIST_DIR=.next-xyz). Production uses .next.
+  distDir: process.env.NEXT_DIST_DIR || '.next',
+  // Version-skew protection: when a tab from an older deploy talks to a newer server, Next hard-reloads
+  // instead of failing on missing chunks / Server Actions. Set from the commit SHA at build time.
+  deploymentId: process.env.NEXT_DEPLOYMENT_ID || undefined,
   serverExternalPackages: ['@electric-sql/pglite', 'pg'],
   poweredByHeader: false,
   // Profile photo uploads (validated to <= 2 MB in lib/avatars.ts) go through server actions.

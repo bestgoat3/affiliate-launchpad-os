@@ -11,7 +11,7 @@ export function LegalLayout({ doc, page, brandName }: { doc: LegalDoc; page: str
       <div className="print:hidden"><Aurora dense /></div>
       <header className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6 print:hidden">
         <Logo name={brandName} />
-        <Link href="/legal" className="text-sm text-muted hover:text-fg">All policies</Link>
+        <Link href="/legal" className="inline-flex min-h-[44px] items-center px-2 text-sm text-muted hover:text-fg">All policies</Link>
       </header>
 
       <main className="mx-auto max-w-6xl px-4 pb-20 pt-4 sm:px-6 print:max-w-none print:p-0">
@@ -22,7 +22,7 @@ export function LegalLayout({ doc, page, brandName }: { doc: LegalDoc; page: str
                 <Link
                   href={`/legal/${p.slug}`}
                   aria-current={p.slug === page ? 'page' : undefined}
-                  className={`inline-flex rounded-full border px-3.5 py-1.5 transition ${p.slug === page ? 'border-ink bg-ink text-pearl' : 'border-line/15 bg-white/60 text-muted hover:border-line/30 hover:text-fg'}`}
+                  className={`inline-flex min-h-[44px] items-center rounded-full border px-4 py-1.5 transition ${p.slug === page ? 'border-ink bg-ink text-pearl' : 'border-line/15 bg-white/60 text-muted hover:border-line/30 hover:text-fg'}`}
                 >
                   {p.short}
                 </Link>
@@ -40,7 +40,7 @@ export function LegalLayout({ doc, page, brandName }: { doc: LegalDoc; page: str
                   {doc.sections.map((s, i) => (
                     <li key={s.id}>
                       <a href={`#${s.id}`} className="flex gap-2 rounded-lg px-2 py-1 text-muted transition hover:bg-white/70 hover:text-fg">
-                        <span className="num w-5 shrink-0 text-right text-xs leading-5 opacity-60">{i + 1}</span>
+                        <span className="num w-5 shrink-0 text-right text-xs leading-5 text-muted">{i + 1}</span>
                         <span>{s.title}</span>
                       </a>
                     </li>

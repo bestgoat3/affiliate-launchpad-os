@@ -2,11 +2,13 @@ import Link from 'next/link';
 import { fmt } from '@/lib/money';
 
 export function Aurora({ dense = false }: { dense?: boolean }) {
+  // Soft glows painted as radial gradients (no CSS blur filter): same look, a fraction of the paint
+  // cost on phones. Only transform is animated, on its own compositor layer.
   return (
     <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
-      <div className="absolute -left-[15%] -top-[20%] h-[60vmax] w-[60vmax] animate-drift rounded-full bg-iris opacity-50 blur-[120px]" />
-      <div className="absolute -right-[20%] top-[10%] h-[50vmax] w-[50vmax] animate-drift rounded-full bg-peach opacity-40 blur-[120px] [animation-delay:-7s]" />
-      <div className={`absolute bottom-[-25%] left-[20%] h-[55vmax] w-[55vmax] animate-drift rounded-full bg-aqua blur-[130px] [animation-delay:-14s] ${dense ? 'opacity-30' : 'opacity-45'}`} />
+      <div className="absolute -left-[25%] -top-[30%] h-[80vmax] w-[80vmax] animate-drift opacity-60 [will-change:transform] [background:radial-gradient(closest-side,rgb(201_184_255/.9),rgb(201_184_255/0))]" />
+      <div className="absolute -right-[30%] top-0 h-[70vmax] w-[70vmax] animate-drift opacity-50 [animation-delay:-7s] [will-change:transform] [background:radial-gradient(closest-side,rgb(255_210_176/.9),rgb(255_210_176/0))]" />
+      <div className={`absolute bottom-[-35%] left-[10%] h-[75vmax] w-[75vmax] animate-drift [animation-delay:-14s] [will-change:transform] [background:radial-gradient(closest-side,rgb(184_240_230/.9),rgb(184_240_230/0))] ${dense ? 'opacity-40' : 'opacity-55'}`} />
     </div>
   );
 }
@@ -23,7 +25,7 @@ export function Mark({ name, size = 32 }: { name: string; size?: number }) {
 
 export function Logo({ name, href = '/' }: { name: string; href?: string }) {
   return (
-    <Link href={href} className="inline-flex items-center gap-2.5 font-semibold tracking-tight">
+    <Link href={href} className="inline-flex min-h-[44px] items-center gap-2.5 font-semibold tracking-tight">
       <Mark name={name} />
       <span className="text-[17px]">{name}</span>
     </Link>
