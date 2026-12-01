@@ -1,4 +1,5 @@
 import type { MetadataRoute } from 'next';
+export const dynamic = 'force-dynamic';
 import { PUBLIC_ROUTES, siteUrl } from '@/lib/seo';
 
 export default function sitemap(): MetadataRoute.Sitemap {
