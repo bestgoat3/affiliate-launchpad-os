@@ -1,0 +1,107 @@
+{
+  "id": "rules-30s",
+  "title": "What you can and can't do",
+  "viewports": [
+    {
+      "name": "desktop",
+      "width": 1440,
+      "height": 900,
+      "out": "rules-30s"
+    },
+    {
+      "name": "mobile",
+      "width": 390,
+      "height": 844,
+      "out": "rules-30s-mobile"
+    }
+  ],
+  "login": false,
+  "scenes": [
+    {
+      "id": "intro",
+      "type": "card",
+      "eyebrow": "Partner rules · 30 seconds",
+      "headline": "Six rules that keep your",
+      "pop": "payouts safe.",
+      "caption": "Six rules. Thirty seconds. Then you're in.",
+      "narration": "Six quick rules that keep your payouts safe.",
+      "minDuration": 3.5
+    },
+    {
+      "id": "disclose",
+      "type": "rule",
+      "kind": "do",
+      "label": "Always",
+      "title": "Disclose every time",
+      "body": "Say “#ad” or “I earn a commission” in the post, story, or video. Not just your bio.",
+      "caption": "Always disclose: #ad or “I earn a commission”.",
+      "narration": "One: disclose every time. Say hashtag ad, or I earn a commission, in the post itself.",
+      "minDuration": 4.5
+    },
+    {
+      "id": "no-guarantees",
+      "type": "rule",
+      "kind": "dont",
+      "label": "Never",
+      "title": "Promise income or approval",
+      "body": "No “guaranteed approval”, no “you'll make $5K”, no rates you haven't confirmed.",
+      "caption": "Never promise income, approval, or rates.",
+      "narration": "Two: never promise income, approval, or rates.",
+      "minDuration": 3
+    },
+    {
+      "id": "no-incentives",
+      "type": "rule",
+      "kind": "dont",
+      "label": "Never",
+      "title": "Pay people to sign up",
+      "body": "No cash-for-signups, giveaways for applications, bots, or click farms.",
+      "caption": "No paid signups, bots, or click farms.",
+      "narration": "Three: never pay people to sign up. No bots, no click farms.",
+      "minDuration": 3.5
+    },
+    {
+      "id": "no-brand-bidding",
+      "type": "rule",
+      "kind": "dont",
+      "label": "Never",
+      "title": "Bid on brand names",
+      "body": "Don't run search ads on terms like “ZenBusiness” or “SoFi”.",
+      "caption": "No search ads on brand names.",
+      "narration": "Four: no search ads on brand names.",
+      "minDuration": 3
+    },
+    {
+      "id": "no-fakes",
+      "type": "rule",
+      "kind": "dont",
+      "label": "Never",
+      "title": "Fake screenshots or reviews",
+      "body": "Only show real results you're allowed to share. No edited dashboards.",
+      "caption": "Real results only. No fake screenshots.",
+      "narration": "Five: real results only. No fake screenshots.",
+      "minDuration": 3
+    },
+    {
+      "id": "own-links",
+      "type": "rule",
+      "kind": "do",
+      "label": "Always",
+      "title": "Use your own links",
+      "body": "Only your Noblevant links. That's how every click and dollar is credited to you.",
+      "caption": "Always use your own Noblevant links.",
+      "narration": "Six: always use your own Noblevant links. That's how you get credited.",
+      "minDuration": 4
+    },
+    {
+      "id": "outro",
+      "type": "card",
+      "eyebrow": "You've got this",
+      "headline": "Now a quick quiz,",
+      "pop": "then your links.",
+      "caption": "Next: a quick quiz, then your links.",
+      "narration": "Next, a quick quiz. Then your links unlock.",
+      "minDuration": 3
+    }
+  ]
+}
