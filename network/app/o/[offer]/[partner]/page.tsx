@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { after } from 'next/server';
 import { Aurora, Logo } from '@/components/ui';
@@ -11,7 +12,13 @@ import { classifySource } from '@/lib/sources';
 import { ownHosts } from '@/lib/tracking';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { robots: { index: false } };
+export async function generateMetadata({ params }: { params: Promise<{ offer: string; partner: string }> }): Promise<Metadata> {
+  const { offer, partner } = await params;
+  const r = await one<{ offer: string; creator: string }>(`select o.name offer, p.display_name creator from offers o, partners p
+    where o.slug=$1 and p.slug=$2 and o.visible and p.status='active'`, [offer, partner]).catch(() => null);
+  if (!r) return { title: 'Offer', robots: { index: false } };
+  return { title: `${r.offer} · ${r.creator}'s pick`, description: `${r.creator} recommends ${r.offer}. See the details and continue to the provider.`, robots: { index: false } };
+}
 
 // Branded bridge page per partner and offer: key points, providers, disclosure, and a tracked button.
 export default async function Bridge({ params, searchParams }: { params: Promise<{ offer: string; partner: string }>; searchParams: Promise<Record<string, string>> }) {
@@ -20,7 +27,7 @@ export default async function Bridge({ params, searchParams }: { params: Promise
   const h = await headers();
   const source = classifySource({ utmSource: sp.utm_source, src: sp.src, ua: h.get('user-agent'), referrer: h.get('referer'), ownHosts: ownHosts() });
   const r = await one(`select o.id offer_id, o.name, o.vertical, o.key_points, o.disclosure, o.conversion_event, p.id partner_id, p.display_name
-    from offers o join partners p on p.slug=$2 where o.slug=$1 and o.visible and p.status='active' and (p.offer_access is null or p.offer_access ? o.id::text)`, [offer.toLowerCase(), partner.toLowerCase()]);
+    from offers o join partners p on p.slug=$2 where o.slug=$1 and o.visible and offer_link_ready(o) and p.status='active' and (p.offer_access is null or p.offer_access ? o.id::text)`, [offer.toLowerCase(), partner.toLowerCase()]);
   if (!r) notFound();
   after(() => q(`insert into page_events(partner_id, offer_id, kind, source, page) values ($1,$2,'view',$3,'bridge')`, [r.partner_id, r.offer_id, source]).catch(() => undefined));
   const b = await brand();

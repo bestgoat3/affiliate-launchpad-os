@@ -10,7 +10,7 @@ import { normalizeSource } from '@/lib/sources';
 export async function GET(req: NextRequest, ctx: { params: Promise<{ slug: string; offer: string }> }) {
   const { slug, offer } = await ctx.params;
   const r = await one(`select o.id offer_id, o.slug offer_slug, p.id partner_id, p.slug partner_slug from offers o join partners p on p.slug=$2
-    where o.slug=$1 and o.visible and o.destination_url <> '' and p.status='active' and (p.offer_access is null or p.offer_access ? o.id::text)`,
+    where o.slug=$1 and o.visible and offer_link_ready(o) and p.status='active' and (p.offer_access is null or p.offer_access ? o.id::text)`,
     [offer.toLowerCase(), slug.toLowerCase()]);
   if (!r) return NextResponse.redirect(new URL(`/c/${encodeURIComponent(slug)}`, req.url), 302);
   await createLink(r.partner_id, r.offer_id, 'profile', 'Profile page');
