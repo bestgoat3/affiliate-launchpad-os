@@ -52,7 +52,7 @@ for D in "${DATES[@]}"; do
     NO_TAB) alert "AdsByMoney tab not open. Open adsbymoney.com in Chrome and log in once."; exit 1;;
     *"JavaScript through AppleScript is turned off"*) alert "In Chrome: View > Developer > Allow JavaScript from Apple Events (needed for the daily sync)."; exit 1;;
   esac
-  want="$(date -j -f %F "$D" '+%b %-d, %Y')"
+  want="$(date -j -f %F "$D" '+%b %d, %Y')"
   label=""
   for i in {1..20}; do
     sleep 1.5
