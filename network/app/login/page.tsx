@@ -7,7 +7,7 @@ import { IconLock } from '@/components/flows/Icons';
 import { login } from './actions';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Log in' };
+export const metadata = { title: 'Partner login', description: 'Log in to your creator dashboard: tracked links, live clicks, earnings and payouts.' };
 const ERR: Record<string, string> = {
   invalid: 'That email and password do not match.', rate: 'Too many attempts. Wait 15 minutes and try again.',
   'no-partner': 'No partner account found.', removed: 'This account is no longer active.', google: 'Google sign-in did not work for this account.',
@@ -19,7 +19,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<Re
   const b = await brand();
   const google = !!(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
   return (
-    <FlowFrame brandName={b.name} width="sm" right={<Link href="/apply" className="font-medium text-uv hover:underline">Apply now</Link>}>
+    <FlowFrame brandName={b.name} width="sm" right={<Link href="/apply" className="inline-flex min-h-[44px] items-center px-1 font-medium text-uv hover:underline">Apply now</Link>}>
       <div className="flow-rise text-center">
         <div className="label">Partner login</div>
         <h1 className="mt-3 text-[34px] font-semibold leading-tight tracking-[-0.025em] sm:text-[40px]">Welcome <span className="pop">back.</span></h1>
