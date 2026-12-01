@@ -64,6 +64,8 @@ export interface CreatorRow {
   net_today_cents: number; net_yesterday_cents: number; net_mtd_cents: number; net_last_month_cents: number; net_lifetime_cents: number;
   pending_cents: number; approved_cents: number; paid_cents: number; owed_cents: number;
   clicks_today: number; clicks_mtd: number; clicks_lifetime: number; conversions_mtd: number; conversions_lifetime: number;
+  /** Missing from backups taken before it was added (lib/sheet-feed.ts recomputes it for those). */
+  conversions_today?: number;
   epc_lifetime_cents: number; next_payout: string;
 }
 export interface NetworkTotals {
@@ -112,6 +114,7 @@ export async function buildCreatorLedger(now = new Date()): Promise<CreatorLedge
         coalesce(sum(l.net_cents) filter (where l.status='approved'),0)::int approved,
         coalesce(sum(l.net_cents) filter (where l.status='paid'),0)::int paid,
         coalesce(sum(l.net_cents) filter (where l.status='approved' and l.payout_id is null),0)::int owed,
+        count(*) filter (where l.kind='commission' and ${live} and l.occurred_at >= ${W.day} and l.occurred_at < ${W.tomorrow})::int conv_today,
         count(*) filter (where l.kind='commission' and ${live} and l.occurred_at >= ${W.month} and l.occurred_at < ${W.tomorrow})::int conv_mtd,
         count(*) filter (where l.kind='commission' and ${live})::int conv_lifetime
       from ledger l where l.partner_id=p.id and l.occurred_at < $1::timestamptz) e on true
@@ -137,7 +140,7 @@ export async function buildCreatorLedger(now = new Date()): Promise<CreatorLedge
       net_today_cents: r.net_today ?? 0, net_yesterday_cents: r.net_yesterday ?? 0, net_mtd_cents: r.net_mtd ?? 0, net_last_month_cents: r.net_last_month ?? 0, net_lifetime_cents: r.net_lifetime ?? 0,
       pending_cents: r.pending ?? 0, approved_cents: r.approved ?? 0, paid_cents: r.paid ?? 0, owed_cents: r.owed ?? 0,
       clicks_today: r.clicks_today ?? 0, clicks_mtd: r.clicks_mtd ?? 0, clicks_lifetime: r.clicks_lifetime ?? 0,
-      conversions_mtd: r.conv_mtd ?? 0, conversions_lifetime: r.conv_lifetime ?? 0,
+      conversions_mtd: r.conv_mtd ?? 0, conversions_lifetime: r.conv_lifetime ?? 0, conversions_today: r.conv_today ?? 0,
       epc_lifetime_cents: r.clicks_lifetime ? Math.round((r.net_lifetime ?? 0) / r.clicks_lifetime) : 0,
       next_payout: next,
     };

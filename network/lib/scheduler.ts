@@ -22,12 +22,13 @@ const prevDate = (iso: string) => new Date(Date.parse(`${iso}T12:00:00Z`) - 86_4
  * backup for the most recent 22:00 in the report timezone. Until the next 22:00 that is still yesterday's period,
  * so a backup missed because the server was down (or a run that died) is caught up instead of skipped.
  */
-export function duePeriods(d = new Date(), reportTz = TZ): { kind: JobKind; period: string }[] {
+export function duePeriods(d = new Date(), reportTz = TZ, backupTz = reportTz): { kind: JobKind; period: string }[] {
   const t = laParts(d);
   const due: { kind: JobKind; period: string }[] = [];
   if (t.minute >= 5) due.push({ kind: 'hourly', period: `${t.date}T${String(t.hour).padStart(2, '0')}` });
   if (t.hour >= 7) due.push({ kind: 'daily', period: t.date });
-  const r = laParts(d, reportTz);
+  // The nightly backup fires at 22:00 in the owner's own timezone (setting backup_timezone, default Eastern).
+  const r = laParts(d, backupTz);
   due.push({ kind: 'nightly', period: r.hour >= 22 ? r.date : prevDate(r.date) });
   return due;
 }
@@ -89,7 +90,8 @@ export async function runJob(kind: JobKind, period: string, trigger: 'scheduler'
 export async function tick(now = new Date(), trigger: 'scheduler' | 'cron' = 'scheduler') {
   const results: Record<string, unknown> = {};
   const reportTz = (await getSetting<string>('report_timezone').catch(() => null)) || TZ;
-  for (const d of duePeriods(now, reportTz)) results[d.kind] = await runJob(d.kind, d.period, trigger, now);
+  const backupTz = (await getSetting<string>('backup_timezone').catch(() => null)) || 'America/New_York';
+  for (const d of duePeriods(now, reportTz, backupTz)) results[d.kind] = await runJob(d.kind, d.period, trigger, now);
   // Broadcast queue: every tick sends the next batch (at most 50 per rolling minute), never the same recipient twice.
   results.broadcast = await processBroadcastQueue().catch((e) => ({ error: String(e?.message ?? e) }));
   return results;
@@ -104,7 +106,7 @@ export function startScheduler(): void {
   setTimeout(safeTick, 15_000); // let the server finish booting
   g.__scheduler = setInterval(safeTick, 60_000);
   g.__scheduler.unref?.();
-  console.log('[scheduler] started: hourly at :05, daily at 07:00, nightly backup at 22:00 in the report timezone');
+  console.log('[scheduler] started: hourly at :05, daily at 07:00, nightly backup at 22:00 owner time (backup_timezone, default America/New_York)');
 }
 
 export async function lastRuns() {

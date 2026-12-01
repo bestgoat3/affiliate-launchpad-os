@@ -5,6 +5,9 @@ import { fmtDate, BACKUP_START, BACKUP_END } from '@/lib/backup';
 import { Pill } from '@/components/ui';
 import { AdminHead, Panel, Kpi, TableWrap, Banner, EmptyState } from '@/components/admin/kit';
 import { sendBackupNow } from './actions';
+import CopyButton from '@/components/CopyButton';
+import { appUrl } from '@/lib/settings';
+import { sheetFeedUrl } from '@/lib/sheet-feed';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Backup' };
@@ -24,6 +27,10 @@ export default async function Backup({ searchParams }: { searchParams: Promise<R
   ]);
   const last: any = runs[0];
   const latest: any = list[0];
+  const feeds = [
+    { name: 'Creators', file: 'creators.csv' as const, cell: 'Creators!A2', url: sheetFeedUrl(appUrl(), 'creators.csv') },
+    { name: 'Daily log', file: 'daily.csv' as const, cell: "'Daily log'!A2", url: sheetFeedUrl(appUrl(), 'daily.csv') },
+  ];
   const dl = (file: string, id?: string) => `/admin/backup/download?file=${file}${id ? `&id=${id}` : ''}`;
   return (
     <>
@@ -74,6 +81,24 @@ export default async function Backup({ searchParams }: { searchParams: Promise<R
             ))}</ul>
           ) : <p className="text-sm text-muted">No runs yet.</p>}
           <p className="mt-4 text-xs text-muted">Downloads are logged in the Audit log. Files contain personal data: keep them private.</p>
+        </Panel>
+      </div>
+
+      <div className="mt-4">
+        <Panel title="Google Sheet live feed" eyebrow="Noblevant Creator Ledger">
+          <p className="text-sm text-muted">Paste each formula into the cell shown; the sheet keeps its own header row. Google refreshes IMPORTDATA about every hour, and the data is the latest 10:00 PM backup. These links are private: anyone with one can read creator contact details and earnings.</p>
+          {feeds[0].url ? (
+            <ul className="mt-4 space-y-4 text-sm">{feeds.map((f) => {
+              const formula = `=IMPORTDATA("${f.url}")`;
+              return (
+                <li key={f.file} className="space-y-1.5">
+                  <div className="font-medium">{f.name} <span className="text-muted">({f.file}, paste in <code>{f.cell}</code>)</span></div>
+                  <div className="flex items-center gap-2"><code className="min-w-0 flex-1 break-all rounded bg-black/5 px-2 py-1 text-xs">{f.url}</code><CopyButton text={f.url!} label="Copy URL" /></div>
+                  <div className="flex items-center gap-2"><code className="min-w-0 flex-1 break-all rounded bg-black/5 px-2 py-1 text-xs">{formula}</code><CopyButton text={formula} label="Copy formula" /></div>
+                </li>
+              );
+            })}</ul>
+          ) : <p className="mt-3 text-sm">The feed is off: set <code>CRON_SECRET</code> (or <code>POSTBACK_TOKEN</code>) to at least 16 characters to enable it.</p>}
         </Panel>
       </div>
     </>

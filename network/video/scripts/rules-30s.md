@@ -2,7 +2,7 @@
 
 _Generated from rules-30s.json by gen-md.cjs. Edit the JSON._
 
-Viewports: desktop 1440x900 → public/media/rules-30s.mp4; mobile 390x844 → public/media/rules-30s-mobile.mp4. ~77 words ≈ 27s of narration at the default voice rate.
+Viewports: desktop 1440x900 → public/media/rules-30s.mp4; mobile 390x844 → public/media/rules-30s-mobile.mp4. ~80 words ≈ 28s of narration at the default voice rate.
 
 ## 1. intro (card, min 3.5s)
 
@@ -46,7 +46,7 @@ Viewports: desktop 1440x900 → public/media/rules-30s.mp4; mobile 390x844 → p
 
 ## 6. no-fakes (rule, min 3s)
 
-**Narration:** Five: real results only. No fake screenshots.
+**Narration:** Five: real results only. No fake screenshots, no misleading claims.
 
 **On-screen caption:** Real results only. No fake screenshots.
 

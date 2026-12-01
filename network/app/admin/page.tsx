@@ -97,13 +97,13 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
 
       <section aria-label="Key numbers" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Kpi feature label="Your profit" value={c.profit} money delta={d(c.profit, p.profit)} hint={`${pct(c.profit, c.gross)} of gross`} spark={spark('profit')} />
-        <Kpi label="Gross revenue" value={c.gross} money delta={d(c.gross, p.gross)} hint={`EPC ${epc(c.gross, c.clicks)}`} spark={spark('gross')} />
+        <Kpi label="Gross revenue" value={c.gross} money delta={d(c.gross, p.gross)} hint={`EPC ${epc(c.gross - (c.house_gross ?? 0), c.clicks)} (creator traffic)`} spark={spark('gross')} />
         <Kpi label="Clicks" value={c.clicks} delta={d(c.clicks, p.clicks)} hint={`${c.uniques.toLocaleString('en-US')} unique`} spark={spark('clicks')} />
         <Kpi label="Conversions" value={c.conversions} delta={d(c.conversions, p.conversions)} hint={`CVR ${pct(c.conversions, c.clicks)}`} spark={spark('conversions')} />
         <Kpi label="Partner earnings" value={c.partner_net} money delta={d(c.partner_net, p.partner_net)} />
         <Kpi label="Owed to partners" value={t.owed.owed} money hint={`${fmt(t.owed.pending)} still pending`} />
         <Kpi label="Unique clicks" value={c.uniques} delta={d(c.uniques, p.uniques)} />
-        <Kpi label="EPC (gross)" value={epc(c.gross, c.clicks)} hint={noPrev ? undefined : `previous ${epc(p.gross, p.clicks)}`} />
+        <Kpi label="EPC (creators)" value={epc(c.gross - (c.house_gross ?? 0), c.clicks)} hint={noPrev ? 'Creator revenue per click; house revenue excluded' : `previous ${epc(p.gross - (p.house_gross ?? 0), p.clicks)}`} />
       </section>
 
       <section className="mt-5 grid grid-cols-1 gap-5 xl:grid-cols-3">

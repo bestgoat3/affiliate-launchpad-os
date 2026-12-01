@@ -53,6 +53,11 @@ async function handle(req: NextRequest, params: URLSearchParams) {
   const occurredAt = evt && /^\d{9,11}$/.test(evt) ? new Date(Number(evt) * 1000) : undefined;
   let amountCents: number | null = null;
   if (amountRaw) { try { amountCents = parseDollars(amountRaw); } catch { amountCents = null; } }
+  // The network's "Test postback" button sends its macros unfilled ({amount}, {s1}): acknowledge it, record nothing.
+  const macro = (k: string) => /^\{.*\}$/.test(params.get(k) ?? '');
+  if (['amount', 'click_id', 's1', 'txid', 'transaction_id'].some((k) => params.has(k)) && ['amount', 'payout', 'revenue', 'click_id', 's1'].filter((k) => params.has(k)).every(macro)) {
+    return NextResponse.json({ ok: true, test: true, note: 'Test postback received (macros unfilled). Nothing recorded.' });
+  }
   const raw = Object.fromEntries(Array.from(params.entries()).filter(([k]) => k !== 'token'));
   const run = (await q(`insert into sync_runs(kind, status, detail) values ('postback','running',$1) returning id`, [JSON.stringify(raw)]))[0];
   // An amount param that is empty, an unfilled macro or not a dollar amount (abc, 700.005) must never fall back to the
