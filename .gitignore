@@ -31,3 +31,8 @@ npm-debug.log*
 
 # Railway
 .railway/
+
+# Creator network
+network/.next/
+network/data/
+network/.env*
