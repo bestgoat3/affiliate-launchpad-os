@@ -92,7 +92,7 @@ describe('RLS as app_partner', () => {
       `select gross_cents from ledger`, `select platform_cents from ledger`, `select cut_bps from ledger`, `select notified_at from ledger`, `select is_demo from ledger`,
       `select * from posted_ledger`, `select * from conversions`, `select * from fraud_flags`, `select * from sync_runs`, `select * from reconciliations`,
       `select * from settings`, `select * from users`, `select * from sessions`, `select * from applications`, `select * from application_events`, `select * from invites`, `select * from invite_codes`,
-      `select * from audit_log`, `select * from emails`, `select * from email_templates`, `select * from partner_offer_rates`, `select * from offers`, `select * from avatars`,
+      `select * from audit_log`, `select * from emails`, `select * from email_templates`, `select * from partner_offer_rates`, `select * from offers`, // (no `avatars` table on this branch)
       `select cut_bps from partners`, `select email from partners`, `select notes from partners`, `select offer_access from partners`,
       `select ip_hash from clicks`, `select user_agent from clicks`,
     ]) {
