@@ -241,6 +241,16 @@ export async function ensureDefaults(d: Exec): Promise<void> {
   for (const [key, t] of Object.entries(DEFAULT_TEMPLATES)) {
     await d.query(`insert into email_templates(key, subject, body) values ($1,$2,$3) on conflict (key) do nothing`, [key, t.subject, t.body]);
   }
+  // One-time template upgrades: bump TEMPLATES_VERSION when the default copy changes in a way every
+  // install must pick up (e.g. removing the platform cut from creator-facing email). Overwrites stored copy once.
+  const TEMPLATES_VERSION = 2;
+  const tv = (await d.query(`select value from settings where key='templates_version'`))[0]?.value;
+  if (Number(tv ?? 1) < TEMPLATES_VERSION) {
+    for (const [key, t] of Object.entries(DEFAULT_TEMPLATES)) {
+      await d.query(`update email_templates set subject=$2, body=$3, updated_at=now() where key=$1`, [key, t.subject, t.body]);
+    }
+    await d.query(`insert into settings(key,value) values ('templates_version',$1) on conflict (key) do update set value=excluded.value, updated_at=now()`, [JSON.stringify(TEMPLATES_VERSION)]);
+  }
   // Owner account: created from env on first boot. OWNER_PASSWORD only sets a password when none exists yet
   // (remove the variable after first login). Admin then must enroll two-factor before /admin opens.
   const ownerEmail = process.env.OWNER_EMAIL;
