@@ -58,6 +58,10 @@ async function handle(req: NextRequest, params: URLSearchParams) {
   if (['amount', 'click_id', 's1', 'txid', 'transaction_id'].some((k) => params.has(k)) && ['amount', 'payout', 'revenue', 'click_id', 's1'].filter((k) => params.has(k)).every(macro)) {
     return NextResponse.json({ ok: true, test: true, note: 'Test postback received (macros unfilled). Nothing recorded.' });
   }
+  // A self-test transaction id ("selftest-...") is a connection check, never a real sale.
+  if (/^selftest/i.test(params.get('txid') ?? params.get('transaction_id') ?? '')) {
+    return NextResponse.json({ ok: true, test: true, note: 'Test postback received. Nothing recorded.' });
+  }
   const raw = Object.fromEntries(Array.from(params.entries()).filter(([k]) => k !== 'token'));
   const run = (await q(`insert into sync_runs(kind, status, detail) values ('postback','running',$1) returning id`, [JSON.stringify(raw)]))[0];
   // An amount param that is empty, an unfilled macro or not a dollar amount (abc, 700.005) must never fall back to the

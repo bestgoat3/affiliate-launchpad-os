@@ -3,6 +3,7 @@ import { parseDollars, fmt } from './money';
 import { getSetting } from './settings';
 import { setNetworkAdjustment, offerForPartner, setConversionStatusById } from './ledger';
 import { alertOwner } from './email';
+import { upsertNetworkDaily, type HouseRow } from './abm-network-daily';
 
 /** One row of AdsByMoney's SubID report for a single day. */
 export interface AbmRow {
@@ -16,6 +17,8 @@ export interface DaySyncResult {
   click_keys: number; partner_keys: number; house_cents: number; changes: Record<string, number>; errors: string[];
   /** Pending conversions for this day approved automatically because the day matched AdsByMoney. */
   approved?: number;
+  /** House traffic per campaign stored in network_daily (clicks + estimated conversions AdsByMoney reports for it). */
+  network?: { campaigns: number; clicks: number; est_conversions: number; unmapped: string[] };
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -50,6 +53,7 @@ export async function syncAbmDay(date: string, rows: AbmRow[], source: 'api' | '
     const partnerHints = new Map<string, AbmRow[]>();
     const coveredUnmatched: { s1: string; pid: string; slug: string }[] = [];
     let house = 0;
+    const houseRows: HouseRow[] = [];
     const partnersBySlug = new Map((await q<{ id: string; slug: string }>(`select id, slug from partners where not is_demo`)).map((p) => [p.slug.toLowerCase(), p.id]));
     for (const [i, r] of rows.entries()) {
       let c: number;
@@ -73,8 +77,12 @@ export async function syncAbmDay(date: string, rows: AbmRow[], source: 'api' | '
         continue;
       }
       house += c;
+      houseRows.push({ campaign: r.campaign, content_unit: r.content_unit, clicks: r.clicks, cents: c });
     }
     res.house_cents = house;
+    // Every metric of the report, not only earnings: clicks + estimated conversions per campaign for house traffic.
+    // Refreshed on every post, so re-posting an already synced day (history backfill) fills or updates it.
+    res.network = await upsertNetworkDaily(date, houseRows);
 
     const dayCond = `not c.is_demo and c.status <> 'reversed' and (c.occurred_at at time zone $1)::date = $2::date and c.dedupe_key not like 'net:abm-day:%'`;
 

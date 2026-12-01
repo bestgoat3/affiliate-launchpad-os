@@ -8,11 +8,11 @@ export default function AnswersPanel({ sections, exportQuery }: { sections: Sect
         <p className="text-sm text-muted">Everything this creator has submitted: application, onboarding answers, platforms, agreement, compliance check, and payout/tax status. Visible to owner and admins only.</p>
         <div className="flex gap-2">
           <a className="btn-ghost btn-sm" href={`/admin/answers/export?${exportQuery}&format=csv`}>Download CSV</a>
-          <a className="btn-ghost btn-sm" href={`/admin/answers/export?${exportQuery}&format=json`}>Download JSON</a>
+          <a className="btn-ghost btn-sm" href={`/admin/answers/export?${exportQuery}&format=json`}>Download data file</a>
         </div>
       </div>
       {sections.length === 0 && <div className="card text-sm text-muted">No answers yet.</div>}
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {sections.map((s) => (
           <section key={s.title} className="card">
             <h2 className="label mb-2">{s.title}</h2>

@@ -119,7 +119,7 @@ export default async function Payouts() {
       </ol>
       <p className="mt-3 flex items-center gap-2 text-xs text-muted"><span className="h-1.5 w-1.5 rounded-full bg-uv" aria-hidden />Today&apos;s earnings post tomorrow morning, matched to the network&apos;s report to the cent.</p>
 
-      <section className="mt-6 grid gap-4 lg:grid-cols-[2fr_1fr]">
+      <section className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-[2fr_1fr]">
         <Panel title="Conversions" aside={rows.length ? `${rows.length} shown` : undefined}>
           {rows.length ? (
             <>
@@ -129,7 +129,7 @@ export default async function Payouts() {
                   return (
                     <li key={r.id} className="flex items-center gap-3 py-3">
                       <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${st.dot}`} aria-hidden />
-                      <div className="min-w-0 flex-1"><div className="truncate text-sm font-medium">{r.offer ?? '—'}</div><div className="text-xs text-muted">{new Date(r.occurred_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} · {kindLabel(r)} · {st.label}</div></div>
+                      <div className="min-w-0 flex-1"><div className="truncate text-sm font-medium">{r.offer ?? 'Offer no longer listed'}</div><div className="text-xs text-muted">{new Date(r.occurred_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} · {kindLabel(r)} · {st.label}</div></div>
                       <div className={`num text-right font-semibold ${r.net_cents < 0 ? 'text-bad' : ''}`}>{fmt(r.net_cents)}</div>
                     </li>
                   );
@@ -143,7 +143,7 @@ export default async function Payouts() {
                     return (
                       <tr key={r.id} className="transition-colors hover:bg-line/[.03]">
                         <td className="num whitespace-nowrap text-muted">{new Date(r.occurred_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</td>
-                        <td className="font-medium">{r.offer ?? '—'}</td>
+                        <td className="font-medium">{r.offer ?? 'Offer no longer listed'}</td>
                         <td className="text-muted">{kindLabel(r)}</td>
                         <td><span className={`chip border-transparent ${st.cls}`}>{st.label}</span></td>
                         <td className={`num text-right font-semibold ${r.net_cents < 0 ? 'text-bad' : ''}`}>{fmt(r.net_cents)}</td>
@@ -161,7 +161,7 @@ export default async function Payouts() {
                       return (
                         <li key={r.id} className="flex items-center gap-3 py-2.5">
                           <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${st.dot}`} aria-hidden />
-                          <div className="min-w-0 flex-1"><div className="truncate text-sm font-medium">{r.offer ?? '—'}</div><div className="text-xs text-muted">{new Date(r.occurred_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} · {kindLabel(r)} · {st.label}</div></div>
+                          <div className="min-w-0 flex-1"><div className="truncate text-sm font-medium">{r.offer ?? 'Offer no longer listed'}</div><div className="text-xs text-muted">{new Date(r.occurred_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} · {kindLabel(r)} · {st.label}</div></div>
                           <div className={`num text-right font-semibold ${r.net_cents < 0 ? 'text-bad' : ''}`}>{fmt(r.net_cents)}</div>
                         </li>
                       );

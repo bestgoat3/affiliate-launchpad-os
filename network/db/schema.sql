@@ -830,3 +830,24 @@ end $$;
 -- existed before this column was added are treated as finished (the default fills them once, then is dropped).
 alter table job_claims add column if not exists finished_at timestamptz default now();
 alter table job_claims alter column finished_at drop default;
+
+-- ============ AdsByMoney per-campaign daily metrics (admin only; app_partner has no grants) ============
+-- One row per report-timezone day and AdsByMoney campaign, refreshed on every /api/sync/abm post (re-posting a
+-- day replaces that day's rows). Only HOUSE rows are stored here (no known creator click in S1 and no creator
+-- slug in S2): creator traffic is already counted by our own click tracking and ledger, so storing it again would
+-- double count clicks. Revenue totals never read earnings_cents (house revenue already lives in conversions via
+-- the day sync); it is used for per-offer breakdowns and to estimate conversions (AdsByMoney reports no count).
+create table if not exists network_daily (
+  day date not null,
+  campaign text not null,
+  offer_id uuid references offers(id) on delete set null,
+  clicks integer not null default 0,
+  earnings_cents bigint not null default 0,
+  est_conversions integer not null default 0,
+  source text not null default 'abm',
+  updated_at timestamptz not null default now(),
+  primary key (day, campaign)
+);
+create index if not exists network_daily_offer on network_daily(offer_id, day);
+alter table network_daily enable row level security;
+revoke all on network_daily from app_partner;

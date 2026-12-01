@@ -184,7 +184,7 @@ const lpMem = new Map<string, { lp: string | null; at: number; destination: stri
 const listMem = new Map<string, { list: PublicCompany[]; at: number }>();
 const outMem = new Map<string, { list: Company[]; at: number }>();
 const failMem = new Map<string, number>();
-export function clearComparisonCaches(): void { lpMem.clear(); listMem.clear(); outMem.clear(); failMem.clear(); }
+export function clearComparisonCaches(): void { lpMem.clear(); listMem.clear(); outMem.clear(); failMem.clear(); lpFailedAt.clear(); sweepFailedAt = 0; }
 
 /**
  * The offer's lp URL (cached 24h in memory + DB), or null when the offer's link is direct.
@@ -295,23 +295,61 @@ export async function outboundFor(offerId: string, destination: string, key: str
   return u.hostname === MONEY_HOST && u.pathname.startsWith('/p/') ? { url } : null;
 }
 
-/** Comparison status for the admin, without the lp path (never shown). */
-export async function comparisonStatus(): Promise<{ offer_id: string; slug: string; name: string; explicit: string | null; resolved: 'comparison' | 'direct' | 'unknown'; resolved_at: string | null; companies: number | null }[]> {
+/** Comparison status for the admin, without the lp path (never shown). Retired offers (redirected to another) are left out. */
+export async function comparisonStatus(): Promise<{ offer_id: string; slug: string; name: string; explicit: string | null; resolved: 'comparison' | 'direct' | 'unknown'; resolved_at: string | null; companies: number | null; checking: boolean }[]> {
   const rows = await q(`select o.id offer_id, o.slug, o.name, o.destination_url, o.destination_mode explicit, c.lp_url, c.resolved_at
     from offers o left join offer_lp_cache c on c.offer_id=o.id and c.destination=o.destination_url
-    where o.destination_url like 'https://secure.money.com/pr/%' order by o.sort, o.name`);
+    where o.destination_url like 'https://secure.money.com/pr/%' and o.redirect_to_offer_id is null order by o.sort, o.name`);
   return rows.map((r) => ({
     offer_id: r.offer_id, slug: r.slug, name: r.name, explicit: r.explicit === 'direct' || r.explicit === 'comparison' ? r.explicit : null,
     resolved: r.resolved_at ? (r.lp_url ? 'comparison' : 'direct') : 'unknown',
     resolved_at: r.resolved_at ?? null, companies: listMem.get(r.offer_id)?.list.length ?? null,
+    checking: !r.resolved_at && (lpChecking.has(r.offer_id) || (networkEnabled() && !recentlyFailed(r.offer_id))),
   }));
 }
 
-/** Scheduler: keep every Money.com offer's resolution fresh. */
+/** Scheduler (daily): keep every live Money.com offer's resolution fresh. Returns how many were checked. */
 export async function refreshAllLp(): Promise<number> {
   if (!networkEnabled()) return 0;
-  const rows = await q<{ id: string; destination_url: string }>(`select id, destination_url from offers where destination_url like 'https://secure.money.com/pr/%'`);
+  const rows = await q<{ id: string; destination_url: string }>(`select id, destination_url from offers
+    where destination_url like 'https://secure.money.com/pr/%' and redirect_to_offer_id is null`);
   let n = 0;
   for (const r of rows) { if ((await resolveLp(r.id, r.destination_url, { force: true })) !== undefined) n++; }
   return n;
 }
+
+const lpChecking = new Set<string>();
+const lpFailedAt = new Map<string, number>();
+const SWEEP_RETRY_MS = 10 * 60_000;
+let sweepFailedAt = 0; // a whole sweep that errored (e.g. database down): back off so the admin page stops auto-refreshing
+const recentlyFailed = (id: string) => Date.now() - Math.max(lpFailedAt.get(id) ?? 0, sweepFailedAt) < SWEEP_RETRY_MS;
+let lpSweep: Promise<number> | null = null;
+
+/**
+ * Check every live Money.com offer that has never been checked, or whose link changed since its last check.
+ * Safe to call often (page loads, the hourly job): one sweep at a time, and offers already checked are skipped.
+ */
+export function refreshMissingLp(): Promise<number> {
+  if (!networkEnabled()) return Promise.resolve(0);
+  if (lpSweep) return lpSweep;
+  lpSweep = (async () => {
+    const rows = await q<{ id: string; destination_url: string }>(`select o.id, o.destination_url from offers o
+      where o.destination_url like 'https://secure.money.com/pr/%' and o.redirect_to_offer_id is null
+        and not exists (select 1 from offer_lp_cache c where c.offer_id=o.id and c.destination=o.destination_url)
+      order by o.sort, o.name`);
+    const todo = rows.filter((r) => !recentlyFailed(r.id));
+    todo.forEach((r) => lpChecking.add(r.id));
+    let n = 0;
+    for (const r of todo) {
+      try {
+        if ((await resolveLp(r.id, r.destination_url, { force: true })) !== undefined) { n++; lpFailedAt.delete(r.id); } else lpFailedAt.set(r.id, Date.now());
+      } finally { lpChecking.delete(r.id); }
+    }
+    return n;
+  })().catch((e) => { sweepFailedAt = Date.now(); console.error('comparison: background check failed', String(e?.message ?? e)); return 0; })
+    .finally(() => { lpSweep = null; lpChecking.clear(); });
+  return lpSweep;
+}
+
+/** Start the check above without waiting for it (admin page loads). */
+export function startLpCheck(): void { void refreshMissingLp(); }

@@ -41,7 +41,7 @@ export default async function Stats({ searchParams }: { searchParams: Promise<Re
       </section>
 
       {hasClicks && (
-        <section className="mt-4 grid gap-4 lg:grid-cols-2">
+        <section className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
           <Panel title="Sources">{sources.length ? <SourceDonut rows={sources} /> : null}</Panel>
           <Panel title="Offers">{byOffer.length ? <BarList rows={byOffer as any} /> : null}</Panel>
           <Panel title={<span className="inline-flex items-center gap-1.5"><IconClock size={13} />Best time to post</span>} className="lg:col-span-2"><HourBars rows={byHour as any} /></Panel>

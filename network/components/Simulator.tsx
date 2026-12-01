@@ -13,7 +13,7 @@ export default function Simulator({ offers }: { offers: O[] }) {
   const monthly = useMemo(() => offers.reduce((s, o) => s + clicks * ((mix[o.slug] ?? 0) / total) * (cvr / 100) * o.netCents, 0), [offers, clicks, cvr, mix, total]);
   if (!offers.length) return <p className="text-muted">The simulator unlocks once confirmed payouts are published.</p>;
   return (
-    <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr]">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.2fr_1fr]">
       <div className="card space-y-6">
         <Slider label="Link clicks per month" value={clicks} min={100} max={20000} step={100} onChange={setClicks} fmt={(v) => v.toLocaleString('en-US')} />
         <Slider label="Conversion rate" value={cvr} min={0.5} max={15} step={0.5} onChange={setCvr} fmt={(v) => `${v}%`} />

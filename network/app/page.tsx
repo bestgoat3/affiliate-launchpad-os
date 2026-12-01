@@ -86,8 +86,10 @@ export default async function Landing() {
       <JsonLd data={[organizationLd(brand.name, `partners@${brand.domain ?? 'noblevant.com'}`), websiteLd(brand.name), faqLd(FAQ)]} />
 
       {/* Nav */}
-      <header className="sticky top-0 z-50 px-3 pt-3 sm:px-6">
-        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between rounded-full border border-white/80 bg-white/65 pl-4 pr-2 shadow-[0_1px_0_rgba(255,255,255,.9)_inset,0_10px_30px_-18px_rgba(14,11,26,.35)] backdrop-blur-xl">
+      <header className="sticky top-0 z-50 px-4 pt-3 sm:px-6">
+        {/* Soft fade behind the pill on phones so scrolling content never collides with it. */}
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[88px] bg-gradient-to-b from-pearl via-pearl/90 via-70% to-transparent sm:hidden" />
+        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between rounded-full border border-white/80 bg-white/85 pl-4 pr-2 shadow-[0_1px_0_rgba(255,255,255,.9)_inset,0_10px_30px_-18px_rgba(14,11,26,.35)] backdrop-blur-xl">
           <Link href="/" className="inline-flex items-center gap-2.5 font-semibold tracking-tight"><Mark name={brand.name} size={30} /><span className="text-[16px]">{brand.name}</span></Link>
           <nav className="hidden items-center gap-1 text-[14px] text-fg/70 md:flex" aria-label="Sections">
             {[['#offers', 'Offers'], ['#earnings', 'Earnings'], ['#how', 'How it works'], ['#faq', 'FAQ']].map(([h, l]) => (
@@ -167,9 +169,9 @@ export default async function Landing() {
         {/* Top payouts */}
         <section id="offers" className="mx-auto max-w-6xl scroll-mt-24 px-4 py-24 sm:px-6">
           <SectionHead eyebrow="Top payouts" title="Real offers. Real" pop="payouts." sub="What you take home per approved action, shown up front. No guessing, no applying brand by brand." />
-          <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-12 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {featured.map((o, i) => (
-              <Reveal key={o.name + i} as="article" delay={(i % 3) * 70} className="lux lift flex flex-col p-6">
+              <Reveal key={o.name + i} as="article" delay={(i % 3) * 70} className="lux lift flex min-w-0 flex-col p-6">
                 <div className="flex items-start justify-between gap-3">
                   <BrandLogo name={o.name} domain={o.domain} size={48} />
                   <span className="rounded-full border border-line/10 bg-white/70 px-2.5 py-1 text-[12px] font-medium text-fg/70">{o.vertical.replace(' Services', '')}</span>
@@ -210,9 +212,9 @@ export default async function Landing() {
           <GlassOrbit className="pointer-events-none absolute -right-32 -top-24 hidden h-[520px] w-[520px] opacity-80 lg:block" />
           <div className="relative mx-auto max-w-6xl px-4 sm:px-6">
             <SectionHead eyebrow="How it works" title="From application to" pop="first payout." />
-            <ol className="mt-12 grid gap-4 md:grid-cols-3">
+            <ol className="mt-12 grid grid-cols-1 gap-4 md:grid-cols-3">
               {STEPS.map((s, i) => (
-                <Reveal as="li" key={s.n} delay={i * 90} className="lux p-7">
+                <Reveal as="li" key={s.n} delay={i * 90} className="lux min-w-0 p-6 sm:p-7">
                   <div className="flex items-center justify-between">
                     <span className="grid h-11 w-11 place-items-center rounded-2xl bg-ink text-pearl"><s.icon className="h-5 w-5" /></span>
                     <span className="num text-[13px] text-fg/35">{s.n}</span>
@@ -234,20 +236,20 @@ export default async function Landing() {
         {/* Creator tools */}
         <section className="mx-auto max-w-6xl px-4 pb-24 sm:px-6">
           <SectionHead eyebrow="Your toolkit" title="Built like a fintech," pop="made for creators." />
-          <div className="mt-12 grid gap-4 md:grid-cols-6">
-            <Reveal className="lux p-7 md:col-span-4">
+          <div className="mt-12 grid grid-cols-1 gap-4 md:grid-cols-6">
+            <Reveal className="lux min-w-0 p-6 sm:p-7 md:col-span-4">
               <Tool icon={I.link} t="Tracked links on our domain" b="A clean link for every offer, plus unlimited sub-links per platform, story or ad set. Each one tracked on its own." />
               <div className="mt-6 space-y-2">
-                {[['TikTok bio', 'go.noblevant.com/you/zenbusiness', 'tiktok'], ['IG story', 'go.noblevant.com/you/sofi/ig-story', 'instagram'], ['YouTube', 'go.noblevant.com/you/amex/yt', 'youtube']].map(([l, u, s]) => (
-                  <div key={l} className="flex items-center gap-3 rounded-xl border border-line/[.07] bg-white/70 px-3.5 py-2.5 text-[13px]">
-                    <SourceIcon source={s} size={16} className="text-fg/70" />
-                    <span className="w-20 shrink-0 font-medium">{l}</span>
-                    <span className="num truncate text-fg/55">{u}</span>
+                {[['TikTok bio', 'zenbusiness', 'tiktok'], ['IG story', 'sofi/ig-story', 'instagram'], ['YouTube', 'amex/yt', 'youtube']].map(([l, u, s]) => (
+                  <div key={l} className="flex min-w-0 items-center gap-3 rounded-xl border border-line/[.07] bg-white/70 px-3.5 py-2.5 text-[13px]">
+                    <SourceIcon source={s} size={16} className="shrink-0 text-fg/70" />
+                    <span className="w-[4.5rem] shrink-0 font-medium sm:w-20">{l}</span>
+                    <span className="num flex min-w-0 flex-1 text-[12px] text-fg/55 sm:text-[13px]" title={`go.noblevant.com/you/${u}`}><span className="truncate">go.noblevant.com/you/</span><span className="shrink-0 text-fg/75">{u}</span></span>
                   </div>
                 ))}
               </div>
             </Reveal>
-            <Reveal delay={80} className="lux-ink p-7 md:col-span-2">
+            <Reveal delay={80} className="lux-ink min-w-0 p-6 sm:p-7 md:col-span-2">
               <span className="grid h-11 w-11 place-items-center rounded-2xl border border-white/10 bg-white/5"><I.pulse className="h-5 w-5 text-aqua" /></span>
               <h3 className="mt-6 text-[20px] font-semibold tracking-tight">Clicks, live</h3>
               <p className="mt-2 text-[15px] leading-relaxed text-pearl/65">Every click lands on your dashboard the moment it happens, with the platform it came from.</p>
@@ -257,13 +259,13 @@ export default async function Landing() {
                 ))}
               </div>
             </Reveal>
-            <Reveal className="lux p-7 md:col-span-2">
+            <Reveal className="lux min-w-0 p-6 sm:p-7 md:col-span-2">
               <Tool icon={I.page} t="Your creator page" b="A polished page with your photo, handles and every offer, ready for your link-in-bio." />
             </Reveal>
-            <Reveal delay={60} className="lux p-7 md:col-span-2">
+            <Reveal delay={60} className="lux min-w-0 p-6 sm:p-7 md:col-span-2">
               <Tool icon={I.shield} t="Matched to the cent" b="Revenue posts the next morning and is reconciled against the advertiser network's own report." />
             </Reveal>
-            <Reveal delay={120} className="lux p-7 md:col-span-2">
+            <Reveal delay={120} className="lux min-w-0 p-6 sm:p-7 md:col-span-2">
               <Tool icon={I.chart} t="Insights that pay" b="Plain-English tips from your own data: which link, platform and offer earns the most." />
             </Reveal>
           </div>
@@ -272,7 +274,7 @@ export default async function Landing() {
         {/* Example dashboard */}
         <section className="mx-auto max-w-6xl px-4 pb-24 sm:px-6">
           <SectionHead eyebrow="Inside the dashboard" title="Know exactly what to" pop="post next." />
-          <Reveal className="mt-10"><ExampleDashboard /></Reveal>
+          <Reveal className="mt-10 min-w-0"><ExampleDashboard /></Reveal>
           
         </section>
 
@@ -280,20 +282,21 @@ export default async function Landing() {
         <section className="mx-auto max-w-4xl px-4 pb-24 sm:px-6">
           <SectionHead eyebrow="Why creators switch" title="Not another" pop="affiliate network." center />
           <Reveal className="lux mt-10 overflow-hidden">
-            <table className="w-full text-left text-[15px]">
+            <table className="w-full table-fixed text-left text-[14px] sm:text-[15px]">
+              <colgroup><col /><col className="w-[92px] sm:w-40" /><col className="w-[92px] sm:w-40" /></colgroup>
               <thead>
-                <tr className="border-b border-line/[.07] text-[12px] uppercase tracking-label text-muted">
-                  <th className="px-5 py-4 font-semibold sm:px-7">What you get</th>
-                  <th className="px-3 py-4 text-center font-semibold text-ink">{brand.name}</th>
-                  <th className="px-3 py-4 pr-5 text-center font-semibold sm:pr-7">Typical network</th>
+                <tr className="border-b border-line/[.07] text-[11px] uppercase tracking-wide text-muted sm:text-[12px] sm:tracking-label">
+                  <th className="py-4 pl-5 pr-2 font-semibold sm:px-7">What you get</th>
+                  <th className="px-1 py-4 text-center font-semibold text-ink sm:px-3"><span className="block truncate">{brand.name}</span></th>
+                  <th className="px-1 py-4 pr-4 text-center font-semibold sm:px-3 sm:pr-7">Typical network</th>
                 </tr>
               </thead>
               <tbody>
                 {COMPARE.map(([t, us, them]) => (
                   <tr key={t} className="border-b border-line/[.05] last:border-0">
-                    <td className="px-5 py-4 sm:px-7">{t}</td>
-                    <td className="px-3 py-4 text-center">{us ? <I.check className="mx-auto h-5 w-5 text-uv" /> : <I.minus className="mx-auto h-5 w-5 text-fg/25" />}</td>
-                    <td className="px-3 py-4 pr-5 text-center sm:pr-7">{them ? <I.check className="mx-auto h-5 w-5 text-fg/40" /> : <I.minus className="mx-auto h-5 w-5 text-fg/25" />}</td>
+                    <td className="py-4 pl-5 pr-2 sm:px-7">{t}</td>
+                    <td className="px-1 py-4 text-center sm:px-3">{us ? <I.check className="mx-auto h-5 w-5 text-uv" /> : <I.minus className="mx-auto h-5 w-5 text-fg/25" />}</td>
+                    <td className="px-1 py-4 pr-4 text-center sm:px-3 sm:pr-7">{them ? <I.check className="mx-auto h-5 w-5 text-fg/40" /> : <I.minus className="mx-auto h-5 w-5 text-fg/25" />}</td>
                   </tr>
                 ))}
               </tbody>
@@ -304,9 +307,9 @@ export default async function Landing() {
         {/* Tiers */}
         <section className="mx-auto max-w-6xl px-4 pb-24 sm:px-6">
           <SectionHead eyebrow="Partner tiers" title="Grow your earnings," pop="unlock more." />
-          <div className="mt-12 grid gap-3 md:grid-cols-5">
+          <div className="mt-12 grid grid-cols-1 gap-3 md:grid-cols-5">
             {tiers.map((t: any, i: number) => (
-              <Reveal key={t.name} delay={i * 60} className={`${i === tiers.length - 1 ? 'lux-ink' : 'lux'} flex flex-col p-6`}>
+              <Reveal key={t.name} delay={i * 60} className={`${i === tiers.length - 1 ? 'lux-ink' : 'lux'} flex min-w-0 flex-col p-6`}>
                 <span className={`num text-[12px] ${i === tiers.length - 1 ? 'text-pearl/50' : 'text-fg/40'}`}>0{i + 1}</span>
                 <div className="mt-5 text-[18px] font-semibold tracking-tight">{t.name}</div>
                 <div className={`num mt-1 text-[13px] ${i === tiers.length - 1 ? 'text-pearl/60' : 'text-muted'}`}>{t.min_net_cents ? `${fmt(t.min_net_cents)}+ earned` : 'Where everyone starts'}</div>

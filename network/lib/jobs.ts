@@ -22,6 +22,10 @@ export async function runHourly(): Promise<Record<string, number>> {
   // Revenue posts next day: announce conversions whose revenue just posted.
   out.conversions_notified = await notifyPostedConversions();
   out.abm_stale_alert = await abmStaleAlert();
+  // Old "Test postback" pings saved as failed jobs: remove them so they never count as failures.
+  out.test_pings_removed = await (await import('./adminpolish-jobs')).cleanupTestPostbacks().catch(() => 0);
+  // Comparison-page detection for offers never checked or whose link just changed (the daily job re-checks all).
+  out.offer_pages_checked = await (await import('./comparison')).refreshMissingLp().catch(() => 0);
   // Mondays from 06:00 report-tz: snapshot last week once + email the owners the brand-safe weekly report.
   out.weekly_report = await (await import('./insights')).weeklySnapshotJob().catch((e) => { console.error('[weekly report]', e); return 0; });
   const fmtTime = (d: Date) => d.toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'America/Los_Angeles' }) + ' PT';
@@ -110,7 +114,7 @@ async function sendOnce(kind: string, period: string): Promise<boolean> {
 export async function runDaily(): Promise<Record<string, unknown>> {
   const laDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
   // Keep comparison-page detection fresh for every Money.com offer link (never logs the page address).
-  await import('./comparison').then((m) => m.refreshAllLp()).catch(() => undefined);
+  const lpChecked = await import('./comparison').then((m) => m.refreshAllLp()).catch((e) => { console.error('[daily] comparison check', String(e?.message ?? e)); return 0; });
   const s = await one(`select
       (select count(*) from applications where submitted_at > now() - interval '1 day') new_apps,
       (select count(*) from applications where call_at::date = (now() at time zone 'America/Los_Angeles')::date) calls_today,
@@ -149,7 +153,8 @@ export async function runDaily(): Promise<Record<string, unknown>> {
   await q(`delete from sessions where expires_at < now()`);
   await q(`delete from job_claims where claimed_at < now() - interval '45 days'`);
   await q(`delete from sync_runs where started_at < now() - interval '180 days'`);
-  return { digest: owners.length, recon_gaps: gaps.length };
+  const testPings = await (await import('./adminpolish-jobs')).cleanupTestPostbacks().catch(() => 0);
+  return { digest: owners.length, recon_gaps: gaps.length, offer_pages_checked: lpChecked, test_pings_removed: testPings };
 }
 
 /** Once a day (after 9am LA): alert if yesterday's AdsByMoney report never arrived (Mac sync down / logged out). */

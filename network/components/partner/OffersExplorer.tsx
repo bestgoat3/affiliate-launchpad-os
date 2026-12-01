@@ -4,6 +4,9 @@ import CompanyLogo from '@/components/CompanyLogo';
 import CopyButton from '@/components/CopyButton';
 import { getMainLink } from '@/app/app/actions';
 
+// Plain words for how the advertiser pays: per signup, per lead or per sale.
+const payLabel = (t: string) => ({ CPA: 'paid per signup', CPL: 'paid per lead', CPS: 'paid per sale', REVSHARE: 'revenue share' } as Record<string, string>)[String(t ?? '').toUpperCase()] ?? t;
+
 export interface ExplorerCompany { company: string; domain: string; actions: string[]; label: string; highCents: number }
 export interface ExplorerOffer {
   id: string; name: string; vertical: string; payoutType: string; featured: boolean;
@@ -172,7 +175,7 @@ export default function OffersExplorer({ offers }: { offers: ExplorerOffer[] }) 
                   <div className="shrink-0 text-right"><div className="text-[11px] text-muted">Up to</div><div className="num text-[22px] font-semibold leading-none tracking-[-0.02em]">{o.upToLabel}</div></div>
                 </div>
                 <div className="mt-3 flex items-center justify-between gap-3 border-t border-line/[.07] pt-3">
-                  <span className="min-w-0 text-xs text-muted">{o.per1k ? <>Est. <b className="num text-fg">{o.per1k}</b> / 1K clicks</> : `${o.companies.length} compan${o.companies.length === 1 ? 'y' : 'ies'}`}<span className="ml-1 opacity-70">· {o.estimate ? 'est. ' : ''}{o.payoutType}</span></span>
+                  <span className="min-w-0 text-xs text-muted">{o.per1k ? <>Est. <b className="num text-fg">{o.per1k}</b> / 1K clicks</> : `${o.companies.length} compan${o.companies.length === 1 ? 'y' : 'ies'}`}<span className="ml-1 opacity-70">· {payLabel(o.payoutType)}</span></span>
                   <button type="button" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : o.id)} className="btn-ghost btn-sm shrink-0 whitespace-nowrap">{isOpen ? 'Close' : o.companies.length > 1 ? 'Companies' : 'Get link'}</button>
                 </div>
                 {isOpen && <Detail o={o} />}

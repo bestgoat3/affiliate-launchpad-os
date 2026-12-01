@@ -44,7 +44,7 @@ export default async function AppDetail({ params, searchParams }: { params: Prom
     <>
       <AdminHead title={a.name || a.email} sub={`${a.email} · ${a.phone} · ${[a.state, a.country].filter(Boolean).join(', ')}`} right={<Link href="/admin/applications" className="btn-ghost btn-sm">Back to board</Link>} />
       <Tabs items={[['overview', 'Applicant'], ['answers', 'Profile & answers']]} current="overview" />
-      <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.4fr_1fr]">
         <div className="space-y-4">
           <div className="card">
             <div className="flex items-center justify-between"><div className="label">Score</div><Pill>{a.stage.replace('_', ' ')}</Pill></div>
@@ -53,7 +53,7 @@ export default async function AppDetail({ params, searchParams }: { params: Prom
             {(a.flags ?? []).length > 0 && <div className="mt-3 space-y-1">{a.flags.map((f: string) => <div key={f} className="rounded-lg bg-[#fde2df] px-3 py-1.5 text-sm text-bad">{f}</div>)}</div>}
             <p className="mt-3 text-xs text-muted">The score is a guide. It never rejects anyone on its own.</p>
           </div>
-          <div className="card">
+          <div className="card overflow-x-auto">
             <div className="label">Channels</div>
             <table className="table mt-2"><thead><tr><th>Platform</th><th>Handle</th><th className="text-right">Followers</th><th className="text-right">Avg views</th></tr></thead>
               <tbody>{(ans.socials ?? []).map((s: any, i: number) => {

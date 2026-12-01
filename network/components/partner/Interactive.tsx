@@ -109,7 +109,7 @@ export function LinkActions({ short, qr, fileName, code, test, deletable }:
       </div>
       {res && (
         <p role="status" className={`rounded-[10px] px-3 py-1.5 text-xs ${res.ok ? 'bg-aqua/50 text-[#06463a]' : 'bg-peach/60 text-[#5f3200]'}`}>
-          {res.ok ? <>Working. Sends visitors to <b>{res.host}</b> with tracking {res.params?.join(', ') || 'attached'}. Test clicks are not counted.</> : res.reason}
+          {res.ok ? <>Working. Sends visitors to <b>{res.host}</b> with your tracking attached, so every sale is credited to you. Test clicks are not counted.</> : res.reason}
         </p>
       )}
     </div>

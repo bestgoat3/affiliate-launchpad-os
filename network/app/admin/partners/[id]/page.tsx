@@ -71,7 +71,7 @@ export default async function PartnerDetail({ params, searchParams }: { params: 
         <Kpi label="Gross" value={sum!.gross} money /><Kpi label="Partner net" value={sum!.net} money /><Kpi label="Your profit" value={sum!.profit} money /><Kpi label="Owed now" value={sum!.owed} money />
       </section>
       <div className="mt-6"><TrafficSources rows={mergeSources(srcRows.map((r: any) => ({ key: r.k, clicks: r.clicks, uniques: r.uniques, conversions: r.conv, value: r.gross })))} valueLabel="Gross" title="Traffic sources · all time" /></div>
-      <div className="mt-6 grid gap-4 lg:grid-cols-[1.5fr_1fr]">
+      <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-[1.5fr_1fr]">
         <div className="space-y-4">
           <div className="card overflow-x-auto">
             <div className="mb-3 flex flex-wrap gap-1">{Object.keys(DIM).map((d) => <Link key={d} href={`?dim=${d}`} className={`chip ${dim === d ? 'bg-ink text-pearl' : ''}`}>{d}</Link>)}</div>

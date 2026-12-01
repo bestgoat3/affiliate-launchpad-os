@@ -36,7 +36,7 @@ export function LiveFeed({ initial }: { initial: { id: string; ts: string; sourc
         <li key={r.id} className={`flex items-center gap-3 py-2.5 first:pt-0 last:pb-0 ${fresh.has(r.id) ? 'motion-safe:animate-rise' : ''}`}>
           <span className="grid h-8 w-8 shrink-0 place-items-center rounded-[10px] bg-ink text-pearl [--icon-cut:#0E0B1A]"><SourceIcon source={r.source} size={15} /></span>
           <div className="min-w-0 flex-1">
-            <div className="truncate text-sm font-medium">{r.offer ?? 'Offer'} <span className="font-normal text-muted">· {r.link}</span></div>
+            <div className="truncate text-sm font-medium">{r.offer ? <>{r.offer} <span className="font-normal text-muted">· {r.link}</span></> : r.link}</div>
             <div className="text-[11px] text-muted">{sourceLabel(r.source)}{r.device ? ` · ${r.device}` : ''}{r.country ? ` · ${r.country}` : ''}</div>
           </div>
           <time className="num shrink-0 text-[11px] text-muted" dateTime={r.ts}><Ago ts={r.ts} /></time>

@@ -2,6 +2,7 @@
 import Link from '@/components/AppLink';
 import { usePathname } from 'next/navigation';
 import { Icon } from './icons';
+import ActiveTabScroller from '@/components/ActiveTabScroller';
 
 export type NavItem = { href: string; label: string; icon: string; badge?: number };
 export type NavGroup = { title: string; items: NavItem[] };
@@ -42,7 +43,7 @@ export function MobileNav({ groups }: { groups: NavGroup[] }) {
   const p = usePathname() ?? '';
   const items = groups.flatMap((g) => g.items);
   return (
-    <nav aria-label="Admin mobile" className="flex w-full min-w-0 max-w-full gap-1.5 overflow-x-auto overscroll-x-contain px-4 pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:hidden">
+    <ActiveTabScroller label="Admin mobile" className="flex w-full min-w-0 max-w-full gap-1.5 overflow-x-auto overscroll-x-contain px-4 pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:hidden">
       {items.map((it) => {
         const a = isActive(p, it.href);
         return (
@@ -53,6 +54,6 @@ export function MobileNav({ groups }: { groups: NavGroup[] }) {
           </Link>
         );
       })}
-    </nav>
+    </ActiveTabScroller>
   );
 }

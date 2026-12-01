@@ -29,11 +29,15 @@ export default async function AdminOffers({ searchParams }: { searchParams: Prom
   // A URL that trips the owner-name guard (saved via "Save anyway") needs review until an admin confirms it.
   const leaks = (o: any) => o.link_safe !== true && (ownerNameLeak(o.destination_url, tokens).length > 0 || looksLikePersonalLandingPage(o.destination_url));
   const review = offers.filter((o: any) => o.destination_url && !o.redirect_to_offer_id && !comparison(o) && (!linkSafe(o) || leaks(o)));
+  // Retired offers (now pointing to another offer) are kept out of the main list; old links still work.
+  const live = offers.filter((o: any) => !o.redirect_to_offer_id);
+  const retired = offers.filter((o: any) => o.redirect_to_offer_id);
+  const replacement = (o: any) => offers.find((x: any) => x.id === o.redirect_to_offer_id)?.name ?? 'another offer';
   const pct = (v: any) => (v == null ? '' : String(Number(v)));
   const lines = (a: string[] | null) => (a ?? []).join('\n');
   return (
     <>
-      <PageHead title="Offers" sub="AdsByMoney calls these campaigns. Paste each campaign's opaque tracking link to make it live. Partners only ever see their net payout." />
+      <PageHead title="Offers" sub="AdsByMoney calls these campaigns. Paste each campaign's tracking link from AdsByMoney to make it live. Creators only ever see what they earn." />
       {sp.saved && <p className="mb-4 rounded-xl bg-aqua/50 px-4 py-2 text-sm">Saved. Links update within 30 seconds.</p>}
       {sp.logos && <p className="mb-4 rounded-xl bg-aqua/50 px-4 py-2 text-sm">Refreshing logos in the background. Reload in a minute.</p>}
       {sp.error === 'logo' && <p role="alert" className="mb-4 rounded-xl bg-[#fde2df] px-4 py-2 text-sm text-bad">Upload a PNG, JPEG, WebP or GIF up to 300 KB.</p>}
@@ -65,7 +69,7 @@ export default async function AdminOffers({ searchParams }: { searchParams: Prom
         ) : <p className="mt-3 text-sm text-good">Every live offer uses a confirmed direct brand link.</p>}
       </section>
       {edit && (
-        <form action={saveOffer} className="card mb-6 grid gap-4 lg:grid-cols-2">
+        <form action={saveOffer} className="card mb-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
           <input type="hidden" name="id" value={edit.id} />
           <div className="lg:col-span-2 flex items-center justify-between"><h2 className="text-lg font-semibold">Edit: {edit.name}</h2><Link href="/admin/offers" className="text-sm text-muted">Close</Link></div>
           {sp.error === 'leak' && <p role="alert" className="lg:col-span-2 rounded-xl bg-[#fde2df] px-4 py-3 text-sm text-bad"><b>This link would show your name to visitors.</b> {OPAQUE_LINK_HINT} Tick the box below only if you are sure.</p>}
@@ -73,7 +77,7 @@ export default async function AdminOffers({ searchParams }: { searchParams: Prom
           {sp.error === 'money' && <p role="alert" className="lg:col-span-2 text-sm text-bad">Enter dollar amounts like 700 or 12.50.</p>}
           <Field label="Name"><input name="name" className="input" defaultValue={edit.name} required /></Field>
           <Field label="AdsByMoney campaign name" hint="Matches the Campaign column in CSV exports."><input name="network_campaign" className="input" defaultValue={edit.network_campaign ?? ''} /></Field>
-          <Field label="Destination (AdsByMoney tracking link)" hint="Use the opaque secure.money.com/pr/... link. Sub-IDs s1/s2/s3 are added automatically."><input name="destination_url" className="input font-mono text-sm" defaultValue={edit.destination_url} placeholder="https://secure.money.com/pr/..." /></Field>
+          <Field label="Destination (AdsByMoney tracking link)" hint="Use the secure.money.com/pr/... link AdsByMoney gives you. Tracking for each creator is added automatically."><input name="destination_url" className="input font-mono text-sm" defaultValue={edit.destination_url} placeholder="https://secure.money.com/pr/..." /></Field>
           <div className="grid grid-cols-2 gap-3"><Field label="Vertical"><input name="vertical" className="input" defaultValue={edit.vertical} /></Field><Field label="Payout type"><input name="payout_type" className="input" defaultValue={edit.payout_type} /></Field></div>
           <Field label="Gross payout per conversion ($)" hint={`Partners at 30% see ${fmt(netFor(edit.gross_payout_cents, 3000))}; at 25% see ${fmt(netFor(edit.gross_payout_cents, 2500))}.`}><input name="gross" className="input" defaultValue={(edit.gross_payout_cents / 100).toFixed(2)} /></Field>
           <div className="grid grid-cols-2 gap-3"><Field label="Est. EPC low ($)"><input name="epc_low" className="input" defaultValue={edit.epc_low_cents != null ? (edit.epc_low_cents / 100).toFixed(2) : ''} /></Field><Field label="Est. EPC high ($)"><input name="epc_high" className="input" defaultValue={edit.epc_high_cents != null ? (edit.epc_high_cents / 100).toFixed(2) : ''} /></Field></div>
@@ -137,15 +141,24 @@ export default async function AdminOffers({ searchParams }: { searchParams: Prom
       )}
       <div className="card overflow-x-auto">
         <table className="table"><thead><tr><th>Offer</th><th>Status</th><th className="text-right">Gross</th><th className="text-right">Partner net ({Number(cut ?? DEFAULT_CUT_BPS) / 100}% cut)</th><th>EPC</th><th>Link</th><th></th></tr></thead>
-          <tbody>{offers.map((o: any) => {
-            return <tr key={o.id}><td className="font-medium">{o.name}<div className="text-xs text-muted">{o.network_campaign ?? o.vertical}</div></td>
-              <td className="space-x-1">{o.network_status === 'request' ? <Pill tone="warn">not approved yet</Pill> : null}{o.visible ? <Pill tone="good">live</Pill> : <Pill>hidden</Pill>}{counts.get(o.id) ? <Pill>{counts.get(o.id)} companies</Pill> : null}{reqs.get(o.id) ? <Pill tone="uv">{reqs.get(o.id)} requests</Pill> : null}{o.featured && <Pill tone="uv">featured</Pill>}{o.payout_is_estimate ? <Pill tone="warn">est.</Pill> : <Pill tone="good">confirmed</Pill>}</td>
+          <tbody>{live.map((o: any) => {
+            return <tr key={o.id}><td className="font-medium"><Link href={`?edit=${o.id}`} className="hover:text-uv">{o.name}</Link><div className="text-xs text-muted">{o.network_campaign ?? o.vertical}</div></td>
+              <td><div className="flex min-w-[10rem] max-w-[17rem] flex-wrap gap-1">{o.network_status === 'request' ? <Pill tone="warn">not approved yet</Pill> : null}{o.visible ? <Pill tone="good">live</Pill> : <Pill>hidden</Pill>}{counts.get(o.id) ? <Pill>{counts.get(o.id)} {counts.get(o.id) === 1 ? 'company' : 'companies'}</Pill> : null}{reqs.get(o.id) ? <Pill tone="uv">{reqs.get(o.id)} {reqs.get(o.id) === 1 ? 'request' : 'requests'}</Pill> : null}{o.featured && <Pill tone="uv">featured</Pill>}{o.payout_is_estimate ? <Pill tone="warn">est.</Pill> : <Pill tone="good">confirmed</Pill>}</div></td>
               <td className="num text-right">{fmt(o.gross_payout_cents)}</td><td className="num text-right">{fmt(netFor(o.gross_payout_cents, cut))}</td>
               <td className="num text-xs">{o.epc_low_cents != null ? `${fmt(o.epc_low_cents, { cents: true })}–${fmt(o.epc_high_cents, { cents: true })}` : '—'}</td>
               <td className="text-xs">{o.redirect_to_offer_id ? <span className="text-muted">Retired → redirects</span> : comparison(o) ? <span className="text-uv">Comparison page (branded)</span> : o.destination_url ? (leaks(o) || !linkSafe(o) ? <span className="text-bad">Needs review</span> : <span className="text-good">Direct · safe</span>) : <span className="text-muted">Missing</span>}</td>
               <td><Link href={`?edit=${o.id}`} className="btn-ghost btn-sm">Edit</Link></td></tr>;
           })}</tbody></table>
       </div>
+      {retired.length > 0 && (
+        <details className="card mt-6">
+          <summary className="cursor-pointer text-sm font-medium">Retired offers ({retired.length})</summary>
+          <p className="mt-2 text-sm text-muted">Creators no longer see these. Anyone who clicks an old link lands on the offer shown instead, and past earnings are kept.</p>
+          <ul className="mt-3 divide-y divide-line/10 text-sm">{retired.map((o: any) => (
+            <li key={o.id} className="flex flex-wrap items-center justify-between gap-2 py-2"><span><span className="font-medium">{o.name}</span> <span className="text-muted">→ {replacement(o)}</span></span><Link href={`?edit=${o.id}`} className="btn-ghost btn-sm">Edit</Link></li>
+          ))}</ul>
+        </details>
+      )}
     </>
   );
 }

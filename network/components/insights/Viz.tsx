@@ -51,7 +51,7 @@ export function HourBars({ hours }: { hours: { hour: number; clicks: number }[] 
         ))}
       </div>
       <div className="mt-1 flex justify-between text-[10.5px] text-muted"><span>12a</span><span>6a</span><span>12p</span><span>6p</span><span>11p</span></div>
-      {best?.clicks ? <p className="mt-2 text-[12.5px] text-muted">Busiest hour: <b className="text-fg">{lbl(best.hour)}</b> (report timezone).</p> : null}
+      {best?.clicks ? <p className="mt-2 text-[12.5px] text-muted">Busiest hour: <b className="text-fg">{lbl(best.hour)}</b> (Pacific time).</p> : null}
     </div>
   );
 }

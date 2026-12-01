@@ -106,13 +106,15 @@ export default async function CreatorProfile({ params, searchParams }: { params:
           <span className="text-[13px] text-muted">{offers.length} {offers.length === 1 ? 'pick' : 'picks'}</span>
         </div>
         <section className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2" aria-label="Recommended offers">
-          {offers.map((o) => {
+          {offers.map((o, i) => {
             const logos = prov.get(o.id) ?? [];
+            // Only the first two featured offers wear the badge: when every card says "Top pick", none stands out.
+            const topPick = o.featured && offers.slice(0, i).filter((x) => x.featured).length < 2;
             return (
               <article key={o.id} className="flow-card flow-offer flex min-w-0 flex-col rounded-[22px] p-5 sm:p-6 [overflow-wrap:anywhere]">
                 <div className="flex items-center justify-between gap-3">
                   <span className="label">{o.vertical}</span>
-                  {o.featured && <span className="rounded-full bg-ink px-2.5 py-1 text-[10.5px] font-semibold uppercase tracking-label text-pearl">Top pick</span>}
+                  {topPick && <span className="rounded-full bg-ink px-2.5 py-1 text-[10.5px] font-semibold uppercase tracking-label text-pearl">Top pick</span>}
                 </div>
                 <h3 className="mt-3 text-[19px] font-semibold leading-snug tracking-[-0.01em]">{o.name}</h3>
                 {logos.length > 0 && (

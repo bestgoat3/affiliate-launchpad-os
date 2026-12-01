@@ -1,6 +1,7 @@
 import { asPartner, type Q } from './db';
 import { getSetting, tierFor, type Tier } from './settings';
 import { fmt } from './money';
+import { SOURCE_LABELS, normalizeSource } from './sources';
 
 // Every query in this file runs as the app_partner role: RLS limits rows to this partner and
 // column grants make gross / cut / platform amounts unreadable.
@@ -55,8 +56,8 @@ async function streakDays(t: Q): Promise<number> {
 
 export type Dim = 'offer' | 'link' | 'source' | 'device' | 'country' | 'hour' | 'os';
 const DIM_SQL: Record<Dim, string> = {
-  offer: `coalesce(o.name, '—')`, link: `coalesce(lk.label, 'Main link') || ' · ' || coalesce(o.name, '—')`, source: `coalesce(c.source, c.utm->>'source', 'direct')`,
-  device: `coalesce(c.device, 'unknown')`, country: `coalesce(c.country, '??')`, hour: `lpad(extract(hour from c.ts at time zone report_tz())::text, 2, '0') || ':00'`, os: `coalesce(c.os, 'Other')`,
+  offer: `coalesce(o.name, 'Offer no longer listed')`, link: `coalesce(lk.label, 'Main link') || ' · ' || coalesce(o.name, 'offer no longer listed')`, source: `coalesce(c.source, c.utm->>'source', 'direct')`,
+  device: `coalesce(c.device, 'Unknown')`, country: `coalesce(c.country, 'Unknown')`, hour: `lpad(extract(hour from c.ts at time zone report_tz())::text, 2, '0') || ':00'`, os: `coalesce(c.os, 'Other')`,
 };
 
 export async function breakdown(partnerId: string, dim: Dim, since: string = PERIODS.month) {
@@ -102,7 +103,7 @@ export async function insights(partnerId: string): Promise<string[]> {
   }
   for (const o of byOffer as any[]) if (o.clicks >= 30 && o.conversions === 0) out.push(`You have ${o.clicks} clicks but no conversions on ${o.key} this month. Try a different hook, or explain who the offer is for before you share the link.`);
   const topSrc = (bySrc as any[]).find((r) => r.net > 0);
-  if (topSrc) out.push(`Most of your earnings come from ${topSrc.key}. Doubling down there is your fastest win.`);
+  if (topSrc) out.push(`Most of your earnings come from ${SOURCE_LABELS[normalizeSource(topSrc.key)] ?? topSrc.key}. Doubling down there is your fastest win.`);
   const cat = await offerCatalog(partnerId);
   const best = [...cat].filter((o: any) => o.net_epc_high_cents).sort((a: any, b: any) => b.net_epc_high_cents - a.net_epc_high_cents)[0];
   if (best && !(byOffer as any[]).some((o) => o.key === best.name)) out.push(`${best.name} has one of the highest earnings per click in the network (est. ${fmt(best.net_epc_low_cents, { cents: true })}–${fmt(best.net_epc_high_cents, { cents: true })} per click for you). You have not promoted it yet.`);

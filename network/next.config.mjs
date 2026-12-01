@@ -10,7 +10,8 @@ const securityHeaders = [
     key: 'Content-Security-Policy',
     value: [
       "default-src 'self'",
-      "script-src 'self' 'unsafe-inline'",
+      // Dev only: React's development build uses eval for error stacks; production keeps eval blocked.
+      `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === 'production' ? '' : " 'unsafe-eval'"}`,
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: blob: https://unavatar.io https://www.google.com https://*.gstatic.com",
       "font-src 'self' data:",

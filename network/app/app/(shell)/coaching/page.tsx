@@ -2,6 +2,7 @@ import Link from '@/components/AppLink';
 import { requirePartner } from '@/lib/auth';
 import { one } from '@/lib/db';
 import { fmt } from '@/lib/money';
+import { sourceLabel } from '@/components/SourceIcon';
 import { creatorExperience } from '@/lib/welcome';
 import { coachingSlots, coachingStats, liveCoaching, COACHING_PLATFORMS } from '@/lib/coaching';
 import { fmtInTz } from '@/lib/booking/tz';
@@ -37,7 +38,7 @@ export default async function Coaching({ searchParams }: { searchParams: Promise
       {!cx.coaching_enabled ? (
         <Panel><p className="text-muted">Coaching calls are paused right now. Check back soon.</p></Panel>
       ) : (
-        <div className="grid gap-5 lg:grid-cols-[1.5fr_1fr]">
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1.5fr_1fr]">
           <Panel title={step === 'booked' ? 'Your call' : step === 'pick' ? '2 · Pick a time' : '1 · Tell us where you are'}>
             {step === 'booked' && live && (
               <div className="space-y-4" data-testid="coaching-booked">
@@ -82,12 +83,12 @@ export default async function Coaching({ searchParams }: { searchParams: Promise
           <Panel title="Your last 30 days" className="bg-gradient-to-br from-card/70 to-iris/20">
             <dl className="grid grid-cols-3 gap-3 text-center">
               {[['Clicks', String(stats.clicks)], ['Conversions', String(stats.conversions)], ['Net', fmt(stats.net_cents)]].map(([l, v]) => (
-                <div key={l} className="rounded-2xl bg-card/70 p-3"><dt className="label">{l}</dt><dd className="num mt-1 text-[20px] font-semibold">{v}</dd></div>
+                <div key={l} className="min-w-0 rounded-2xl bg-card/70 px-2 py-3"><dt className="label truncate">{l === 'Conversions' ? <><span className="sm:hidden">Sales</span><span className="hidden sm:inline">Conversions</span></> : l}</dt><dd className={`num mt-1 font-semibold tracking-tight ${v.length > 8 ? 'text-[15px] sm:text-[20px]' : 'text-[20px]'}`}>{v}</dd></div>
               ))}
             </dl>
             <ul className="mt-4 space-y-2 text-sm text-muted">
               <li>Top offer: <b className="text-fg">{stats.top_offer ?? '—'}</b></li>
-              <li>Top source: <b className="text-fg">{stats.top_source ?? '—'}</b></li>
+              <li>Top source: <b className="text-fg">{stats.top_source ? sourceLabel(stats.top_source) : '—'}</b></li>
             </ul>
             <p className="mt-4 text-[13px] text-muted">These numbers are shared with the team for your call so we can skip the basics and go straight to your plan.</p>
           </Panel>

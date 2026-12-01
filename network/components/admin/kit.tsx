@@ -112,7 +112,7 @@ export function Segmented({ items, current }: { items: { key: string; label: str
     <div className="flex max-w-full gap-0.5 overflow-x-auto rounded-full border border-line/10 bg-card/60 p-1 [scrollbar-width:none]" role="tablist">
       {items.map((it) => (
         <Link key={it.key} href={it.href} role="tab" aria-selected={current === it.key}
-          className={`whitespace-nowrap rounded-full px-3 py-1.5 text-[13px] font-medium transition-colors ${current === it.key ? 'bg-ink text-pearl shadow-sm [[data-theme=dark]_&]:bg-pearl [[data-theme=dark]_&]:text-ink' : 'text-muted hover:text-fg'}`}>{it.label}</Link>
+          className={`whitespace-nowrap rounded-full ${items.length > 4 ? 'px-[7px] sm:px-3' : 'px-3'} py-1.5 text-[13px] font-medium transition-colors ${current === it.key ? 'bg-ink text-pearl shadow-sm [[data-theme=dark]_&]:bg-pearl [[data-theme=dark]_&]:text-ink' : 'text-muted hover:text-fg'}`}>{it.label}</Link>
       ))}
     </div>
   );

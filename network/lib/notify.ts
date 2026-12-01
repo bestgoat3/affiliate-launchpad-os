@@ -21,7 +21,7 @@ export async function notifyConversion(conversionId: string): Promise<void> {
   await q(`update partners set first_conversion_at = coalesce(first_conversion_at, $2) where id=$1`, [r.pid, r.occurred_at]);
   const net = fmt(Number(r.net_cents));
   await q(`insert into notifications(partner_id, kind, title, body) values ($1,'conversion',$2,$3)`,
-    [r.pid, `+${net} on ${r.offer ?? 'an offer'}`, `Status: ${r.status}. It moves to approved once the advertiser confirms it.`]);
+    [r.pid, `+${net} on ${r.offer ?? 'an offer'}`, r.status === 'approved' ? 'Approved. It will be in your next payout.' : r.status === 'paid' ? 'Paid to your account.' : 'Pending. It moves to approved once the advertiser confirms it.']);
   if (r.is_demo) return;
   await sendEmail('conversion', r.email, { net, offer: r.offer ?? 'an offer' }, conversionId).catch(() => undefined);
   if (Number(r.already) === 0) await alertOwner(`First conversion: ${r.display_name}`, `${r.display_name} got their first conversion (${net} net on ${r.offer}).`);

@@ -8,8 +8,8 @@ import { ensureLinksForOffer } from './autolinks';
 export const TYPICAL_APPROVAL = '3–5 business days';
 
 export async function requestOfferAccess(partnerId: string, offerId: string, company?: string | null): Promise<'created' | 'exists' | 'live' | 'invalid'> {
-  const offer = await one<{ name: string; network_status: string; visible: boolean }>(`select name, network_status, visible from offers where id=$1`, [offerId]);
-  if (!offer) return 'invalid';
+  const offer = await one<{ name: string; network_status: string; visible: boolean; redirect_to_offer_id: string | null }>(`select name, network_status, visible, redirect_to_offer_id from offers where id=$1`, [offerId]);
+  if (!offer || offer.redirect_to_offer_id) return 'invalid'; // retired offers can't be requested
   if (offer.network_status === 'live' && offer.visible) return 'live';
   const p = await one<{ status: string; display_name: string; offer_access: string[] | null }>(`select status, display_name, offer_access from partners where id=$1`, [partnerId]);
   if (!p || p.status === 'removed') return 'invalid';

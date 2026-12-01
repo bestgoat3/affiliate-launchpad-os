@@ -44,7 +44,7 @@ export default async function Applications({ searchParams }: { searchParams: Pro
       {sp.error && <Banner tone="bad">{sp.error === 'exists' ? 'That email already has an account.' : 'Enter a valid email.'}</Banner>}
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <Tabs items={[['board', 'Board'], ['table', 'Table'], ['invites', 'Invites & codes']]} current={view} />
-        {view !== 'invites' && <form className="flex gap-2"><input type="hidden" name="tab" value={view} /><input name="q" defaultValue={term} placeholder="Search name or email" className="input !min-h-[36px] w-56 text-sm" /><button className="btn-ghost btn-sm">Search</button></form>}
+        {view !== 'invites' && <form className="flex w-full gap-2 sm:w-auto"><input type="hidden" name="tab" value={view} /><input name="q" defaultValue={term} placeholder="Search name or email" className="input !min-h-[36px] min-w-0 flex-1 text-sm sm:w-56 sm:flex-none" /><button className="btn-ghost btn-sm">Search</button></form>}
       </div>
 
       {view === 'board' && (
@@ -91,12 +91,12 @@ export default async function Applications({ searchParams }: { searchParams: Pro
       )}
 
       {view === 'invites' && (
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <InviteCreatorForm link={sp.link} invited={sp.invited} />
           <div className="card">
             <div className="label">Fast-track invite codes</div>
             <p className="mt-1 text-sm text-muted">Share a private link. Applicants who use it are marked fast-track on the board.</p>
-            <form action={createInviteCode} className="mt-3 flex gap-2"><input name="label" className="input" placeholder="Label (e.g. IG DM batch)" /><input name="max_uses" className="input w-24" type="number" defaultValue={25} aria-label="Max uses" /><button className="btn-dark btn-sm">Create</button></form>
+            <form action={createInviteCode} className="mt-3 flex gap-2"><input name="label" className="input min-w-0 flex-1" placeholder="Label (e.g. IG DM batch)" /><input name="max_uses" className="input w-20 shrink-0" type="number" min={1} defaultValue={25} aria-label="How many people can use it" title="How many people can use it" /><button className="btn-dark btn-sm">Create</button></form>
             <ul className="mt-4 space-y-2 text-sm">{codes.map((c: any) => <li key={c.code} className="flex justify-between gap-2"><span className="min-w-0"><span className="block truncate text-xs text-muted">{c.label || 'No label'}</span><code className="block truncate">{appUrl()}/apply?code={c.code}</code></span><span className="num shrink-0 text-muted">{c.uses}/{c.max_uses}</span></li>)}</ul>
           </div>
           <div className="lg:col-span-2"><InviteProgressTable /></div>

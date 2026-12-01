@@ -2,6 +2,7 @@ import Link from '@/components/AppLink';
 import { Aurora, Logo } from './ui';
 import ThemeToggle from './ThemeToggle';
 import NavLink from './NavLink';
+import ActiveTabScroller from '@/components/ActiveTabScroller';
 
 export function Shell({ brandName, nav, user, children, home }: { brandName: string; nav: [string, string][]; user: string; children: React.ReactNode; home: string }) {
   return (
@@ -18,7 +19,7 @@ export function Shell({ brandName, nav, user, children, home }: { brandName: str
             <form action="/api/auth/logout" method="post"><button className="btn-ghost btn-sm">Log out</button></form>
           </div>
         </div>
-        <nav className="flex w-full min-w-0 max-w-full gap-1 overflow-x-auto overscroll-x-contain px-4 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:hidden" aria-label="Main mobile">{nav.map(([href, label]) => <NavLink key={href} href={href}>{label}</NavLink>)}</nav>
+        <ActiveTabScroller label="Main mobile" className="flex w-full min-w-0 max-w-full gap-1 overflow-x-auto overscroll-x-contain px-4 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:hidden">{nav.map(([href, label]) => <NavLink key={href} href={href}>{label}</NavLink>)}</ActiveTabScroller>
       </header>
       <main className="mx-auto w-full min-w-0 max-w-7xl px-4 py-8 sm:px-6">{children}</main>
     </div>

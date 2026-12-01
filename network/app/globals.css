@@ -37,10 +37,16 @@ body { @apply bg-bg text-fg font-sans antialiased; min-width: 0; max-width: 100%
   .input { @apply w-full min-h-[44px] rounded-xl border border-line/15 bg-card/80 px-3.5 text-[15px] text-fg placeholder:text-muted/70 focus:border-uv focus:outline-none focus:ring-2 focus:ring-uv/20; }
   .num { @apply font-mono tabular-nums tracking-tight; }
   .pop { @apply font-serif italic font-normal text-uv; }
-  .chip { @apply inline-flex items-center gap-1 rounded-full border border-line/10 bg-card/70 px-2.5 py-0.5 text-[12px] font-medium; }
+  .chip { @apply inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-line/10 bg-card/70 px-2.5 py-0.5 text-[12px] font-medium; }
   .table { @apply w-full text-left text-sm; }
   .table th { @apply label border-b border-line/10 px-3 py-2.5 font-semibold; }
   .table td { @apply border-b border-line/5 px-3 py-2.5 align-top; }
+  /* Phones: tables scroll sideways inside their card, so keep each row on one line instead of
+     squeezing names into one word per line. Long free-text cells opt out with .cell-wrap. */
+  @media (max-width: 639px) {
+    .table th, .table td { @apply whitespace-nowrap px-2.5; }
+    .table td.cell-wrap { @apply min-w-[14rem] whitespace-normal; }
+  }
   .grain::after { content: ''; position: fixed; inset: 0; pointer-events: none; opacity: .05; z-index: 1;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
 }

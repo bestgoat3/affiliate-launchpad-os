@@ -37,13 +37,13 @@ export default async function Broadcast({ searchParams }: { searchParams: Promis
   return (
     <>
       <AdminHead eyebrow="Command" title="Broadcast"
-        sub={`Email${sms ? ' or text' : ''} every creator in a segment at once. Same branded template as every other email: blank lines make paragraphs, a line [button: Label | url] becomes a button. Merge fields: {{name}}, {{display_name}}, {{month_net}}. Sends go out ${RATE_PER_MIN} per minute and each creator gets a broadcast once.`}
-        right={!sms ? <a href={phoneHref} className="btn-ghost btn-sm">Export opted-in phone list (CSV)</a> : undefined} />
+        sub={`Email${sms ? ' or text' : ''} a group of creators at once, in the same branded design as every other email. Blank lines start a new paragraph and a line like [button: Open dashboard | link] becomes a button. Type {{name}} for each creator's first name or {{month_net}} for what they've earned this month. Emails go out ${RATE_PER_MIN} a minute and nobody gets the same broadcast twice.`}
+        right={!sms ? <a href={phoneHref} className="btn-ghost btn-sm">Download phone list (texts allowed)</a> : undefined} />
       {sp.error && <Banner tone="bad">{sp.error}</Banner>}
       {sp.tested && <Banner tone="good">Test sent to your inbox.</Banner>}
       {sp.queued && <Banner tone="good">Queued for {sp.queued} {Number(sp.queued) === 1 ? 'creator' : 'creators'}. Sending starts within a minute.</Banner>}
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Panel title={draft ? (editable ? 'Edit draft' : 'Message') : 'Compose'} eyebrow={draft ? `Draft saved ${new Date(draft.created_at).toLocaleDateString('en-US')}` : 'Step 1'}>
           <form action={saveBroadcast} className="space-y-4">
             {draft && <input type="hidden" name="id" value={draft.id} />}
@@ -51,17 +51,17 @@ export default async function Broadcast({ searchParams }: { searchParams: Promis
               <Field label="Channel">
                 <div className="flex gap-4 text-sm">
                   <label className="flex items-center gap-2"><input type="radio" name="channel" value="email" defaultChecked={(draft?.channel ?? 'email') === 'email'} className="accent-[#5B2EFF]" />Email</label>
-                  <label className={`flex items-center gap-2 ${sms ? '' : 'opacity-50'}`}><input type="radio" name="channel" value="sms" disabled={!sms} defaultChecked={draft?.channel === 'sms'} className="accent-[#5B2EFF]" />SMS{!sms && ' (add Twilio keys to enable)'}</label>
+                  <label className={`flex items-center gap-2 ${sms ? '' : 'opacity-50'}`}><input type="radio" name="channel" value="sms" disabled={!sms} defaultChecked={draft?.channel === 'sms'} className="accent-[#5B2EFF]" />Text message{!sms && ' (not set up yet)'}</label>
                 </div>
               </Field>
-              <Field label="Subject" hint="Email only. Merge fields work here too."><input name="subject" className="input" maxLength={200} defaultValue={draft?.subject ?? ''} placeholder="Your {{brand}} update" /></Field>
-              <Field label="Message" hint={`For SMS: plain text, ${SMS_MAX} characters max, sent only to creators with a phone who opted in to texts.`}>
+              <Field label="Subject" hint="Email only. {{name}} and the other fill-ins work here too."><input name="subject" className="input" maxLength={200} defaultValue={draft?.subject ?? ''} placeholder="Your {{brand}} update" /></Field>
+              <Field label="Message" hint={`For texts: plain words only, up to ${SMS_MAX} characters, sent only to creators who agreed to get texts.`}>
                 <textarea name="body" className="input min-h-[220px] py-2 font-mono text-[13px]" maxLength={10000} defaultValue={draft?.body ?? STARTER} required />
               </Field>
               <div className="grid gap-3 sm:grid-cols-3">
                 <Field label="Audience"><select name="segment" className="input" defaultValue={seg.kind}>{SEGMENTS.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}</select></Field>
-                <Field label="Tier" hint="When By tier"><select name="tier" className="input" defaultValue={seg.tier ?? tiers[0]?.name}>{tiers.map((t) => <option key={t.name}>{t.name}</option>)}</select></Field>
-                <Field label="Platform" hint="When By platform"><select name="platform" className="input" defaultValue={seg.platform ?? 'instagram'}>{PLATFORMS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}</select></Field>
+                <Field label="Tier" hint="Used when Audience is By tier"><select name="tier" className="input" defaultValue={seg.tier ?? tiers[0]?.name}>{tiers.map((t) => <option key={t.name}>{t.name}</option>)}</select></Field>
+                <Field label="Platform" hint="Used when Audience is By platform"><select name="platform" className="input" defaultValue={seg.platform ?? 'instagram'}>{PLATFORMS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}</select></Field>
               </div>
               <details className="rounded-2xl border border-line/10 p-3" open={seg.kind === 'custom'}>
                 <summary className="cursor-pointer text-sm font-medium">Custom pick ({partners.length} creators)</summary>
@@ -77,7 +77,7 @@ export default async function Broadcast({ searchParams }: { searchParams: Promis
         <Panel title="Preview" eyebrow={draft ? `${segmentLabel(draft.segment)} · ${recipients.length} ${recipients.length === 1 ? 'recipient' : 'recipients'}` : 'Step 2'}>
           {draft && preview ? (
             <div className="space-y-4">
-              <p className="text-xs text-muted">Shown with {first ? <>the merge fields of <b>{first.display_name}</b></> : 'sample merge fields'}.</p>
+              <p className="text-xs text-muted">Shown with {first ? <><b>{first.display_name}</b>&apos;s name and numbers filled in</> : 'a sample name and numbers filled in'}.</p>
               {draft.channel === 'email' ? (
                 <>
                   <div className="text-sm"><span className="text-muted">Subject:</span> <b>{preview.subject}</b></div>

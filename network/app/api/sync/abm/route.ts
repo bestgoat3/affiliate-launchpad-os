@@ -16,7 +16,12 @@ function safeEq(a: string, b: string): boolean {
   return x.length === y.length && crypto.timingSafeEqual(x, y);
 }
 
-/** Daily AdsByMoney SubID report for one day -> exact-match our revenue for that day. Bearer ABM_SYNC_TOKEN (or POSTBACK_TOKEN). */
+/**
+ * Daily AdsByMoney SubID report for one day -> exact-match our revenue for that day, and store every metric of the
+ * owner's own traffic per campaign (clicks, earnings, estimated conversions) in network_daily.
+ * Re-posting an already synced day is safe: revenue moves only by the difference and network_daily is refreshed.
+ * Bearer ABM_SYNC_TOKEN (or POSTBACK_TOKEN).
+ */
 export async function POST(req: NextRequest) {
   // Strict limit for unauthenticated callers (guessing), generous for the authenticated owner sync
   // (a one-time history backfill posts one request per day for a whole year).

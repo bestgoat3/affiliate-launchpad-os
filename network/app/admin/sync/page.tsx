@@ -8,15 +8,46 @@ import CopyButton from '@/components/CopyButton';
 import { fmt } from '@/lib/money';
 import { abmDays } from '@/lib/abm-sync';
 import { manualConversion, resolveFlag, assignUnattributed, clearFlag, confirmFlag } from '../actions';
+import { requireAdmin, audit } from '@/lib/auth';
+import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
+import { cleanupTestPostbacks, dismissFailedRun } from '@/lib/adminpolish-jobs';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Sync health' };
 
+/** Mark a failed job as looked at: it stays in the history but stops counting as a failure. */
+async function dismissRun(fd: FormData) {
+  'use server';
+  const u = await requireAdmin();
+  const id = String(fd.get('id') ?? '');
+  if (await dismissFailedRun(id)) await audit(u, 'sync.dismiss_failed', id);
+  revalidatePath('/admin/sync');
+  revalidatePath('/admin');
+  redirect('/admin/sync?dismissed=1#failed');
+}
+
+const JOB_LABEL: Record<string, string> = {
+  postback: 'Sale notice from AdsByMoney', abm_day_sync: 'Daily AdsByMoney sync', csv_import: 'Report upload',
+  backup_manual: 'Backup (sent by hand)', cron_nightly: 'Nightly backup', cron_daily: 'Daily job', cron_hourly: 'Hourly job',
+};
+const jobLabel = (k: string) => JOB_LABEL[k] ?? k.replace(/_/g, ' ');
+// Every time on this page is shown in Pacific time, like the Overview, so the two pages agree.
+const pt = (d: string | Date) => new Date(d).toLocaleString('en-US', { timeZone: 'America/Los_Angeles', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' PT';
+// {"ok":false,"emailed":0} -> "ok no · emailed 0" (readable job details instead of raw data).
+const readable = (d: any): string => d == null ? '' : typeof d !== 'object' ? String(d) : Object.entries(d).filter(([, v]) => v != null && v !== '')
+  .map(([k, v]) => `${k.replace(/_/g, ' ')} ${typeof v === 'boolean' ? (v ? 'yes' : 'no') : typeof v === 'object' ? readable(v) : String(v)}`).join(' · ');
+const plural = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`;
+const STATUS_LABEL: Record<string, string> = { ok: 'Done', failed: 'Failed', partial: 'Partly done', dismissed: 'Dismissed', skipped: 'Skipped', running: 'Running' };
+const statusTone = (s: string) => (s === 'ok' ? 'good' : s === 'failed' ? 'bad' : s === 'dismissed' || s === 'skipped' ? 'neutral' : 'warn');
+
 export default async function Sync({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const sp = await searchParams;
+  // Old "Test postback" pings from the network were saved as failed jobs: remove them before counting.
+  await cleanupTestPostbacks().catch(() => 0);
   const [h, runs, flags, partners, offers, unattributed, days, failedRuns] = await Promise.all([
     syncHealth(), q(`select * from sync_runs order by started_at desc limit 25`), q(`select f.*, p.display_name from fraud_flags f left join partners p on p.id=f.partner_id where f.status='open' and f.kind <> 'unattributed' order by f.created_at desc limit 50`),
-    q(`select id, display_name from partners where status <> 'removed' order by is_demo, display_name`), q(`select id, name from offers order by sort`),
+    q(`select id, display_name from partners where status <> 'removed' order by is_demo, display_name`), q(`select id, name from offers where redirect_to_offer_id is null order by sort, name`),
     q(`select c.id, c.gross_cents, c.occurred_at, c.raw from conversions c where c.partner_id is null and c.dedupe_key not like 'net:abm-day:%' order by c.occurred_at desc limit 50`),
     abmDays(14),
     q(`select * from sync_runs where status='failed' and started_at > now() - interval '7 days' order by started_at desc limit 50`),
@@ -27,10 +58,11 @@ export default async function Sync({ searchParams }: { searchParams: Promise<Rec
   const template = `${appUrl()}/api/postback?token=YOUR_POSTBACK_TOKEN&click_id={s1}&partner={s2}&sub={s3}&txid={transaction_id}&amount={amount}&event_time={event_time}&cu={content_unit_name}`;
   return (
     <>
-      <AdminHead title="Sync health" sub={`Last conversion sync: ${h?.last_sync ? new Date(h.last_sync).toLocaleString('en-US') : 'never'} · ${h?.failed_7d ?? 0} failed jobs (7d) · ${openFlags} open flags`} />
+      <AdminHead title="Sync health" sub={`Last conversion sync: ${h?.last_sync ? pt(h.last_sync) : 'never'} · ${plural(h?.failed_7d ?? 0, 'failed job')} this week · ${plural(openFlags, 'open flag')}`} />
       {sp.error === 'money' && <Banner tone="bad">That dollar amount is not valid. Use a number like 12.34.</Banner>}
       {sp.manual && <Banner tone="good">Conversion added.</Banner>}
       {sp.assigned && <Banner tone="good">Conversion assigned to the partner.</Banner>}
+      {sp.dismissed && <Banner tone="good">Dismissed. It no longer counts as a failed job.</Banner>}
       <section className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <div className={`col-span-2 flex items-center gap-4 rounded-xl2 border p-5 shadow-glass backdrop-blur-xl ${!lastDay ? 'border-white/70 bg-card/60' : lastDay.matched ? 'border-aqua bg-aqua/40' : 'border-[#f6c7c1] bg-[#fde2df]/80'}`}>
           <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-2xl ${!lastDay ? 'bg-line/5 text-muted' : lastDay.matched ? 'bg-good text-white' : 'bg-bad text-white'}`}><Icon name={!lastDay ? 'clock' : lastDay.matched ? 'check' : 'alert'} size={24} /></span>
@@ -40,15 +72,15 @@ export default async function Sync({ searchParams }: { searchParams: Promise<Rec
             <div className="text-[12.5px] text-muted">{lastDay ? `${lastDay.day} · ${fmt(lastDay.theirs_gross_cents)} reported · ${fmt(lastDay.ours_gross_cents)} ours` : 'The daily sync runs automatically each morning.'}</div>
           </div>
         </div>
-        <Kpi label="Days matched (14d)" value={`${days.filter((d: any) => d.matched).length}/${days.length}`} hint="Exact-to-the-cent days" />
-        <Kpi label="Open flags" value={openFlags} hint={`${h?.failed_7d ?? 0} failed jobs in 7 days`} />
+        <Kpi label="Days matched (last 14)" value={`${days.filter((d: any) => d.matched).length}/${days.length}`} hint="Exact-to-the-cent days" />
+        <Kpi label="Open flags" value={openFlags} hint={`${plural(h?.failed_7d ?? 0, 'failed job')} this week`} />
       </section>
       <div className="card mb-6 overflow-x-auto">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <div className="label">Daily match with AdsByMoney</div>
-          <span className="text-xs text-muted">{lastDay ? `Last synced ${new Date(lastDay.created_at).toLocaleString('en-US')}` : 'No daily sync yet. It runs automatically each morning.'}</span>
+          <span className="text-xs text-muted">{lastDay ? `Last synced ${pt(lastDay.created_at)}` : 'No daily sync yet. It runs automatically each morning.'}</span>
         </div>
-        <p className="mt-1 text-sm text-muted">Clicks are live. Revenue posts the next day and is set to equal the AdsByMoney SubID report to the cent: by click (S1), by creator (S2), and house traffic. A matched day is approved automatically and paid Net-30, on the 30th of the following month.</p>
+        <p className="mt-1 text-sm text-muted">Clicks are live. Revenue posts the next day and is matched to the AdsByMoney report to the cent: each sale goes to the click and creator that earned it, and anything else counts as your own (house) traffic. A matched day is approved automatically and paid on the 30th of the following month.</p>
         {days.length > 0 && <table className="table mt-3 text-sm"><thead><tr><th>Day</th><th className="num">AdsByMoney</th><th className="num">Ours</th><th className="num">Clicks</th><th>Status</th></tr></thead><tbody>
           {days.map((d: any) => <tr key={d.day}><td className="whitespace-nowrap">{d.day}</td><td className="num">{fmt(d.theirs_gross_cents)}</td><td className="num">{fmt(d.ours_gross_cents)}</td><td className="num">{d.theirs_clicks ?? '—'}</td>
             <td>{d.matched ? <Pill tone="good">Matched to the cent</Pill> : <Pill tone="bad">Gap {fmt(d.theirs_gross_cents - d.ours_gross_cents)}</Pill>}</td></tr>)}
@@ -57,26 +89,37 @@ export default async function Sync({ searchParams }: { searchParams: Promise<Rec
 
       <div className="card overflow-x-auto"><div className="label">Fraud and quality queue</div>
         <p className="mb-2 mt-1 text-sm text-muted">Automatic: flags bot clicks, click spam and self-clicks. Clear means nothing suspicious.</p>
-        {flags.length ? <table className="table"><tbody>{flags.map((f: any) => <tr key={f.id}><td><Pill tone="bad">{f.kind.replace('_', ' ')}</Pill></td><td>{f.display_name ?? '—'}</td><td className="text-sm text-muted">{f.detail}</td><td className="text-xs">{new Date(f.created_at).toLocaleString('en-US')}</td>
+        {flags.length ? <table className="table"><tbody>{flags.map((f: any) => <tr key={f.id}><td><Pill tone="bad">{f.kind.replace('_', ' ')}</Pill></td><td>{f.display_name ?? '—'}</td><td className="cell-wrap text-sm text-muted">{f.detail}</td><td className="text-xs">{pt(f.created_at)}</td>
           <td><form action={resolveFlag} className="flex items-center gap-1"><input type="hidden" name="id" value={f.id} /><button formAction={clearFlag} className="btn-ghost btn-sm">Clear</button><label className="flex items-center gap-1 text-xs"><input type="checkbox" name="pause" className="accent-[#B42318]" />pause</label><button formAction={confirmFlag} className="btn-ghost btn-sm text-bad">Confirm</button></form></td></tr>)}</tbody></table>
           : <EmptyState title="Queue is clear" />}
       </div>
 
-      <div id="failed" className="card mt-6 scroll-mt-24 overflow-x-auto"><div className="label mb-2">Failed jobs (7 days)</div>
-        {failedRuns.length ? <table className="table text-sm"><tbody>{failedRuns.map((r: any) => <tr key={r.id}><td className="align-top">{r.kind}</td><td className="whitespace-nowrap align-top text-xs">{new Date(r.started_at).toLocaleString('en-US')}</td>
-          <td className="min-w-[14rem] align-top"><pre className="max-h-48 overflow-auto whitespace-pre-wrap break-all text-xs text-bad">{r.detail ? JSON.stringify(r.detail, null, 2) : 'No detail recorded.'}</pre></td></tr>)}</tbody></table>
-          : <p className="text-sm text-muted">No failed jobs in the last 7 days.</p>}
+      <div id="failed" className="card mt-6 scroll-mt-24"><div className="label mb-2">Failed jobs (7 days)</div>
+        {failedRuns.length ? (
+          <ul className="divide-y divide-line/10">{failedRuns.map((r: any) => (
+            <li key={r.id} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-baseline gap-x-2 text-sm"><span className="font-medium">{jobLabel(r.kind)}</span><span className="text-xs text-muted">{pt(r.started_at)}</span></div>
+                {r.detail?.error && <p className="mt-0.5 text-sm text-bad">{String(r.detail.error)}</p>}
+                <details className="mt-1 text-xs text-muted"><summary className="cursor-pointer">Details</summary>
+                  <ul className="mt-1 max-h-48 space-y-0.5 overflow-auto break-words">{r.detail && typeof r.detail === 'object' ? Object.entries(r.detail).map(([k, v]) => <li key={k}><span className="font-medium text-fg/80">{k.replace(/_/g, ' ')}:</span> {typeof v === 'object' ? readable(v) : String(v)}</li>) : <li>{r.detail ? String(r.detail) : 'No detail recorded.'}</li>}</ul>
+                </details>
+              </div>
+              <form action={dismissRun} className="shrink-0"><input type="hidden" name="id" value={r.id} /><button className="btn-ghost btn-sm" title="Hide it once you have looked at it">Dismiss</button></form>
+            </li>
+          ))}</ul>
+        ) : <p className="text-sm text-muted">No failed jobs in the last 7 days.</p>}
       </div>
 
       <div className="card mt-6 overflow-x-auto"><div className="label mb-2">Recent jobs</div>
-        <table className="table text-sm"><tbody>{runs.map((r: any) => <tr key={r.id}><td>{r.kind}</td><td><Pill tone={r.status === 'ok' ? 'good' : r.status === 'failed' ? 'bad' : 'warn'}>{r.status}</Pill></td><td className="text-xs">{new Date(r.started_at).toLocaleString('en-US')}</td><td className="max-w-md truncate text-xs text-muted">{JSON.stringify(r.detail).slice(0, 140)}</td></tr>)}</tbody></table>
+        <table className="table text-sm"><tbody>{runs.map((r: any) => <tr key={r.id}><td>{jobLabel(r.kind)}</td><td><Pill tone={statusTone(r.status)}>{STATUS_LABEL[r.status] ?? r.status}</Pill></td><td className="whitespace-nowrap text-xs">{pt(r.started_at)}</td><td className="hidden max-w-md truncate text-xs text-muted sm:table-cell" title={readable(r.detail)}>{readable(r.detail).slice(0, 160)}</td></tr>)}</tbody></table>
       </div>
 
       <details open={!!(sp.error || sp.manual || sp.assigned)} className="card group mt-6 [&_summary::-webkit-details-marker]:hidden">
         <summary className="flex cursor-pointer list-none items-start justify-between gap-4 rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-uv">
           <div className="min-w-0">
             <div className="text-[17px] font-semibold">Advanced (not needed day to day)</div>
-            <p className="mt-0.5 text-sm text-muted">Postback setup, manual conversions and unattributed conversions{unattributed.length ? ` (${unattributed.length} waiting to be assigned)` : ''}.</p>
+            <p className="mt-0.5 text-sm text-muted">Network connection setup, adding a sale by hand, and sales not yet matched to a creator{unattributed.length ? ` (${unattributed.length} waiting to be assigned)` : ''}.</p>
           </div>
           <span aria-hidden className="mt-1 shrink-0 text-muted transition-transform group-open:rotate-180">▾</span>
         </summary>
@@ -104,7 +147,7 @@ export default async function Sync({ searchParams }: { searchParams: Promise<Rec
             </div>
           </form>
           <div className="overflow-x-auto"><div className="label mb-2">Unattributed conversions</div>
-            {unattributed.length ? <table className="table"><tbody>{unattributed.map((u: any) => <tr key={u.id}><td className="text-xs">{new Date(u.occurred_at).toLocaleDateString('en-US')}</td><td className="num">{fmt(u.gross_cents)}</td><td className="max-w-xs truncate text-xs text-muted">{JSON.stringify(u.raw).slice(0, 120)}</td>
+            {unattributed.length ? <table className="table"><tbody>{unattributed.map((u: any) => <tr key={u.id}><td className="text-xs">{new Date(u.occurred_at).toLocaleDateString('en-US', { timeZone: 'America/Los_Angeles', month: 'short', day: 'numeric' })}</td><td className="num">{fmt(u.gross_cents)}</td><td className="max-w-xs truncate text-xs text-muted">{readable(u.raw).slice(0, 140)}</td>
               <td><form action={assignUnattributed} className="flex gap-1"><input type="hidden" name="conversion_id" value={u.id} /><select name="partner_id" className="input !min-h-[32px] text-xs" aria-label="Partner">{partners.map((p: any) => <option key={p.id} value={p.id}>{p.display_name}</option>)}</select><select name="offer_id" className="input !min-h-[32px] text-xs" aria-label="Offer">{offers.map((o: any) => <option key={o.id} value={o.id}>{o.name}</option>)}</select><button className="btn-ghost btn-sm">Assign</button></form></td></tr>)}</tbody></table>
               : <p className="text-sm text-muted">None. Every conversion is matched to a partner.</p>}
           </div>

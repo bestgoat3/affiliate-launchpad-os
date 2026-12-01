@@ -21,7 +21,7 @@ export default async function InsightsPage({ searchParams }: { searchParams: Pro
   const demo = sp.view === 'demo' || (sp.view !== 'real' && demoOnly);
   const range = sp.range ?? 'month';
   const qs = (o: Record<string, string>) => '?' + new URLSearchParams({ ...(sp.view ? { view: sp.view } : {}), range, ...o });
-  const tabs = [{ key: 'overview', label: 'Network analytics', href: qs({ tab: 'overview' }) }, { key: 'kits', label: 'Advertiser reports', href: qs({ tab: 'kits' }) }, { key: 'weekly', label: 'Weekly history', href: qs({ tab: 'weekly' }) }];
+  const tabs = [{ key: 'overview', label: 'Analytics', href: qs({ tab: 'overview' }) }, { key: 'kits', label: 'Advertiser reports', href: qs({ tab: 'kits' }) }, { key: 'weekly', label: 'Weekly', href: qs({ tab: 'weekly' }) }];
 
   return (
     <>
@@ -43,10 +43,11 @@ async function Overview({ range, demo, qs, sp }: { range: string; demo: boolean;
       <div className="mb-6 flex flex-wrap items-center gap-2">
         <Segmented current={i.range.key} items={RANGES.map(([k, l]) => ({ key: k, label: l, href: qs({ range: k }) }))} />
         <Segmented current={demo ? 'demo' : 'real'} items={[{ key: 'real', label: 'Real data', href: `?view=real&range=${range}` }, { key: 'demo', label: 'Demo data', href: `?view=demo&range=${range}` }]} />
-        <span className="flex-1" />
-        <a className="btn-ghost btn-sm" href={`/admin/insights/export?format=csv&range=${range}${demo ? '&demo=1' : ''}`}>Export CSV</a>
-        <a className="btn-ghost btn-sm" href={`/admin/insights/export?format=json&range=${range}${demo ? '&demo=1' : ''}`}>Export JSON</a>
-        <a className="btn-ghost btn-sm" href={`/admin/insights/export?format=csv&scope=internal&range=${range}${demo ? '&demo=1' : ''}`}>Internal CSV</a>
+        <div className="flex w-full flex-wrap gap-2 lg:ml-auto lg:w-auto">
+          <a className="btn-ghost btn-sm" title="Safe to share with advertisers: no creator names or your money" href={`/admin/insights/export?format=csv&range=${range}${demo ? '&demo=1' : ''}`}>Advertiser spreadsheet</a>
+          <a className="btn-ghost btn-sm" title="For you only: includes creator names and your profit" href={`/admin/insights/export?format=csv&scope=internal&range=${range}${demo ? '&demo=1' : ''}`}>Full spreadsheet</a>
+          <a className="btn-ghost btn-sm" title="Same numbers in a format other software can read" href={`/admin/insights/export?format=json&range=${range}${demo ? '&demo=1' : ''}`}>Data file</a>
+        </div>
       </div>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -60,7 +61,7 @@ async function Overview({ range, demo, qs, sp }: { range: string; demo: boolean;
         <Tile label="House revenue" value={money(i.totals.house)} sub="your own traffic, no creator" />
       </div>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-3">
+      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
         <Panel title="Weekly trend" eyebrow="13 weeks" className="lg:col-span-2">
           <WeekBars weeks={i.weekly} />
           <div className="mt-4 grid grid-cols-3 gap-3 text-[12.5px]">
@@ -75,7 +76,7 @@ async function Overview({ range, demo, qs, sp }: { range: string; demo: boolean;
         </Panel>
       </div>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-3">
+      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
         <Panel title="Traffic sources" eyebrow="Where clicks come from">
           <BarList icons rows={i.sources.map((s) => ({ key: s.key, label: s.label, value: s.clicks, note: `${s.share}% · ${s.cvr}% CVR` }))} empty="No clicks in this period." />
         </Panel>
@@ -95,10 +96,10 @@ async function Overview({ range, demo, qs, sp }: { range: string; demo: boolean;
         </Panel>
       </div>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-2">
+      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Panel title="Performance by vertical" pad={false}>
           <TableWrap>
-            <table className="w-full text-[13px]">
+            <table className="w-full text-[13px] max-sm:[&_td]:whitespace-nowrap max-sm:[&_th]:whitespace-nowrap">
               <thead><tr className="text-left text-muted"><th className="px-4 py-2 font-medium">Vertical</th><th className="px-2 py-2 text-right font-medium">Clicks</th><th className="px-2 py-2 text-right font-medium">Conv.</th><th className="px-2 py-2 text-right font-medium">CVR</th><th className="px-2 py-2 text-right font-medium">EPC</th><th className="px-4 py-2 text-right font-medium">Revenue</th></tr></thead>
               <tbody>
                 {i.verticals.map((v) => <tr key={v.vertical} className="border-t border-line/10"><td className="px-4 py-2 font-medium">{v.vertical}</td><td className="num px-2 text-right">{v.clicks}</td><td className="num px-2 text-right">{v.conversions}</td><td className="num px-2 text-right">{v.cvr}%</td><td className="num px-2 text-right">{fmt(v.epc, { cents: true })}</td><td className="num px-4 text-right">{money(v.gross)}</td></tr>)}
@@ -109,7 +110,7 @@ async function Overview({ range, demo, qs, sp }: { range: string; demo: boolean;
         </Panel>
         <Panel title="Top offers" pad={false}>
           <TableWrap>
-            <table className="w-full text-[13px]">
+            <table className="w-full text-[13px] max-sm:[&_td]:whitespace-nowrap max-sm:[&_th]:whitespace-nowrap">
               <thead><tr className="text-left text-muted"><th className="px-4 py-2 font-medium">Offer</th><th className="px-2 py-2 text-right font-medium">Clicks</th><th className="px-2 py-2 text-right font-medium">Conv.</th><th className="px-2 py-2 text-right font-medium">CVR</th><th className="px-4 py-2 text-right font-medium">Revenue</th></tr></thead>
               <tbody>
                 {i.offers.map((o) => <tr key={o.name} className="border-t border-line/10"><td className="px-4 py-2"><div className="font-medium">{o.name}</div><div className="text-[11.5px] text-muted">{o.vertical}</div></td><td className="num px-2 text-right">{o.clicks}</td><td className="num px-2 text-right">{o.conversions}</td><td className="num px-2 text-right">{o.cvr}%</td><td className="num px-4 text-right">{money(o.gross)}</td></tr>)}
@@ -120,10 +121,10 @@ async function Overview({ range, demo, qs, sp }: { range: string; demo: boolean;
         </Panel>
       </div>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-3">
+      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
         <Panel title="Top creators" eyebrow="Ranked by creator earnings" className="lg:col-span-2" pad={false}>
           <TableWrap>
-            <table className="w-full text-[13px]">
+            <table className="w-full text-[13px] max-sm:[&_td]:whitespace-nowrap max-sm:[&_th]:whitespace-nowrap">
               <thead><tr className="text-left text-muted"><th className="px-4 py-2 font-medium">Creator</th><th className="px-2 py-2 font-medium">Shown to advertisers as</th><th className="px-2 py-2 text-right font-medium">Clicks</th><th className="px-2 py-2 text-right font-medium">Conv.</th><th className="px-4 py-2 text-right font-medium">Earned</th></tr></thead>
               <tbody>
                 {i.topCreators.map((c) => <tr key={c.id} className="border-t border-line/10"><td className="px-4 py-2 font-medium"><Link href={`/admin/partners/${c.id}`} className="hover:underline">{c.name}</Link></td><td className="px-2 text-muted">{c.anon} ({c.platform}{c.followers ? `, ${compact(c.followers)}` : ''})</td><td className="num px-2 text-right">{c.clicks}</td><td className="num px-2 text-right">{c.conversions}</td><td className="num px-4 text-right">{money(c.net)}</td></tr>)}
@@ -135,7 +136,7 @@ async function Overview({ range, demo, qs, sp }: { range: string; demo: boolean;
         <Panel title="Best posting hours"><HourBars hours={i.hours} /></Panel>
       </div>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-3">
+      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-3">
         <Panel title="Creator retention" eyebrow="Weekly cohorts" className="lg:col-span-2"><CohortGrid cohorts={i.cohorts} /></Panel>
         <Panel title="Audience devices & geo">
           <BarList rows={i.devices.map((d) => ({ label: d.k, value: d.n, note: `${d.share}%` }))} empty="No clicks yet." />
@@ -154,7 +155,7 @@ async function Overview({ range, demo, qs, sp }: { range: string; demo: boolean;
 async function Kits({ sp, demo }: { sp: Record<string, string>; demo: boolean }) {
   const kits = await listMediaKits();
   return (
-    <div className="grid gap-6 lg:grid-cols-5">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
       <Panel title="Create an advertiser report" eyebrow="Brand-safe and shareable" className="lg:col-span-2">
         {sp.kit && <div className="mb-4"><Banner tone="good">Report created. Copy this link now (it is shown once): <input readOnly className="input mt-2 w-full font-mono text-[12px]" value={sp.kit} aria-label="Report link" /> <a href={sp.kit} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-uv underline">Open report</a></Banner></div>}
         {sp.ok === 'revoked' && <div className="mb-4"><Banner tone="info">Link revoked. It no longer opens.</Banner></div>}
@@ -171,7 +172,7 @@ async function Kits({ sp, demo }: { sp: Record<string, string>; demo: boolean })
       </Panel>
       <Panel title="Shared reports" eyebrow={`${kits.length} total`} className="lg:col-span-3" pad={false}>
         <TableWrap>
-          <table className="w-full text-[13px]">
+          <table className="w-full text-[13px] max-sm:[&_td]:whitespace-nowrap max-sm:[&_th]:whitespace-nowrap">
             <thead><tr className="text-left text-muted"><th className="px-4 py-2 font-medium">Report</th><th className="px-2 py-2 font-medium">Views</th><th className="px-2 py-2 font-medium">Status</th><th className="px-4 py-2" /></tr></thead>
             <tbody>
               {kits.map((k: any) => {
@@ -185,7 +186,7 @@ async function Kits({ sp, demo }: { sp: Record<string, string>; demo: boolean })
                   </tr>
                 );
               })}
-              {!kits.length && <tr><td colSpan={4} className="px-4 py-8 text-center text-muted">No reports yet. Create one on the left and send the link to an advertiser.</td></tr>}
+              {!kits.length && <tr><td colSpan={4} className="px-4 py-8 text-muted"><span className="sticky left-4 block max-w-[calc(100vw-5rem)] whitespace-normal text-center sm:max-w-none">No reports yet. Create one above and send the link to an advertiser.</span></td></tr>}
             </tbody>
           </table>
         </TableWrap>
@@ -200,24 +201,28 @@ async function Weekly({ sp }: { sp: Record<string, string> }) {
     <div className="space-y-6">
       {sp.ok === 'snapshots' && <Banner tone="good">Weekly snapshots refreshed.</Banner>}
       {sp.ok === 'sent' && <Banner tone="good">Last week&apos;s report was emailed to the owner inbox.</Banner>}
-      <Panel title="Weekly snapshots" eyebrow="Stored every Monday at 6am PT and emailed to you" action={<div className="flex gap-2">
-        <form action={snapshotAction}><input type="hidden" name="weeks" value="8" /><button className="btn-ghost btn-sm">Backfill 8 weeks</button></form>
-        <form action={sendReportAction}><button className="btn-dark btn-sm">Email last week&apos;s report</button></form>
+      <Panel title="Weekly snapshots" eyebrow="Stored every Monday at 6am PT and emailed to you" action={<div className="flex flex-wrap gap-2">
+        <form action={snapshotAction}><input type="hidden" name="weeks" value="8" /><button className="btn-ghost btn-sm whitespace-nowrap">Fill in the last 8 weeks</button></form>
+        <form action={sendReportAction}><button className="btn-dark btn-sm whitespace-nowrap">Email last week&apos;s report</button></form>
       </div>} pad={false}>
+        {snaps.length ? (
         <TableWrap>
-          <table className="w-full text-[13px]">
+          <table className="w-full text-[13px] max-sm:[&_td]:whitespace-nowrap max-sm:[&_th]:whitespace-nowrap">
             <thead><tr className="text-left text-muted"><th className="px-4 py-2 font-medium">Week of</th><th className="px-2 py-2 text-right font-medium">Clicks</th><th className="px-2 py-2 text-right font-medium">Conv.</th><th className="px-2 py-2 text-right font-medium">CVR</th><th className="px-2 py-2 text-right font-medium">Revenue</th><th className="px-4 py-2 text-right font-medium">Active creators</th></tr></thead>
             <tbody>
               {[...snaps].reverse().map((s) => {
                 const t = s.metrics?.internal?.totals ?? {};
                 return <tr key={s.week_start} className="border-t border-line/10"><td className="px-4 py-2 font-medium">{s.week_start}</td><td className="num px-2 text-right">{t.clicks ?? 0}</td><td className="num px-2 text-right">{t.conversions ?? 0}</td><td className="num px-2 text-right">{t.cvr ?? 0}%</td><td className="num px-2 text-right">{money((t.gross ?? 0) + (t.house ?? 0))}</td><td className="num px-4 text-right">{s.metrics?.internal?.creators?.active ?? 0}</td></tr>;
               })}
-              {!snaps.length && <tr><td colSpan={6} className="px-4 py-8 text-center text-muted">No snapshots yet. The first one is stored next Monday, or backfill now.</td></tr>}
             </tbody>
           </table>
         </TableWrap>
+        ) : <p className="px-5 pb-8 pt-4 text-center text-sm text-muted sm:px-6">No snapshots yet. The first one is saved next Monday, or fill in the last 8 weeks now.</p>}
       </Panel>
-      <p className="text-[12.5px] text-muted">Pitch-deck data feed: <code>GET /api/insights/weekly?weeks=12</code> with <code>Authorization: Bearer INSIGHTS_TOKEN</code> (set the token on the server). The Monday email carries the same brand-safe numbers between <code>---METRICS-JSON---</code> and <code>---END---</code>.</p>
+      <details className="text-[12.5px] text-muted">
+        <summary className="cursor-pointer">For your developer: pulling these numbers automatically</summary>
+        <p className="mt-2 break-words">Pitch-deck data feed: <code>GET /api/insights/weekly?weeks=12</code> with <code>Authorization: Bearer INSIGHTS_TOKEN</code> (set the token on the server). The Monday email carries the same brand-safe numbers between <code>---METRICS-JSON---</code> and <code>---END---</code>.</p>
+      </details>
     </div>
   );
 }

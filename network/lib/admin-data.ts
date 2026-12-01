@@ -12,6 +12,8 @@ export const realDay = (d?: string): d is string => {
 /** Local wall-clock (timestamp without tz) in the report timezone -> timestamptz. */
 const atTz = (local: string) => `((${local}) at time zone report_tz())`;
 const localNow = `(now() at time zone report_tz())`;
+/** Start of a network_daily row's day (report timezone) as timestamptz, comparable with range boundaries. */
+const NET_DAY = `(day::timestamp at time zone report_tz())`;
 
 /**
  * Date ranges as SQL timestamptz expressions. Every boundary is midnight in settings.report_timezone
@@ -57,10 +59,15 @@ export async function totals(r: Range, demo: boolean) {
       coalesce(sum(net_cents) filter (where status <> 'reversed' and cut_bps=2500),0)::int net_25,
       coalesce(sum(net_cents) filter (where status <> 'reversed' and cut_bps=3000),0)::int net_30,
       (select coalesce(sum(gross_cents),0)::int from conversions where partner_id is null and is_demo=$1 and status <> 'reversed'
-        and occurred_at >= ${from} and occurred_at < ${to} and occurred_at < posted_cutoff()) house_gross
+        and occurred_at >= ${from} and occurred_at < ${to} and occurred_at < posted_cutoff()) house_gross,
+      (select coalesce(sum(clicks),0)::int from network_daily where not $1 and ${NET_DAY} >= ${from} and ${NET_DAY} < ${to} and ${NET_DAY} < posted_cutoff()) network_clicks,
+      (select coalesce(sum(est_conversions),0)::int from network_daily where not $1 and ${NET_DAY} >= ${from} and ${NET_DAY} < ${to} and ${NET_DAY} < posted_cutoff()) est_conversions
     from posted_ledger where is_demo=$1 and occurred_at >= ${from} and occurred_at < ${to}`, [demo]))!;
   // House revenue = the owner's own traffic (no partner): counts toward gross and profit so admin totals equal the network's report.
-  const withHouse = (b: any) => ({ ...b, gross: b.gross + b.house_gross, profit: b.profit + b.house_gross });
+  // House clicks and estimated conversions come from AdsByMoney's per-campaign report (network_daily); revenue does not,
+  // so it is never counted twice. clicks / conversions are the combined totals; *_ours keep our tracked numbers.
+  const withHouse = (b: any) => ({ ...b, gross: b.gross + b.house_gross, profit: b.profit + b.house_gross,
+    clicks_ours: b.clicks, conversions_ours: b.conversions, clicks: b.clicks + b.network_clicks, conversions: b.conversions + b.est_conversions });
   const [cur, prev] = (await Promise.all([block(r.from, r.to), block(r.prevFrom, r.prevTo)])).map(withHouse);
   const owed = (await one(`select coalesce(sum(net_cents) filter (where status='approved' and payout_id is null),0)::int owed,
       coalesce(sum(net_cents) filter (where status='pending'),0)::int pending from posted_ledger where is_demo=$1`, [demo]))!;
@@ -78,16 +85,34 @@ export async function leaderboard(r: Range, demo: boolean) {
     where p.is_demo=$1 and p.status <> 'removed' group by p.id order by net desc limit 50`, [demo]);
 }
 
+/**
+ * Per-offer numbers for the range: our tracked clicks / conversions / ledger revenue, plus the owner's own (house)
+ * traffic AdsByMoney reports per campaign (network_daily): its clicks, estimated conversions and earnings.
+ * AdsByMoney campaigns we cannot match to an offer are summed into one "Other AdsByMoney campaigns" row.
+ */
 export async function offerPerformance(r: Range, demo: boolean) {
-  return q(`select o.id, o.name, o.slug, o.visible,
-      (select count(*)::int from clicks c where c.offer_id=o.id and not c.is_bot and c.is_demo=$1 and c.ts >= ${r.from} and c.ts < ${r.to}) clicks,
-      count(l.id) filter (where l.kind='commission' and not l.sync_adj and l.status <> 'reversed')::int conversions,
-      coalesce(sum(l.gross_cents) filter (where l.status <> 'reversed'),0)::int gross,
-      coalesce(sum(l.platform_cents) filter (where l.status <> 'reversed'),0)::int profit,
+  const net = `select offer_id, sum(clicks)::int clicks, sum(est_conversions)::int conv, sum(earnings_cents)::int gross from network_daily
+    where not $1 and ${NET_DAY} >= ${r.from} and ${NET_DAY} < ${r.to} and ${NET_DAY} < posted_cutoff() group by offer_id`;
+  const rows = await q(`with n as (${net})
+    select o.id, o.name, o.slug, o.visible, o.redirect_to_offer_id,
+      (select count(*)::int from clicks c where c.offer_id=o.id and not c.is_bot and c.is_demo=$1 and c.ts >= ${r.from} and c.ts < ${r.to}) clicks_ours,
+      count(l.id) filter (where l.kind='commission' and not l.sync_adj and l.status <> 'reversed')::int conversions_ours,
+      coalesce(sum(l.gross_cents) filter (where l.status <> 'reversed'),0)::int gross_ours,
+      coalesce(sum(l.platform_cents) filter (where l.status <> 'reversed'),0)::int profit_ours,
+      coalesce(min(n.clicks),0)::int network_clicks, coalesce(min(n.conv),0)::int est_conversions, coalesce(min(n.gross),0)::int network_gross,
       (select p.display_name from posted_ledger x join partners p on p.id=x.partner_id where x.offer_id=o.id and x.is_demo=$1 and x.status <> 'reversed' and x.occurred_at >= ${r.from} and x.occurred_at < ${r.to}
         group by p.display_name order by sum(x.gross_cents) desc limit 1) top_partner
     from offers o left join posted_ledger l on l.offer_id=o.id and l.is_demo=$1 and l.occurred_at >= ${r.from} and l.occurred_at < ${r.to}
-    group by o.id order by gross desc, clicks desc`, [demo]);
+      left join n on n.offer_id=o.id
+    group by o.id`, [demo]);
+  // Retired offers (redirected to a replacement) only show while they still have activity in the range, so history stays in totals.
+  const shown = rows.filter((r: any) => !r.redirect_to_offer_id || r.clicks_ours || r.conversions_ours || r.gross_ours || r.network_clicks || r.network_gross);
+  const other = (await one(`with n as (${net}) select coalesce(sum(clicks),0)::int clicks, coalesce(sum(conv),0)::int conv, coalesce(sum(gross),0)::int gross from n where offer_id is null`, [demo]))!;
+  if (other.clicks > 0 || other.gross > 0) shown.push({ id: 'network-other', name: 'Other AdsByMoney campaigns', slug: '', visible: true, clicks_ours: 0, conversions_ours: 0,
+    gross_ours: 0, profit_ours: 0, network_clicks: other.clicks, est_conversions: other.conv, network_gross: other.gross, top_partner: null });
+  return shown.map((o: any) => ({ ...o, clicks: o.clicks_ours + o.network_clicks, conversions: o.conversions_ours + o.est_conversions,
+    gross: o.gross_ours + o.network_gross, profit: o.profit_ours + o.network_gross }))
+    .sort((a: any, b: any) => b.gross - a.gross || b.clicks - a.clicks);
 }
 
 export async function activity(demo: boolean, limit = 25) {

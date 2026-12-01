@@ -14,7 +14,7 @@ export default async function OfferRequests({ searchParams }: { searchParams: Pr
       <PageHead title="Offer requests" sub="Creators asking for offers you are not approved for on AdsByMoney yet. Apply on AdsByMoney, then paste the tracking link in Offers and set it live: everyone who asked is notified and gets their link automatically." />
       {sp.applied && <p className="mb-4 rounded-xl bg-aqua/50 px-4 py-2 text-sm">Marked as applied. Creators still see their request as pending until you set the offer live.</p>}
       {!rows.length && <Empty title="No open requests" body="When a creator taps Request access on an offer, it shows up here." />}
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {rows.map((r: any) => (
           <article key={r.offer_id} className="card">
             <div className="flex items-start justify-between gap-3">

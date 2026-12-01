@@ -82,7 +82,7 @@ export default async function Overview({ searchParams }: { searchParams: Promise
         <div aria-hidden className="pointer-events-none absolute -right-24 -top-28 h-80 w-80 rounded-full bg-uv/50 blur-[90px]" />
         <div aria-hidden className="pointer-events-none absolute -bottom-32 left-10 h-72 w-72 rounded-full bg-iris/25 blur-[90px]" />
         <div aria-hidden className="pointer-events-none absolute inset-0 rounded-[28px] ring-1 ring-inset ring-white/10" />
-        <div className="relative grid gap-8 lg:grid-cols-[1.3fr_1fr] lg:items-end">
+        <div className="relative grid grid-cols-1 gap-8 lg:grid-cols-[1.3fr_1fr] lg:items-end">
           <div>
             <div className="flex flex-wrap items-center gap-3">
               <span className="text-[11px] font-semibold uppercase tracking-label text-pearl/55">{heroLabel}</span>
@@ -92,7 +92,7 @@ export default async function Overview({ searchParams }: { searchParams: Promise
             <p className="mt-3 text-sm text-pearl/60">{nextDay ? 'Today’s earnings post tomorrow, matched to the network’s report.' : 'Updated as conversions sync.'}</p>
             <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4">
               {[['Today', nextDay ? null : o.earn.today], ['This month', o.earn.month], ['Quarter', o.earn.quarter], ['Year', o.earn.year]].map(([l, v]) => (
-                <div key={l as string}><dt className="text-[11px] uppercase tracking-label text-pearl/45">{l}</dt><dd className="num mt-1 text-lg font-semibold">{v == null ? <span className="text-[13px] font-medium text-pearl/50">Tomorrow</span> : fmt(v as number)}</dd></div>
+                <div key={l as string}><dt className="text-[11px] uppercase tracking-label text-pearl/45">{l}</dt><dd className="num mt-1 text-lg font-semibold">{v == null ? <span className="text-[13px] font-medium text-pearl/50">Posts tomorrow</span> : fmt(v as number)}</dd></div>
               ))}
             </dl>
           </div>
@@ -121,7 +121,7 @@ export default async function Overview({ searchParams }: { searchParams: Promise
       </section>
 
       {/* Chart + tier + goal */}
-      <section className="mt-4 grid gap-4 lg:grid-cols-[1.7fr_1fr]">
+      <section className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-[1.7fr_1fr]">
         <Panel title="Net earnings · last 30 days" aside={<Live>Live</Live>}>
           {o.daily.some((d: any) => Number(d.value) > 0)
             ? <AreaChart data={o.daily as any} money label="Net earnings per day, last 30 days" />
@@ -148,7 +148,7 @@ export default async function Overview({ searchParams }: { searchParams: Promise
       </section>
 
       {/* Live clicks */}
-      <section className="mt-4 grid gap-4 lg:grid-cols-[1fr_1.4fr]">
+      <section className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-[1fr_1.4fr]">
         <Panel title="Clicks today" aside={<Live>Updates every 10s</Live>}>
           <div className="text-[56px] font-semibold leading-none tracking-[-0.05em]"><LiveClickCounter initial={live.today} /></div>
           <p className="mt-3 text-sm text-muted">Real people tapping your links right now. Bots and link previews are filtered out.</p>
@@ -163,7 +163,7 @@ export default async function Overview({ searchParams }: { searchParams: Promise
       </section>
 
       {/* Sources + insights */}
-      <section className="mt-4 grid gap-4 lg:grid-cols-[1.4fr_1fr]">
+      <section className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-[1.4fr_1fr]">
         <Panel title="Where your clicks come from · 30 days" aside={<Link href="/app/stats" className="text-uv hover:underline">Full breakdown</Link>}>
           {sources.length ? <SourceMix rows={sources} /> : <EmptyState icon={<IconLink size={20} />} title="No clicks yet" body="Each platform you post on shows up here with its own numbers." />}
         </Panel>
@@ -179,7 +179,7 @@ export default async function Overview({ searchParams }: { searchParams: Promise
       </section>
 
       {/* Notifications + leaderboard */}
-      <section className="mt-4 grid gap-4 lg:grid-cols-[1fr_1.4fr]">
+      <section className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-[1fr_1.4fr]">
         <Panel id="notifications" title={<span className="inline-flex items-center gap-2">Notifications {unread > 0 && <span className="rounded-full bg-uv px-2 py-0.5 text-[10px] font-semibold tracking-normal text-white">{unread} new</span>}</span>}
           aside={unread > 0 ? <form action={markNotificationsRead}><button className="text-xs font-medium text-uv">Mark all read</button></form> : undefined}>
           {o.notifications.length ? (
@@ -199,10 +199,10 @@ export default async function Overview({ searchParams }: { searchParams: Promise
               {o.leaderboard.map((r: any) => (
                 <li key={r.rank + r.display_name} className={`flex items-center gap-3 rounded-[12px] px-3 py-2.5 ${r.is_me ? 'bg-iris/30 ring-1 ring-uv/20' : 'odd:bg-line/[.03]'}`}>
                   <span className={`num grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-semibold ${Number(r.rank) <= 3 ? 'bg-ink text-pearl' : 'bg-line/10'}`}>{r.rank}</span>
-                  <span className="min-w-0 flex-1 truncate text-sm font-medium">{r.display_name}{r.is_me && <span className="text-muted"> (you{!o.me.leaderboard_opt_in && ' · hidden'})</span>}</span>
+                  <span className="flex min-w-0 flex-1 items-baseline gap-1 text-sm font-medium"><span className="truncate">{r.display_name}</span>{r.is_me && <span className="shrink-0 text-muted">(you{!o.me.leaderboard_opt_in && ' · hidden'})</span>}</span>
                   <span className="hidden text-xs text-muted sm:inline">{r.tier}</span>
-                  <span className="num w-10 text-right text-xs text-muted">{r.conversions}</span>
-                  <span className="num w-20 text-right text-sm font-semibold">{fmt(Number(r.net_cents))}</span>
+                  <span className="num shrink-0 whitespace-nowrap text-right text-xs text-muted" title="Sales this month">{r.conversions} {Number(r.conversions) === 1 ? 'sale' : 'sales'}</span>
+                  <span className="num min-w-[3.5rem] shrink-0 text-right text-sm font-semibold">{fmt(Number(r.net_cents))}</span>
                 </li>
               ))}
             </ol>
