@@ -358,7 +358,7 @@ grant select (id, slug, display_name, status, tier, leaderboard_opt_in, onboardi
 grant select, insert, delete on links to app_partner;
 grant select (id, link_id, partner_id, offer_id, ts, device, os, browser, country, region, referrer, utm, is_unique, is_bot) on clicks to app_partner;
 grant select on page_events to app_partner;
-grant select (id, conversion_id, partner_id, offer_id, click_id, kind, net_cents, status, occurred_at, created_at) on ledger to app_partner;
+grant select (id, conversion_id, partner_id, offer_id, click_id, kind, net_cents, status, payout_id, occurred_at, created_at) on ledger to app_partner;
 grant select on payouts to app_partner;
 grant select, update (read_at) on notifications to app_partner;
 grant select on challenges to app_partner;

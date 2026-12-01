@@ -2,7 +2,7 @@
 //   OWNER_EMAIL=you@yourbrand.com OWNER_PASSWORD='...' npm run seed      -> creates/updates the owner login + demo data
 //   npm run seed -- --no-demo                                           -> owner only
 //   npm run reset-demo                                                  -> wipes demo data
-import { q, one } from '../lib/db';
+import { q, one, closeDb } from '../lib/db';
 import { hashPassword, passwordProblem } from '../lib/auth';
 import { seedDemo, wipeDemo } from '../lib/demo';
 
@@ -26,4 +26,4 @@ async function main() {
     console.log('Demo partner login: demo-jordan@demo.invalid / demo-password-123');
   }
 }
-main().then(() => process.exit(0)).catch((e) => { console.error(e); process.exit(1); });
+main().then(() => closeDb()).then(() => process.exit(0)).catch(async (e) => { console.error(e); await closeDb().catch(() => undefined); process.exit(1); });

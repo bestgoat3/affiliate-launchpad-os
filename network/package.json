@@ -8,7 +8,9 @@
     "start": "next start -p 3100",
     "test": "vitest run",
     "seed": "tsx scripts/seed.ts",
-    "reset-demo": "tsx scripts/seed.ts --wipe-demo"
+    "reset-demo": "tsx scripts/seed.ts --wipe-demo",
+    "e2e": "node e2e/flow.cjs",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.3.7",

@@ -140,9 +140,9 @@ export default async function Landing() {
             {(() => {
               const net = simOffers[0]?.netCents ?? 0;
               const rows: [string, string, number, number][] = [
-                ['10K views a week', 'About 1% of viewers click your link: ~430 clicks a month.', 430, 0.02],
+                ['10K views a week', 'About 1% of viewers click your link: ~430 clicks a month.', 430, 0.01],
                 ['100K followers', 'Bio link plus 3 stories a week: ~1,500 clicks a month.', 1500, 0.02],
-                ['Going live 3x a week', 'A pinned link during lives: ~600 high-intent clicks a month.', 600, 0.04],
+                ['Going live 3x a week', 'A pinned link during lives: ~600 high-intent clicks a month.', 600, 0.03],
               ];
               return rows.map(([t, d, clicks, cvr]) => (
                 <div key={t} className="card">

@@ -20,7 +20,7 @@ export default {
       boxShadow: { glass: '0 1px 0 rgba(255,255,255,.6) inset, 0 20px 60px -24px rgba(14,11,26,.18)', lift: '0 30px 80px -30px rgba(91,46,255,.35)' },
       keyframes: {
         drift: { '0%,100%': { transform: 'translate3d(0,0,0) scale(1)' }, '50%': { transform: 'translate3d(4%,-3%,0) scale(1.08)' } },
-        rise: { from: { opacity: '0', transform: 'translateY(14px)' }, to: { opacity: '1', transform: 'none' } },
+        rise: { from: { transform: 'translateY(14px)' }, to: { transform: 'none' } },
       },
       animation: { drift: 'drift 22s ease-in-out infinite', rise: 'rise .7s cubic-bezier(.2,.7,.2,1) both' },
     },

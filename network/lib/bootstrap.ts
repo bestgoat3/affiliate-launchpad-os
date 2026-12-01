@@ -16,9 +16,9 @@ interface Exec extends Q { exec(sql: string): Promise<void> }
 
 export const DEFAULT_SETTINGS: Record<string, unknown> = {
   // Brand: the owner picks from research/naming.md. Change this one value and it updates everywhere.
-  brand: { name: 'Merivant', domain: 'merivant.com', link_host: 'go.merivant.com', support_email: 'partners@merivant.com', pending_choice: true },
+  brand: { name: 'Noblevant', domain: 'noblevant.com', link_host: 'go.noblevant.com', support_email: 'partners@noblevant.com', pending_choice: false },
   // Public operator identity. The owner is never named publicly; the owner supplies the real LLC later.
-  legal_entity: '',                 // empty = "{brand.name} Partners"
+  legal_entity: 'Noblevant Partners', // shown as operator on legal pages; replace with the LLC name
   legal_address: '',
   // Words that must never appear in a destination URL (e.g. the owner's name in AdsByMoney /lp/ pages).
   // Real values live in gitignored config/private.json ("owner_name_tokens").
@@ -140,6 +140,9 @@ const STD_DISCLOSURE = 'I may earn a commission if you sign up through my link. 
 
 export async function ensureDefaults(d: Exec): Promise<void> {
   const defaults = { ...DEFAULT_SETTINGS, booking_url: process.env.BOOKING_URL ?? privateConfig().booking_url ?? '', owner_name_tokens: privateConfig().owner_name_tokens ?? [] };
+  // Brand was chosen: replace the placeholder brand in existing databases.
+  await d.query(`update settings set value=$1 where key='brand' and (value->>'pending_choice')::boolean is true`, [JSON.stringify(DEFAULT_SETTINGS.brand)]);
+  await d.query(`update settings set value=$1 where key='legal_entity' and value = '""'::jsonb`, [JSON.stringify(DEFAULT_SETTINGS.legal_entity)]);
   // Migrate the pre-research placeholder template to the confirmed AdsByMoney format.
   await d.query(`update settings set value=$1 where key='subid_template' and value = '"sub1={click_id}&sub2={partner_slug}&sub3={sub_slug}"'::jsonb`,
     [JSON.stringify(DEFAULT_SETTINGS.subid_template)]);

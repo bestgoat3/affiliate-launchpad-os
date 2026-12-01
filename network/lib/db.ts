@@ -11,6 +11,7 @@ export interface Q {
 
 interface Driver extends Q {
   exec(sql: string): Promise<void>;
+  close(): Promise<void>;
   tx<T>(fn: (q: Q) => Promise<T>): Promise<T>;
 }
 
@@ -23,6 +24,9 @@ async function makePglite(): Promise<Driver> {
   if (!memory) fs.mkdirSync(dir, { recursive: true });
   const db = memory ? new PGlite() : new PGlite(dir);
   await db.waitReady;
+  // Close cleanly on Ctrl+C / SIGTERM so the on-disk database is never left half-written.
+  const close = async (sig: string) => { try { await chain; await db.close(); } catch {} process.exit(sig === 'SIGINT' ? 130 : 0); };
+  if (!memory) for (const sig of ['SIGINT', 'SIGTERM'] as const) process.once(sig, () => void close(sig));
   // PGlite is single-connection: serialize transactions so they never interleave.
   let chain: Promise<unknown> = Promise.resolve();
   const serial = <T>(fn: () => Promise<T>): Promise<T> => {
@@ -33,6 +37,7 @@ async function makePglite(): Promise<Driver> {
   return {
     query: (sql, params = []) => serial(async () => (await db.query(sql, params as any[])).rows as any[]),
     exec: (sql) => serial(async () => { await db.exec(sql); }),
+    close: async () => { await chain; await db.close(); },
     tx: (fn) => serial(() => db.transaction(async (t) => fn({ query: async (s, p = []) => (await t.query(s, p as any[])).rows as any[] }))),
   };
 }
@@ -44,6 +49,7 @@ async function makePg(): Promise<Driver> {
   return {
     query: async (sql, params = []) => (await pool.query(sql, params as any[])).rows,
     exec: async (sql) => { await pool.query(sql); },
+    close: () => pool.end(),
     tx: async (fn) => {
       const c = await pool.connect();
       try {
@@ -87,4 +93,11 @@ export async function asPartner<T>(partnerId: string, fn: (q: Q) => Promise<T>):
     await t.query('set local role app_partner');
     return fn(t);
   });
+}
+
+export async function closeDb(): Promise<void> {
+  if (!g.__db) return;
+  const d = await g.__db;
+  g.__db = undefined;
+  await d.close();
 }

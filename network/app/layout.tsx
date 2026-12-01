@@ -7,8 +7,10 @@ const geist = Geist({ subsets: ['latin'], variable: '--font-geist', display: 'sw
 const mono = Geist_Mono({ subsets: ['latin'], variable: '--font-geist-mono', display: 'swap' });
 const serif = Instrument_Serif({ subsets: ['latin'], weight: '400', style: 'italic', variable: '--font-serif', display: 'swap' });
 
+export const dynamic = 'force-dynamic';
+
 export async function generateMetadata(): Promise<Metadata> {
-  const b = await brand();
+  const b = await brand().catch(() => ({ name: 'Noblevant' }) as { name: string });
   return {
     title: { default: `${b.name}: the private creator network for finance offers`, template: `%s · ${b.name}` },
     description: 'Promote vetted finance offers with your own tracked links, see your exact net payout, and get paid on a clear schedule.',

@@ -48,7 +48,7 @@ export async function seedDemo(): Promise<{ partners: number; clicks: number; co
           [id, link.id, partnerId, o.id, String(ago), 'demo' + Math.floor(r() * 1e6), device, os, browser, STATES[Math.floor(r() * STATES.length)],
             JSON.stringify({ source: link.sub === 'ig-story' ? 'instagram' : link.sub === 'tiktok-bio' ? 'tiktok' : SOURCES[Math.floor(r() * SOURCES.length)] }), r() > 0.15]);
         clicks++;
-        if (r() < Number(o.est_cvr) * (link.sub === 'ig-story' ? 1.8 : 1)) {
+        if (r() < Math.min(0.05, Number(o.est_cvr)) * (link.sub === 'ig-story' ? 1.8 : 1)) {
           const statusRoll = r();
           const status = ago < 10 * 86400 ? 'pending' : statusRoll < 0.08 ? 'reversed' : 'approved';
           await ingestConversion({ source: 'demo', clickId: id, externalId: `demo-${id}`, status, occurredAt: new Date(Date.now() - ago * 1000 + 3600_000), isDemo: true });

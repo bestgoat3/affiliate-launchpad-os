@@ -59,10 +59,10 @@ export default async function PartnerDetail({ params, searchParams }: { params: 
           </div>
         </div>
         <div className="space-y-4">
-          <form action={updatePartner} className="card space-y-3"><input type="hidden" name="id" value={id} /><input type="hidden" name="op" value="cut" />
+          <div className="card space-y-3">
             <div className="label">Cut rate</div>
-            <div className="flex gap-2">{[2500, 3000].map((b) => <button key={b} name="cut_bps" value={b} className={p.cut_bps === b ? 'btn-primary btn-sm' : 'btn-ghost btn-sm'}>{b / 100}%</button>)}</div>
-            <p className="text-xs text-muted">Applies to new conversions only. History keeps the rate it was earned at.</p></form>
+            <div className="flex gap-2">{[2500, 3000].map((b) => <form key={b} action={updatePartner}><input type="hidden" name="id" value={id} /><input type="hidden" name="op" value="cut" /><input type="hidden" name="cut_bps" value={b} /><button className={p.cut_bps === b ? 'btn-primary btn-sm' : 'btn-ghost btn-sm'}>{b / 100}%</button></form>)}</div>
+            <p className="text-xs text-muted">Applies to new conversions only. History keeps the rate it was earned at.</p></div>
           <div className="card space-y-3"><div className="label">Per-offer override</div>
             {overrides.map((o: any) => <div key={o.offer_id} className="flex justify-between text-sm"><span>{o.name}</span><span className="num">{o.cut_bps / 100}%</span></div>)}
             <form action={updatePartner} className="flex gap-2"><input type="hidden" name="id" value={id} /><input type="hidden" name="op" value="override" />

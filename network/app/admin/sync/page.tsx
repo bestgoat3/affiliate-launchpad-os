@@ -4,7 +4,7 @@ import { appUrl } from '@/lib/settings';
 import { PageHead, Pill, Field, Empty } from '@/components/ui';
 import CopyButton from '@/components/CopyButton';
 import { fmt } from '@/lib/money';
-import { importCsv, manualConversion, runReconcile, resolveFlag, assignUnattributed, approveAllPending } from '../actions';
+import { importCsv, manualConversion, runReconcile, resolveFlag, assignUnattributed, approveAllPending, clearFlag, confirmFlag } from '../actions';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Sync health' };
@@ -74,7 +74,7 @@ export default async function Sync({ searchParams }: { searchParams: Promise<Rec
 
       <div className="card mt-6 overflow-x-auto"><div className="label mb-2">Fraud and quality queue</div>
         {flags.length ? <table className="table"><tbody>{flags.map((f: any) => <tr key={f.id}><td><Pill tone="bad">{f.kind.replace('_', ' ')}</Pill></td><td>{f.display_name ?? '—'}</td><td className="text-sm text-muted">{f.detail}</td><td className="text-xs">{new Date(f.created_at).toLocaleString('en-US')}</td>
-          <td><form action={resolveFlag} className="flex items-center gap-1"><input type="hidden" name="id" value={f.id} /><button name="status" value="cleared" className="btn-ghost btn-sm">Clear</button><label className="flex items-center gap-1 text-xs"><input type="checkbox" name="pause" className="accent-[#B42318]" />pause</label><button name="status" value="confirmed" className="btn-ghost btn-sm text-bad">Confirm</button></form></td></tr>)}</tbody></table>
+          <td><form action={resolveFlag} className="flex items-center gap-1"><input type="hidden" name="id" value={f.id} /><button formAction={clearFlag} className="btn-ghost btn-sm">Clear</button><label className="flex items-center gap-1 text-xs"><input type="checkbox" name="pause" className="accent-[#B42318]" />pause</label><button formAction={confirmFlag} className="btn-ghost btn-sm text-bad">Confirm</button></form></td></tr>)}</tbody></table>
           : <Empty title="Queue is clear" />}
       </div>
 

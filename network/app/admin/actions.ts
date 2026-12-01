@@ -270,3 +270,13 @@ export async function demoAction(fd: FormData) {
   revalidatePath('/admin', 'layout');
   redirect('/admin?demo=1');
 }
+
+// One action per decision button (the clicked button's name/value is not reliably sent with server actions).
+const withDecision = (d: string) => async (fd: FormData) => { fd.set('decision', d); return decideApplication(fd); };
+export async function decideApprove(fd: FormData) { return withDecision('approve')(fd); }
+export async function decideWaitlist(fd: FormData) { return withDecision('waitlist')(fd); }
+export async function decideDecline(fd: FormData) { return withDecision('decline')(fd); }
+export async function decideInfo(fd: FormData) { return withDecision('info')(fd); }
+export async function decideCallDone(fd: FormData) { return withDecision('call_done')(fd); }
+export async function clearFlag(fd: FormData) { fd.set('status', 'cleared'); return resolveFlag(fd); }
+export async function confirmFlag(fd: FormData) { fd.set('status', 'confirmed'); return resolveFlag(fd); }

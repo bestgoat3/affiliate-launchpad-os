@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { q, one } from '@/lib/db';
 import { getSetting, cohortStatus } from '@/lib/settings';
 import { PageHead, Pill, Field } from '@/components/ui';
-import { decideApplication, saveApplicationNotes } from '../../actions';
+import { decideApplication, saveApplicationNotes, decideApprove, decideWaitlist, decideDecline, decideInfo, decideCallDone } from '../../actions';
 
 export const dynamic = 'force-dynamic';
 const CHECK = ['Audience matches the offers', 'Content quality is good', 'Understands disclosure rules', 'Realistic expectations', 'Followers look real', 'Has a posting plan'];
@@ -60,14 +60,14 @@ export default async function AppDetail({ params }: { params: Promise<{ id: stri
               <div className="mt-2 grid grid-cols-2 gap-1">{offers.map((o: any) => <label key={o.id} className="flex items-center gap-2"><input type="checkbox" name="offer_access" value={o.id} className="accent-[#5B2EFF]" />{o.name}</label>)}</div></details>
             <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="override" className="accent-[#5B2EFF]" />Override cohort cap</label>
             <div className="grid grid-cols-2 gap-2">
-              <button name="decision" value="approve" className="btn-primary col-span-2">Approve and send invite</button>
-              <button name="decision" value="call_done" className="btn-ghost btn-sm">Mark call done</button>
-              <button name="decision" value="waitlist" className="btn-ghost btn-sm">Waitlist</button>
+              <button formAction={decideApprove} className="btn-primary col-span-2">Approve and send invite</button>
+              <button formAction={decideCallDone} className="btn-ghost btn-sm">Mark call done</button>
+              <button formAction={decideWaitlist} className="btn-ghost btn-sm">Waitlist</button>
             </div>
             <Field label="Request more info (message)"><textarea name="message" className="input min-h-[70px] py-2 text-sm" /></Field>
-            <button name="decision" value="info" className="btn-ghost btn-sm w-full">Request more info</button>
+            <button formAction={decideInfo} className="btn-ghost btn-sm w-full">Request more info</button>
             <Field label="Decline reason (optional, sent only if filled)"><input name="reason" className="input text-sm" /></Field>
-            <button name="decision" value="decline" className="btn-ghost btn-sm w-full text-bad">Decline</button>
+            <button formAction={decideDecline} className="btn-ghost btn-sm w-full text-bad">Decline</button>
           </form>
           {inv && <div className="card text-sm"><div className="label">Invite</div><p className="mt-1">Sent {new Date(inv.created_at).toLocaleString('en-US')} · {inv.used_at ? 'used' : inv.revoked_at ? 'revoked' : new Date(inv.expires_at) < new Date() ? 'expired' : `expires ${new Date(inv.expires_at).toLocaleDateString('en-US')}`}</p></div>}
           <form action={saveApplicationNotes} className="card space-y-3">

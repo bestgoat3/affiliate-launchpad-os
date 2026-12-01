@@ -6,7 +6,8 @@ const money = (c: number) => '$' + Math.round(c / 100).toLocaleString('en-US');
 
 export default function Simulator({ offers }: { offers: O[] }) {
   const [clicks, setClicks] = useState(1500);
-  const [cvr, setCvr] = useState(offers.length ? Math.round(Math.min(...offers.map((o) => o.cvr)) * 1000) / 10 : 3);
+  // Default 2%: a realistic creator-traffic conversion rate for finance offers (research/recruitment.md). Users can change it.
+  const [cvr, setCvr] = useState(2);
   const [mix, setMix] = useState<Record<string, number>>(Object.fromEntries(offers.map((o) => [o.slug, Math.round(100 / Math.max(1, offers.length))])));
   const total = Object.values(mix).reduce((a, b) => a + b, 0) || 1;
   const monthly = useMemo(() => offers.reduce((s, o) => s + clicks * ((mix[o.slug] ?? 0) / total) * (cvr / 100) * o.netCents, 0), [offers, clicks, cvr, mix, total]);
@@ -15,7 +16,7 @@ export default function Simulator({ offers }: { offers: O[] }) {
     <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr]">
       <div className="card space-y-6">
         <Slider label="Link clicks per month" value={clicks} min={100} max={20000} step={100} onChange={setClicks} fmt={(v) => v.toLocaleString('en-US')} />
-        <Slider label="Conversion rate" value={cvr} min={0.5} max={30} step={0.5} onChange={setCvr} fmt={(v) => `${v}%`} />
+        <Slider label="Conversion rate" value={cvr} min={0.5} max={15} step={0.5} onChange={setCvr} fmt={(v) => `${v}%`} />
         {offers.length > 1 && (
           <div>
             <div className="label mb-3">Offer mix</div>
