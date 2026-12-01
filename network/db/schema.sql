@@ -324,6 +324,28 @@ create table if not exists challenges (
   created_at timestamptz not null default now()
 );
 
+-- ============ Revenue posting (next-day, matched to the network's daily report) ============
+-- Revenue rows are stored the moment a postback arrives, but every revenue figure (partner and admin)
+-- only counts rows whose event time is before posted_cutoff(): the start of today in the report timezone
+-- ('next_day'), or infinity ('instant'). Clicks are always live.
+create or replace function posted_cutoff() returns timestamptz
+language sql stable security definer set search_path = public as $$
+  select case
+    when coalesce((select value #>> '{}' from settings where key = 'revenue_posting'), 'next_day') = 'instant' then 'infinity'::timestamptz
+    else date_trunc('day', now() at time zone s.tz) at time zone s.tz
+  end
+  from (select coalesce((select value #>> '{}' from settings where key = 'report_timezone'), 'America/Los_Angeles') as tz) s
+$$;
+revoke all on function posted_cutoff() from public;
+
+alter table ledger add column if not exists notified_at timestamptz;
+alter table conversions drop constraint if exists conversions_gross_cents_check;
+alter table reconciliations add column if not exists source text not null default 'manual';
+alter table reconciliations add column if not exists matched boolean;
+alter table reconciliations add column if not exists theirs_clicks integer;
+alter table reconciliations add column if not exists detail jsonb not null default '{}';
+create unique index if not exists recon_abm_day on reconciliations(period_start) where source = 'abm_day';
+
 -- ============ Row-level security for partner-scoped reads ============
 create or replace function app_partner_id() returns uuid language sql stable as $$
   select nullif(current_setting('app.partner_id', true), '')::uuid
@@ -346,7 +368,7 @@ create policy p_clicks on clicks for select to app_partner using (partner_id = a
 drop policy if exists p_events on page_events;
 create policy p_events on page_events for select to app_partner using (partner_id = app_partner_id());
 drop policy if exists p_ledger on ledger;
-create policy p_ledger on ledger for select to app_partner using (partner_id = app_partner_id());
+create policy p_ledger on ledger for select to app_partner using (partner_id = app_partner_id() and occurred_at < posted_cutoff());
 drop policy if exists p_payouts on payouts;
 create policy p_payouts on payouts for select to app_partner using (partner_id = app_partner_id());
 drop policy if exists p_notifs on notifications;
@@ -395,7 +417,7 @@ language sql stable security definer set search_path = public as $$
       coalesce(sum(l.net_cents) filter (where l.status <> 'reversed'), 0) as net,
       count(*) filter (where l.kind = 'commission' and l.status <> 'reversed') as conv
     from partners p
-    left join ledger l on l.partner_id = p.id and l.occurred_at >= date_trunc('month', now())
+    left join ledger l on l.partner_id = p.id and l.occurred_at >= date_trunc('month', now()) and l.occurred_at < posted_cutoff()
     where (p.leaderboard_opt_in or p.id = app_partner_id()) and p.status = 'active'
       and p.is_demo = (select is_demo from partners where id = app_partner_id())
     group by p.id
@@ -408,3 +430,8 @@ grant execute on function partner_leaderboard() to app_partner;
 -- Admin two-factor: sessions start unverified for owner/admin until a TOTP code is entered.
 alter table sessions add column if not exists mfa_ok boolean not null default true;
 alter table users add column if not exists totp_pending text;
+
+grant execute on function posted_cutoff() to app_partner;
+-- Admin revenue reads go through this view so unposted revenue never leaks into totals.
+drop view if exists posted_ledger;
+create view posted_ledger as select * from ledger where occurred_at < posted_cutoff();

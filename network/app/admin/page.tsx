@@ -1,3 +1,4 @@
+import { getSetting } from '@/lib/settings';
 import Link from 'next/link';
 import { rangeFor, totals, leaderboard, offerPerformance, activity, syncHealth, isDemoMode } from '@/lib/admin-data';
 import { cohortStatus } from '@/lib/settings';
@@ -10,6 +11,7 @@ export const metadata = { title: 'Admin' };
 const RANGES = [['today', 'Today'], ['week', 'Week'], ['month', 'Month'], ['quarter', 'Quarter'], ['year', 'Year'], ['all', 'All time']];
 
 export default async function AdminHome({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
+  const nextDay = (await getSetting<string>('revenue_posting')) !== 'instant';
   const sp = await searchParams;
   const demoOnly = await isDemoMode();
   const demo = sp.view === 'demo' || (sp.view !== 'real' && demoOnly);
@@ -19,7 +21,7 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
   const qs = (o: Record<string, string>) => '?' + new URLSearchParams({ ...(sp.view ? { view: sp.view } : {}), ...o });
   return (
     <>
-      <PageHead title="Overview" sub={`${demo ? 'Demo data. ' : ''}Last sync: ${health?.last_sync ? new Date(health.last_sync).toLocaleString('en-US') : 'never'} · Cohort ${cohort.filled} of ${cohort.cap} spots filled`}
+      <PageHead title="Overview" sub={`${demo ? 'Demo data. ' : ''}${nextDay ? "Clicks are live. Today's earnings post tomorrow, matched to the network's report. " : ''}Last sync: ${health?.last_sync ? new Date(health.last_sync).toLocaleString('en-US') : 'never'} · Cohort ${cohort.filled} of ${cohort.cap} spots filled`}
         right={<div className="flex flex-wrap items-center gap-2">
           <div className="flex gap-1 rounded-full border border-line/10 bg-card/60 p-1">{RANGES.map(([k, l]) => <Link key={k} href={qs({ range: k })} className={`rounded-full px-3 py-1 text-sm ${r.key === k ? 'bg-ink text-pearl' : 'text-muted'}`}>{l}</Link>)}</div>
           <form className="flex items-center gap-1" action=""><input type="hidden" name="range" value="custom" />{sp.view && <input type="hidden" name="view" value={sp.view} />}<input type="date" name="from" className="input !min-h-[34px] w-36 text-sm" defaultValue={sp.from} aria-label="From" /><input type="date" name="to" className="input !min-h-[34px] w-36 text-sm" defaultValue={sp.to} aria-label="To" /><button className="btn-ghost btn-sm">Go</button></form>

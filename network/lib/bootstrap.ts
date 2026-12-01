@@ -24,6 +24,9 @@ export const DEFAULT_SETTINGS: Record<string, unknown> = {
   // Real values live in gitignored config/private.json ("owner_name_tokens").
   owner_name_tokens: [],
   default_cut_bps: 3000,
+  // Revenue posts the day after it happens (clicks stay live), matched to AdsByMoney's daily report.
+  revenue_posting: 'next_day',
+  report_timezone: 'America/Los_Angeles',
   cohort_cap: 10,
   booking_url: '',
   // Sub-ID mapping for AdsByMoney tracking links (confirmed from the owner's dashboard: 3 slots s1/s2/s3,
