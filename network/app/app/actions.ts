@@ -74,3 +74,23 @@ export async function requestAccess(offerId: string, company?: string | null): P
   revalidatePath('/app/offers');
   return { ok: state === 'created' || state === 'exists', state };
 }
+
+/**
+ * Click-through test for one of the partner's own links: resolves it exactly like the redirect does,
+ * WITHOUT recording a click, and reports where it would send a visitor and which tracking IDs ride along.
+ */
+export async function testLink(code: string): Promise<{ ok: boolean; host?: string; params?: string[]; reason?: string }> {
+  const { partner } = await requirePartner();
+  const { resolveCode, buildDestination } = await import('@/lib/tracking');
+  const { getSetting } = await import('@/lib/settings');
+  const l = await resolveCode(String(code).slice(0, 40));
+  if (!l || l.partnerId !== partner.id) return { ok: false, reason: 'This link was not found on your account.' };
+  if (l.partnerStatus !== 'active') return { ok: false, reason: 'Your account is not active yet, so links show a holding page.' };
+  if (!l.destination) return { ok: false, reason: 'This offer is paused right now. Your link shows a holding page until it is back.' };
+  const dest = buildDestination(l.destination, await getSetting<string>('subid_template'), {
+    click_id: 'test', partner_id: l.partnerId, partner_slug: l.partnerSlug, offer_slug: l.offerSlug, sub_slug: l.subSlug ?? 'main',
+  });
+  if (!dest) return { ok: false, reason: 'The offer link is misconfigured. The team has been notified.' };
+  const u = new URL(dest);
+  return { ok: true, host: u.host, params: ['s1', 's2', 's3'].filter((k) => u.searchParams.has(k)) };
+}

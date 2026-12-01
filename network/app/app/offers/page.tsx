@@ -1,7 +1,8 @@
 import { requirePartner } from '@/lib/auth';
 import { offerCatalog, partnerLinks, offerCompanies, myAccessRequests } from '@/lib/partner-data';
 import { linkUrls } from '@/lib/links';
-import { PageHead, Pill, Empty } from '@/components/ui';
+import { Pill, Empty } from '@/components/ui';
+import { Header } from '@/components/partner/Kit';
 import CopyButton from '@/components/CopyButton';
 import CompanyLogo from '@/components/CompanyLogo';
 import RequestAccessButton from '@/components/RequestAccessButton';
@@ -51,7 +52,7 @@ export default async function Offers() {
 
   return (
     <>
-      <PageHead title="Offers" sub="Every number here is your share, after the platform cut. Estimates are labelled; final payouts follow the advertiser's approval." />
+      <Header eyebrow="Offers" title="Pick what fits" pop="your audience." sub="Every payout shown is yours to keep. Estimates are labelled; final payouts follow the advertiser's approval." />
       <p className="mb-5 max-w-3xl text-sm text-muted">
         How it works: your link opens a comparison page for the offer. Your audience picks a company there, and you earn that company&apos;s payout. The company lists below show what each one pays you.
       </p>
@@ -65,7 +66,7 @@ export default async function Offers() {
           const upTo = Math.max(o.net_payout_cents ?? 0, ...est.map((e) => e.highCents));
           const k = per1kClicks({ netEpcLowCents: o.net_epc_low_cents, netEpcHighCents: o.net_epc_high_cents, estCvr: o.est_cvr, estimates: est });
           return (
-            <article key={o.id} className="card flex flex-col">
+            <article key={o.id} className="card flex flex-col transition-transform duration-300 hover:-translate-y-0.5">
               <div className="flex items-center justify-between gap-2"><span className="label">{o.vertical}</span><div className="flex gap-1">{o.featured && <Pill tone="uv">Featured</Pill>}<Pill>{o.payout_type}</Pill></div></div>
               <h2 className="mt-2 text-xl font-semibold">{o.name}</h2>
               <div className="mt-3 flex flex-wrap items-baseline gap-x-4 gap-y-1">

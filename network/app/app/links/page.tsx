@@ -2,21 +2,24 @@ import QRCode from 'qrcode';
 import { requirePartner } from '@/lib/auth';
 import { offerCatalog, partnerLinks } from '@/lib/partner-data';
 import { linkUrls } from '@/lib/links';
-import { PageHead, Field, Empty } from '@/components/ui';
 import CopyButton from '@/components/CopyButton';
-import { addSubLink, deleteSubLink, saveSocials } from '../actions';
+import { addSubLink, deleteSubLink, saveSocials, testLink } from '../actions';
 import SocialsFields from '@/components/SocialsFields';
 import { normalizeSocials } from '@/lib/socials';
 import { asPartner } from '@/lib/db';
-import { appUrl } from '@/lib/settings';
+import { appUrl, linkBase } from '@/lib/settings';
+import { Header, Panel, EmptyState } from '@/components/partner/Kit';
+import { LinkBuilder, LinkActions } from '@/components/partner/Interactive';
+import { IconEye, IconLink } from '@/components/partner/Icons';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Links' };
+const ERR: Record<string, string> = { label: 'Give the link a name, like “TikTok bio”.', offer: 'Pick an offer you have access to.' };
 
 export default async function Links({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const sp = await searchParams;
   const { partner } = await requirePartner();
-  const [cat, links] = await Promise.all([offerCatalog(partner.id), partnerLinks(partner.id)]);
+  const [cat, links, base] = await Promise.all([offerCatalog(partner.id), partnerLinks(partner.id), linkBase()]);
   const rows = await Promise.all(links.map(async (l: any) => {
     const u = await linkUrls(partner.slug, l.offer_slug, l.sub_slug, l.code);
     const qr = await QRCode.toDataURL(u.short, { margin: 1, width: 240, color: { dark: '#0E0B1A', light: '#FFFFFF' } });
@@ -25,54 +28,72 @@ export default async function Links({ searchParams }: { searchParams: Promise<Re
   const me = await asPartner(partner.id, async (t) => (await t.query(`select socials, avatar_url from partners`))[0]);
   const profileUrl = `${appUrl()}/c/${partner.slug}`;
   const profileQr = await QRCode.toDataURL(profileUrl, { margin: 1, width: 240, color: { dark: '#0E0B1A', light: '#FFFFFF' } });
+  const maxClicks = Math.max(1, ...rows.map((r) => r.clicks));
+  const groups = new Map<string, typeof rows>();
+  for (const r of rows) groups.set(r.offer_name, [...(groups.get(r.offer_name) ?? []), r]);
+
   return (
     <>
-      <PageHead title="Links" sub="One link per place you post. Each is tracked on its own, so you can see what actually works." />
-      <section className="card mb-6 grid gap-5 lg:grid-cols-[auto_1fr]" aria-label="Your profile page">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={profileQr} alt="QR code for your profile page" width={120} height={120} className="rounded-xl border border-line/10 bg-white" />
-        <div className="min-w-0">
-          <div className="label">Your profile page</div>
-          <p className="mt-1 text-sm text-muted">One link for your bio. It shows your name, your socials, and every offer you can promote, each with your tracked link.</p>
-          <code className="mt-2 block truncate text-sm">{profileUrl}</code>
-          <div className="mt-3 flex flex-wrap gap-2">
+      <Header eyebrow="Links" title="One link per place" pop="you post." sub="Each link is tracked on its own, so you can see exactly which post earns. Test any link without counting a click." />
+
+      <section className="grid grid-cols-1 gap-4 lg:grid-cols-[1.5fr_1fr] [&>*]:min-w-0">
+        <Panel title="Create a tracked link">
+          <LinkBuilder action={addSubLink} offers={cat.map((o: any) => ({ id: o.id, slug: o.slug, name: o.name }))} base={base} partnerSlug={partner.slug} error={sp.error ? ERR[sp.error] ?? 'Something was missing. Try again.' : undefined} />
+        </Panel>
+        <Panel title="Your profile page" className="bg-gradient-to-br from-card/70 to-iris/25">
+          <div className="flex items-start gap-4">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={profileQr} alt="QR code for your profile page" width={104} height={104} className="rounded-[14px] border border-line/10 bg-white p-1" />
+            <div className="min-w-0">
+              <p className="text-sm text-muted">One link for your bio. Your name, your socials and every offer, each tracked.</p>
+              <code className="mt-2 block truncate text-[13px] font-medium">{profileUrl.replace(/^https?:\/\//, '')}</code>
+            </div>
+          </div>
+          <div className="mt-4 flex flex-wrap gap-2">
             <CopyButton text={profileUrl} label="Copy profile link" />
             <a className="btn-ghost btn-sm" href={profileQr} download={`${partner.slug}-profile-qr.png`}>QR</a>
-            <a className="btn-ghost btn-sm" href={`/c/${partner.slug}`} target="_blank" rel="noopener noreferrer">Preview</a>
+            <a className="btn-ghost btn-sm" href={`/c/${partner.slug}`} target="_blank" rel="noopener noreferrer"><IconEye size={15} />Preview</a>
           </div>
-          <form action={saveSocials} className="mt-5 space-y-3">
-            <SocialsFields socials={normalizeSocials(me?.socials ?? [])} rows={3} avatarUrl={me?.avatar_url ?? null} />
-            <button className="btn-dark btn-sm">Save socials</button>
-          </form>
-        </div>
+          <details className="group mt-5 rounded-[14px] border border-line/10 bg-card/60 p-3">
+            <summary className="cursor-pointer list-none text-sm font-medium">Edit socials &amp; photo <span className="text-muted transition group-open:rotate-180">▾</span></summary>
+            <form action={saveSocials} className="mt-4 space-y-3">
+              <SocialsFields socials={normalizeSocials(me?.socials ?? [])} rows={3} avatarUrl={me?.avatar_url ?? null} />
+              <button className="btn-dark btn-sm">Save socials</button>
+            </form>
+          </details>
+        </Panel>
       </section>
-      <form action={addSubLink} className="card mb-6 grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-        <Field label="Offer"><select name="offer_id" className="input">{cat.map((o: any) => <option key={o.id} value={o.id}>{o.name}</option>)}</select></Field>
-        <Field label="Where will you post it?" hint='e.g. "TikTok bio", "IG story", "YouTube description", "Email"'><input name="label" className="input" required maxLength={60} /></Field>
-        <button className="btn-primary">Create link</button>
-      </form>
-      {sp.error && <p role="alert" className="mb-4 text-sm text-bad">Pick an offer and give the link a name.</p>}
-      {!rows.length ? <Empty title="No links yet" body="Create your first link above, or pick offers in the Offers tab." /> : (
-        <div className="grid gap-3">
-          {rows.map((l) => (
-            <div key={l.id} className="card flex flex-col gap-4 sm:flex-row sm:items-center">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={l.qr} alt={`QR code for ${l.offer_name} ${l.label}`} width={84} height={84} className="rounded-lg border border-line/10 bg-white" />
-              <div className="min-w-0 flex-1">
-                <div className="text-sm text-muted">{l.offer_name}</div>
-                <div className="font-semibold">{l.label}</div>
-                <code className="mt-1 block truncate text-xs text-muted">{l.full}</code>
-                <div className="mt-1 text-xs text-muted"><span className="num">{l.clicks}</span> clicks · <span className="num">{l.clicks_7d}</span> in the last 7 days</div>
+
+      <section className="mt-6">
+        <div className="mb-3 flex items-baseline justify-between"><h2 className="label">All links</h2><span className="num text-xs text-muted">{rows.length} links · {rows.reduce((s, r) => s + r.clicks, 0).toLocaleString()} clicks</span></div>
+        {!rows.length ? <EmptyState icon={<IconLink size={20} />} title="No links yet" body="Create your first link above, or pick an offer in Offers to get your main link." /> : (
+          <div className="space-y-6">
+            {[...groups.entries()].map(([offer, list]) => (
+              <div key={offer}>
+                <h3 className="mb-2 text-[15px] font-semibold tracking-tight">{offer}</h3>
+                <ul className="grid grid-cols-1 gap-2.5">
+                  {list.map((l) => (
+                    <li key={l.id} className="flex min-w-0 flex-col gap-4 rounded-[18px] border border-white/70 bg-card/65 p-4 shadow-[0_1px_0_rgba(255,255,255,.7)_inset,0_14px_40px_-26px_rgba(14,11,26,.25)] backdrop-blur-xl sm:flex-row sm:items-center [[data-theme=dark]_&]:border-white/[.07]">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={l.qr} alt={`QR code for ${l.offer_name} ${l.label}`} width={64} height={64} className="hidden rounded-[10px] border border-line/10 bg-white p-0.5 sm:block" />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2"><span className="font-semibold">{l.label}</span>{!l.sub_slug && <span className="chip">Main</span>}</div>
+                        <code className="mt-0.5 block truncate text-xs text-muted">{l.full.replace(/^https?:\/\//, '')}</code>
+                        <div className="mt-2 flex items-center gap-3">
+                          <div className="h-1.5 w-28 overflow-hidden rounded-full bg-line/[.08]" aria-hidden><div className="h-full rounded-full bg-uv" style={{ width: `${(l.clicks / maxClicks) * 100}%` }} /></div>
+                          <span className="text-xs text-muted"><b className="num text-fg">{l.clicks.toLocaleString()}</b> clicks · <span className="num">{l.clicks_7d}</span> this week</span>
+                        </div>
+                      </div>
+                      <LinkActions short={l.short} qr={l.qr} fileName={`${l.offer_slug}-${l.sub_slug ?? 'main'}-qr.png`} code={l.code} test={testLink}
+                        deletable={l.sub_slug ? <form action={deleteSubLink}><input type="hidden" name="id" value={l.id} /><button className="btn-ghost btn-sm">Delete</button></form> : undefined} />
+                    </li>
+                  ))}
+                </ul>
               </div>
-              <div className="flex flex-wrap gap-2">
-                <CopyButton text={l.short} label="Copy short link" />
-                <a className="btn-ghost btn-sm" href={l.qr} download={`${l.offer_slug}-${l.sub_slug ?? 'main'}-qr.png`}>QR</a>
-                {l.sub_slug && <form action={deleteSubLink}><input type="hidden" name="id" value={l.id} /><button className="btn-ghost btn-sm">Delete</button></form>}
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
+            ))}
+          </div>
+        )}
+      </section>
     </>
   );
 }
