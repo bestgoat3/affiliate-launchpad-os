@@ -1,0 +1,158 @@
+import crypto from 'node:crypto';
+import { q, one } from './db';
+import { getSetting } from './settings';
+
+export interface ResolvedLink {
+  linkId: string | null;
+  partnerId: string;
+  partnerSlug: string;
+  partnerStatus: string;
+  offerId: string;
+  offerSlug: string;
+  subSlug: string | null;
+  destination: string;
+  isDemo: boolean;
+}
+
+// Small in-memory cache so the redirect never waits on more than one DB round trip, usually zero.
+const cache = new Map<string, { v: ResolvedLink | null; at: number }>();
+const TTL_MS = 30_000;
+export function clearLinkCache(): void { cache.clear(); }
+
+export async function resolveLink(partnerSlug: string, offerSlug: string, subSlug: string | null): Promise<ResolvedLink | null> {
+  const key = `p:${partnerSlug}/${offerSlug}/${subSlug ?? ''}`;
+  const hit = cache.get(key);
+  if (hit && Date.now() - hit.at < TTL_MS) return hit.v;
+  const r = await one(
+    `select l.id link_id, p.id partner_id, p.slug partner_slug, p.status partner_status, p.is_demo, p.offer_access,
+            o.id offer_id, o.slug offer_slug, o.destination_url, o.visible, l.sub_slug
+       from partners p join offers o on o.slug = $2
+       left join links l on l.partner_id = p.id and l.offer_id = o.id and l.sub_slug is not distinct from $3
+      where p.slug = $1`, [partnerSlug, offerSlug, subSlug]);
+  const v = r && (subSlug == null || r.link_id) ? toResolved(r) : null;
+  cache.set(key, { v, at: Date.now() });
+  return v;
+}
+
+export async function resolveCode(code: string): Promise<ResolvedLink | null> {
+  const key = `c:${code}`;
+  const hit = cache.get(key);
+  if (hit && Date.now() - hit.at < TTL_MS) return hit.v;
+  const r = await one(
+    `select l.id link_id, p.id partner_id, p.slug partner_slug, p.status partner_status, p.is_demo, p.offer_access,
+            o.id offer_id, o.slug offer_slug, o.destination_url, o.visible, l.sub_slug
+       from links l join partners p on p.id = l.partner_id join offers o on o.id = l.offer_id where l.code = $1`, [code]);
+  const v = r ? toResolved(r) : null;
+  cache.set(key, { v, at: Date.now() });
+  return v;
+}
+
+function toResolved(r: any): ResolvedLink {
+  const allowed = r.visible && (r.offer_access == null || (r.offer_access as string[]).includes(r.offer_id));
+  return {
+    linkId: r.link_id, partnerId: r.partner_id, partnerSlug: r.partner_slug, partnerStatus: r.partner_status,
+    offerId: r.offer_id, offerSlug: r.offer_slug, subSlug: r.sub_slug ?? null, isDemo: r.is_demo,
+    destination: allowed ? r.destination_url : '',
+  };
+}
+
+/** Only ever redirect to the offer's stored URL; the template can add query params but never change the host. */
+export function buildDestination(base: string, template: string, vars: Record<string, string>): string | null {
+  let url: URL;
+  try { url = new URL(base); } catch { return null; }
+  if (url.protocol !== 'https:' && url.protocol !== 'http:') return null;
+  const filled = template.replace(/\{(\w+)\}/g, (_, k) => encodeURIComponent(vars[k] ?? ''));
+  for (const pair of filled.split('&')) {
+    if (!pair) continue;
+    const [k, ...rest] = pair.split('=');
+    const val = decodeURIComponent(rest.join('='));
+    if (k && val) url.searchParams.set(decodeURIComponent(k), val);
+  }
+  return url.toString();
+}
+
+const BOT_RE = /bot|crawl|spider|slurp|facebookexternalhit|preview|headless|curl|wget|python-requests|httpclient|axios|node-fetch|go-http|monitor|lighthouse/i;
+export function isBot(ua: string): boolean { return !ua || BOT_RE.test(ua); }
+
+export function parseUA(ua: string): { device: string; os: string; browser: string } {
+  const device = /ipad|tablet/i.test(ua) ? 'tablet' : /mobi|iphone|android/i.test(ua) ? 'mobile' : 'desktop';
+  const os = /iphone|ipad|ios/i.test(ua) ? 'iOS' : /android/i.test(ua) ? 'Android' : /windows/i.test(ua) ? 'Windows'
+    : /mac os|macintosh/i.test(ua) ? 'macOS' : /linux/i.test(ua) ? 'Linux' : 'Other';
+  const browser = /instagram/i.test(ua) ? 'Instagram' : /musical_ly|tiktok|bytedance/i.test(ua) ? 'TikTok' : /fban|fbav/i.test(ua) ? 'Facebook'
+    : /edg\//i.test(ua) ? 'Edge' : /crios|chrome/i.test(ua) ? 'Chrome' : /fxios|firefox/i.test(ua) ? 'Firefox' : /safari/i.test(ua) ? 'Safari' : 'Other';
+  return { device, os, browser };
+}
+
+export function hashIp(ip: string): string {
+  return crypto.createHash('sha256').update((process.env.IP_HASH_SALT ?? 'dev-salt') + ':' + ip).digest('hex').slice(0, 32);
+}
+
+export function sourceFrom(referrer: string, utmSource: string | undefined, browser: string): string {
+  if (utmSource) return utmSource.toLowerCase();
+  if (browser === 'Instagram') return 'instagram';
+  if (browser === 'TikTok') return 'tiktok';
+  if (browser === 'Facebook') return 'facebook';
+  try {
+    const h = new URL(referrer).hostname.replace(/^www\./, '');
+    if (/tiktok/.test(h)) return 'tiktok';
+    if (/instagram/.test(h)) return 'instagram';
+    if (/youtu/.test(h)) return 'youtube';
+    if (/(^|\.)t\.co$|twitter|x\.com/.test(h)) return 'x';
+    if (/facebook|fb\./.test(h)) return 'facebook';
+    return h;
+  } catch { return 'direct'; }
+}
+
+export interface ClickInput {
+  link: ResolvedLink; clickId: string; ip: string; ua: string; referrer: string; country: string; region: string;
+  utm: Record<string, string>;
+}
+
+/** Records the click and runs fraud checks. Called without await from the redirect. */
+export async function logClick(c: ClickInput): Promise<void> {
+  const ipHash = hashIp(c.ip);
+  const ua = parseUA(c.ua);
+  const bot = isBot(c.ua);
+  const utm = { ...c.utm, source: sourceFrom(c.referrer, c.utm.utm_source, ua.browser) };
+  const dup = await one<{ n: string }>(
+    `select count(*) n from clicks where ip_hash=$1 and offer_id=$2 and ts > now() - interval '24 hours'`, [ipHash, c.link.offerId]);
+  const recentFromIp = Number(dup?.n ?? 0);
+  await q(
+    `insert into clicks (id, link_id, partner_id, offer_id, ip_hash, user_agent, device, os, browser, country, region, referrer, utm, is_unique, is_bot, is_demo)
+     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)`,
+    [c.clickId, c.link.linkId, c.link.partnerId, c.link.offerId, ipHash, c.ua.slice(0, 400), ua.device, ua.os, ua.browser,
+      c.country || null, c.region || null, c.referrer.slice(0, 500) || null, JSON.stringify(utm), recentFromIp === 0, bot, c.link.isDemo]);
+  await q(`update partners set last_click_at = now(), first_click_at = coalesce(first_click_at, now()) where id=$1`, [c.link.partnerId]);
+  if (bot) await flag('bot_click', c.link.partnerId, c.clickId, `Bot or script user agent: ${c.ua.slice(0, 120)}`);
+  if (recentFromIp === 5) await flag('duplicate_ip', c.link.partnerId, c.clickId, `Same IP clicked this offer 6+ times in 24h.`);
+  const flood = await one<{ n: string }>(`select count(*) n from clicks where partner_id=$1 and ts > now() - interval '1 minute'`, [c.link.partnerId]);
+  if (Number(flood?.n) === 60) await flag('click_flood', c.link.partnerId, c.clickId, '60+ clicks in one minute on this partner.');
+  if (utm.source && c.link.offerId) {
+    const banned = await one<{ banned_traffic: string[] }>(`select banned_traffic from offers where id=$1`, [c.link.offerId]);
+    if (banned?.banned_traffic?.some((b) => b.toLowerCase().includes(String(utm.source).toLowerCase()))) {
+      await flag('banned_source', c.link.partnerId, c.clickId, `Traffic from ${utm.source}, which this offer does not allow.`);
+    }
+  }
+}
+
+async function flag(kind: string, partnerId: string, clickId: string, detail: string) {
+  await q(`insert into fraud_flags(kind, partner_id, click_id, detail) values ($1,$2,$3,$4)`, [kind, partnerId, clickId, detail]);
+}
+
+export async function destinationFor(link: ResolvedLink, clickId: string): Promise<string | null> {
+  if (!link.destination || link.partnerStatus === 'removed' || link.partnerStatus === 'paused') return null;
+  const tpl = await getSetting<string>('subid_template');
+  return buildDestination(link.destination, tpl, {
+    click_id: clickId, partner_id: link.partnerId, partner_slug: link.partnerSlug, offer_slug: link.offerSlug, sub_slug: link.subSlug ?? 'main',
+  });
+}
+
+export function shortCode(): string {
+  const a = 'abcdefghjkmnpqrstuvwxyz23456789';
+  const b = crypto.randomBytes(7);
+  return Array.from(b, (x) => a[x % a.length]).join('');
+}
+
+export function slugify(s: string): string {
+  return s.toLowerCase().normalize('NFKD').replace(/[^\w\s-]/g, '').trim().replace(/[\s_]+/g, '-').replace(/-+/g, '-').slice(0, 40);
+}
