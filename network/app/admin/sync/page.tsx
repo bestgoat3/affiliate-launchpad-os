@@ -1,7 +1,9 @@
 import { q } from '@/lib/db';
 import { syncHealth } from '@/lib/admin-data';
 import { appUrl } from '@/lib/settings';
-import { PageHead, Pill, Field, Empty } from '@/components/ui';
+import { Pill, Field } from '@/components/ui';
+import { AdminHead, EmptyState, Kpi, TableWrap, Avatar, Banner } from '@/components/admin/kit';
+import { Icon } from '@/components/admin/icons';
 import CopyButton from '@/components/CopyButton';
 import { fmt } from '@/lib/money';
 import { abmDays } from '@/lib/abm-sync';
@@ -23,8 +25,20 @@ export default async function Sync({ searchParams }: { searchParams: Promise<Rec
   const imp = sp.import ? JSON.parse(sp.import) : null;
   return (
     <>
-      <PageHead title="Sync health" sub={`Last conversion sync: ${h?.last_sync ? new Date(h.last_sync).toLocaleString('en-US') : 'never'} · ${h?.failed_7d ?? 0} failed jobs (7d) · ${h?.open_flags ?? 0} open flags`} />
+      <AdminHead title="Sync health" sub={`Last conversion sync: ${h?.last_sync ? new Date(h.last_sync).toLocaleString('en-US') : 'never'} · ${h?.failed_7d ?? 0} failed jobs (7d) · ${h?.open_flags ?? 0} open flags`} />
       {imp && <div className="card mb-4 text-sm"><b>CSV import ({imp.mode}):</b> {imp.rows} rows · {imp.created} created · {imp.updated} updated · {imp.matched ?? 0} days matched · {imp.mismatches ?? 0} days with gaps · {imp.partnerGaps ?? 0} partner gaps · {fmt(imp.unattributedCents ?? 0)} without S1{imp.errors?.length ? <div className="mt-1 text-bad">{imp.errors.join(' · ')}</div> : null}</div>}
+      <section className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className={`col-span-2 flex items-center gap-4 rounded-xl2 border p-5 shadow-glass backdrop-blur-xl ${!lastDay ? 'border-white/70 bg-card/60' : lastDay.matched ? 'border-aqua bg-aqua/40' : 'border-[#f6c7c1] bg-[#fde2df]/80'}`}>
+          <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-2xl ${!lastDay ? 'bg-line/5 text-muted' : lastDay.matched ? 'bg-good text-white' : 'bg-bad text-white'}`}><Icon name={!lastDay ? 'clock' : lastDay.matched ? 'check' : 'alert'} size={24} /></span>
+          <div className="min-w-0">
+            <div className="text-[10.5px] font-semibold uppercase tracking-[0.16em] text-muted">Latest day vs AdsByMoney</div>
+            <div className="text-[22px] font-semibold tracking-tight">{!lastDay ? 'Waiting for the first sync' : lastDay.matched ? 'Matched to the cent' : `Gap of ${fmt(lastDay.theirs_gross_cents - lastDay.ours_gross_cents)}`}</div>
+            <div className="text-[12.5px] text-muted">{lastDay ? `${lastDay.day} · ${fmt(lastDay.theirs_gross_cents)} reported · ${fmt(lastDay.ours_gross_cents)} ours` : 'The daily sync posts each morning; or import a SubID CSV below.'}</div>
+          </div>
+        </div>
+        <Kpi label="Days matched (14d)" value={`${days.filter((d: any) => d.matched).length}/${days.length}`} hint="Exact-to-the-cent days" />
+        <Kpi label="Open flags" value={h?.open_flags ?? 0} hint={`${h?.failed_7d ?? 0} failed jobs in 7 days`} />
+      </section>
       <div className="card mb-6 overflow-x-auto">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <div className="label">Daily match with AdsByMoney</div>
@@ -36,7 +50,7 @@ export default async function Sync({ searchParams }: { searchParams: Promise<Rec
             <td>{d.matched ? <Pill tone="good">Matched to the cent</Pill> : <Pill tone="bad">Gap {fmt(d.theirs_gross_cents - d.ours_gross_cents)}</Pill>}</td></tr>)}
         </tbody></table>}
       </div>
-      {sp.approved && <p className="mb-4 rounded-xl bg-aqua/50 px-4 py-2 text-sm">Approved {sp.approved} conversions.</p>}
+      {sp.approved && <Banner tone="good">Approved {sp.approved} conversions.</Banner>}
       <div className="grid gap-4 lg:grid-cols-2">
         <div className="card space-y-3">
           <div className="label">Setup: AdsByMoney postback</div>
@@ -90,7 +104,7 @@ export default async function Sync({ searchParams }: { searchParams: Promise<Rec
       <div className="card mt-6 overflow-x-auto"><div className="label mb-2">Fraud and quality queue</div>
         {flags.length ? <table className="table"><tbody>{flags.map((f: any) => <tr key={f.id}><td><Pill tone="bad">{f.kind.replace('_', ' ')}</Pill></td><td>{f.display_name ?? '—'}</td><td className="text-sm text-muted">{f.detail}</td><td className="text-xs">{new Date(f.created_at).toLocaleString('en-US')}</td>
           <td><form action={resolveFlag} className="flex items-center gap-1"><input type="hidden" name="id" value={f.id} /><button formAction={clearFlag} className="btn-ghost btn-sm">Clear</button><label className="flex items-center gap-1 text-xs"><input type="checkbox" name="pause" className="accent-[#B42318]" />pause</label><button formAction={confirmFlag} className="btn-ghost btn-sm text-bad">Confirm</button></form></td></tr>)}</tbody></table>
-          : <Empty title="Queue is clear" />}
+          : <EmptyState title="Queue is clear" />}
       </div>
 
       <div className="card mt-6 overflow-x-auto"><div className="label mb-2">Recent jobs</div>

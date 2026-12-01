@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { q } from '@/lib/db';
-import { PageHead, Pill, Field } from '@/components/ui';
+import { Pill, Field } from '@/components/ui';
+import { AdminHead, TableWrap, Avatar, Banner } from '@/components/admin/kit';
 import { Tabs } from '@/components/Shell';
 import { saveTemplate, sendTestEmail } from '../actions';
 
@@ -14,9 +15,9 @@ export default async function Emails({ searchParams }: { searchParams: Promise<R
   const templates = tab === 'templates' ? await q(`select * from email_templates order by key`) : [];
   return (
     <>
-      <PageHead title="Emails" sub={process.env.RESEND_API_KEY ? 'Sending through Resend.' : 'No RESEND_API_KEY set: emails are logged here instead of sent. Open any to preview it.'} />
-      {sp.tested && <p className="mb-4 rounded-xl bg-aqua/50 px-4 py-2 text-sm">Test of “{sp.tested}” sent to you.</p>}
-      {sp.saved && <p className="mb-4 rounded-xl bg-aqua/50 px-4 py-2 text-sm">Template “{sp.saved}” saved.</p>}
+      <AdminHead title="Emails" sub={process.env.RESEND_API_KEY ? 'Sending through Resend.' : 'No RESEND_API_KEY set: emails are logged here instead of sent. Open any to preview it.'} />
+      {sp.tested && <Banner tone="good">Test of “{sp.tested}” sent to you.</Banner>}
+      {sp.saved && <Banner tone="good">Template “{sp.saved}” saved.</Banner>}
       <Tabs items={[['log', 'Send log'], ['templates', 'Templates']]} current={tab} />
       {tab === 'log' ? (
         <div className="card overflow-x-auto"><table className="table"><thead><tr><th>When</th><th>To</th><th>Template</th><th>Subject</th><th>Status</th></tr></thead>

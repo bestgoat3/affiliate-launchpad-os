@@ -2,7 +2,8 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { q, one } from '@/lib/db';
 import { getSetting, cohortStatus } from '@/lib/settings';
-import { PageHead, Pill, Field } from '@/components/ui';
+import { Pill, Field } from '@/components/ui';
+import { AdminHead, TableWrap, Avatar, Banner } from '@/components/admin/kit';
 import AnswersPanel from '@/components/AnswersPanel';
 import { Tabs } from '@/components/Shell';
 import { creatorRecord } from '@/lib/creator-answers';
@@ -33,7 +34,7 @@ export default async function AppDetail({ params, searchParams }: { params: Prom
     const rec = await creatorRecord({ applicationId: id, partnerId: a.partner_id ?? undefined });
     return (
       <>
-      <PageHead title={a.name || a.email} sub={`${a.email} · ${a.phone} · ${[a.state, a.country].filter(Boolean).join(', ')}`} right={<Link href="/admin/applications" className="btn-ghost btn-sm">Back to board</Link>} />
+      <AdminHead title={a.name || a.email} sub={`${a.email} · ${a.phone} · ${[a.state, a.country].filter(Boolean).join(', ')}`} right={<Link href="/admin/applications" className="btn-ghost btn-sm">Back to board</Link>} />
       <Tabs items={[['overview', 'Applicant'], ['answers', 'Profile & answers']]} current="answers" />
         <AnswersPanel sections={rec?.sections ?? []} exportQuery={`application=${id}${a.partner_id ? `&partner=${a.partner_id}` : ''}`} />
       </>
@@ -41,7 +42,7 @@ export default async function AppDetail({ params, searchParams }: { params: Prom
   }
   return (
     <>
-      <PageHead title={a.name || a.email} sub={`${a.email} · ${a.phone} · ${[a.state, a.country].filter(Boolean).join(', ')}`} right={<Link href="/admin/applications" className="btn-ghost btn-sm">Back to board</Link>} />
+      <AdminHead title={a.name || a.email} sub={`${a.email} · ${a.phone} · ${[a.state, a.country].filter(Boolean).join(', ')}`} right={<Link href="/admin/applications" className="btn-ghost btn-sm">Back to board</Link>} />
       <Tabs items={[['overview', 'Applicant'], ['answers', 'Profile & answers']]} current="overview" />
       <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
         <div className="space-y-4">

@@ -1,7 +1,8 @@
 import { DAY_KEYS, normalizeBookingSettings } from '@/lib/booking/slots';
 import { getBookingSettings } from '@/lib/booking/service';
 import { allSettings, appUrl } from '@/lib/settings';
-import { PageHead, Field } from '@/components/ui';
+import { Field } from '@/components/ui';
+import { AdminHead, TableWrap, Avatar, Banner } from '@/components/admin/kit';
 import { saveSettings } from '../actions';
 
 export const dynamic = 'force-dynamic';
@@ -14,9 +15,9 @@ export default async function Settings({ searchParams }: { searchParams: Promise
   const bkEff = await getBookingSettings();
   return (
     <>
-      <PageHead title="Settings" sub="One place for the brand, rates, cohort and tracking." />
-      {sp.saved && <p className="mb-4 rounded-xl bg-aqua/50 px-4 py-2 text-sm">Saved.</p>}
-      {sp.error && <p className="mb-4 rounded-xl bg-[#fde2df] px-4 py-2 text-sm text-bad">{sp.error === 'subid' ? 'The sub-ID template must include {click_id}.' : 'Tiers and scoring must be valid JSON.'}</p>}
+      <AdminHead title="Settings" sub="One place for the brand, rates, cohort and tracking." />
+      {sp.saved && <Banner tone="good">Saved.</Banner>}
+      {sp.error && <Banner tone="bad">{sp.error === 'subid' ? 'The sub-ID template must include {click_id}.' : 'Tiers and scoring must be valid JSON.'}</Banner>}
       <form action={saveSettings} className="grid gap-4 lg:grid-cols-2">
         <section className="card space-y-3">
           <div className="label">Brand {s.brand.pending_choice && '(placeholder: pick a name from research/naming.md)'}</div>

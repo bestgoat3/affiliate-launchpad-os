@@ -1,15 +1,33 @@
-import { getSetting } from '@/lib/settings';
+import { getSetting, cohortStatus } from '@/lib/settings';
 import Link from 'next/link';
+import { q } from '@/lib/db';
 import { rangeFor, totals, leaderboard, offerPerformance, activity, syncHealth, isDemoMode, sourceBreakdown } from '@/lib/admin-data';
+import { abmDays } from '@/lib/abm-sync';
 import TrafficSources, { mergeSources } from '@/components/TrafficSources';
-import { cohortStatus } from '@/lib/settings';
-import { Stat, PageHead, Pill, Empty, pct, epc, delta } from '@/components/ui';
+import { pct, epc, delta } from '@/components/ui';
 import { fmt } from '@/lib/money';
 import { demoAction } from './actions';
+import { AdminHead, Panel, Kpi, Segmented, SplitBar, Avatar, TableWrap, EmptyState, StatusDot } from '@/components/admin/kit';
+import { Icon } from '@/components/admin/icons';
+import LiveFeed from '@/components/admin/LiveFeed';
+import TrendChart, { type DayPoint } from '@/components/admin/TrendChart';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Admin' };
 const RANGES = [['today', 'Today'], ['week', 'Week'], ['month', 'Month'], ['quarter', 'Quarter'], ['year', 'Year'], ['all', 'All time']];
+
+/** Last 30 days per day in the report timezone: posted revenue/profit/conversions + live clicks. */
+async function daily(demo: boolean): Promise<DayPoint[]> {
+  const rows = await q(`with d as (
+      select generate_series((now() at time zone report_tz())::date - 29, (now() at time zone report_tz())::date, interval '1 day')::date as day)
+    select to_char(d.day, 'YYYY-MM-DD') as day,
+      coalesce((select count(*) from clicks c where not c.is_bot and c.is_demo=$1 and (c.ts at time zone report_tz())::date = d.day),0)::int clicks,
+      coalesce((select sum(l.gross_cents) from posted_ledger l where l.is_demo=$1 and l.status <> 'reversed' and (l.occurred_at at time zone report_tz())::date = d.day),0)::int gross,
+      coalesce((select sum(l.platform_cents) from posted_ledger l where l.is_demo=$1 and l.status <> 'reversed' and (l.occurred_at at time zone report_tz())::date = d.day),0)::int profit,
+      coalesce((select count(*) from posted_ledger l where l.is_demo=$1 and l.kind='commission' and l.status <> 'reversed' and (l.occurred_at at time zone report_tz())::date = d.day),0)::int conversions
+    from d order by d.day`, [demo]);
+  return rows.map((r: any) => ({ day: r.day, gross: r.gross, profit: r.profit, clicks: r.clicks, conversions: r.conversions }));
+}
 
 export default async function AdminHome({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const nextDay = (await getSetting<string>('revenue_posting')) !== 'instant';
@@ -17,72 +35,98 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
   const demoOnly = await isDemoMode();
   const demo = sp.view === 'demo' || (sp.view !== 'real' && demoOnly);
   const r = rangeFor(sp.range ?? 'month', sp.from, sp.to);
-  const [t, lb, offers, feed, health, cohort, srcRows] = await Promise.all([totals(r, demo), leaderboard(r, demo), offerPerformance(r, demo), activity(demo), syncHealth(), cohortStatus(), sourceBreakdown(r, demo)]);
+  const [t, lb, offers, feed, health, cohort, srcRows, series, days] = await Promise.all([
+    totals(r, demo), leaderboard(r, demo), offerPerformance(r, demo), activity(demo), syncHealth(), cohortStatus(), sourceBreakdown(r, demo), daily(demo),
+    abmDays(1).catch(() => [] as any[]),
+  ]);
   const c = t.cur, p = t.prev;
   const qs = (o: Record<string, string>) => '?' + new URLSearchParams({ ...(sp.view ? { view: sp.view } : {}), ...o });
+  const spark = (k: keyof DayPoint) => series.map((d) => Number(d[k]));
+  const lastDay: any = days[0];
+  const topOffers = offers.filter((o: any) => o.gross > 0 || o.clicks > 0).sort((a: any, b: any) => b.gross - a.gross || b.clicks - a.clicks).slice(0, 6);
+  const topMax = Math.max(1, ...topOffers.map((o: any) => o.gross));
+  const feedInit = feed.map((f: any) => ({ kind: f.kind, at: new Date(f.at).toISOString(), partner: f.partner, offer: f.offer, detail: f.detail, amount: f.amount == null ? null : Number(f.amount) }));
+
   return (
     <>
-      <PageHead title="Overview" sub={`${demo ? 'Demo data. ' : ''}${nextDay ? "Clicks are live. Today's earnings post tomorrow, matched to the network's report. " : ''}Last sync: ${health?.last_sync ? new Date(health.last_sync).toLocaleString('en-US') : 'never'} · Cohort ${cohort.filled} of ${cohort.cap} spots filled`}
-        right={<div className="flex flex-wrap items-center gap-2">
-          <div className="flex gap-1 rounded-full border border-line/10 bg-card/60 p-1">{RANGES.map(([k, l]) => <Link key={k} href={qs({ range: k })} className={`rounded-full px-3 py-1 text-sm ${r.key === k ? 'bg-ink text-pearl' : 'text-muted'}`}>{l}</Link>)}</div>
-          <form className="flex items-center gap-1" action=""><input type="hidden" name="range" value="custom" />{sp.view && <input type="hidden" name="view" value={sp.view} />}<input type="date" name="from" className="input !min-h-[34px] w-36 text-sm" defaultValue={sp.from} aria-label="From" /><input type="date" name="to" className="input !min-h-[34px] w-36 text-sm" defaultValue={sp.to} aria-label="To" /><button className="btn-ghost btn-sm">Go</button></form>
-        </div>} />
-      <div className="mb-4 flex flex-wrap items-center gap-2 text-sm">
-        <Link href={qs({ view: 'real', range: r.key })} className={`chip ${!demo ? 'bg-ink text-pearl' : ''}`}>Real data</Link>
-        <Link href={qs({ view: 'demo', range: r.key })} className={`chip ${demo ? 'bg-ink text-pearl' : ''}`}>Demo data</Link>
-        <form action={demoAction}><input type="hidden" name="op" value="seed" /><button className="chip hover:border-uv">Reseed demo</button></form>
-        <form action={demoAction}><input type="hidden" name="op" value="wipe" /><button className="chip hover:border-bad">Wipe demo</button></form>
-        {health && (health.open_flags > 0 || health.failed_7d > 0) && <Link href="/admin/sync" className="chip bg-peach/70">{health.open_flags} open flags · {health.failed_7d} failed jobs</Link>}
+      <AdminHead eyebrow={demo ? 'Demo view' : 'Command center'} title="Overview"
+        sub={<>{nextDay ? "Clicks are live. Today's earnings post tomorrow, matched to the network's report." : 'Clicks and earnings are live.'} Cohort <b className="text-fg">{cohort.filled} of {cohort.cap}</b> spots filled.</>}
+        right={<>
+          <Segmented current={r.key} items={RANGES.map(([k, l]) => ({ key: k, label: l, href: qs({ range: k }) }))} />
+          <form className="flex items-center gap-1" action=""><input type="hidden" name="range" value="custom" />{sp.view && <input type="hidden" name="view" value={sp.view} />}<input type="date" name="from" className="input !min-h-[36px] w-[9.5rem] text-sm" defaultValue={sp.from} aria-label="From" /><input type="date" name="to" className="input !min-h-[36px] w-[9.5rem] text-sm" defaultValue={sp.to} aria-label="To" /><button className="btn-ghost btn-sm">Go</button></form>
+        </>} />
+
+      <div className="mb-6 flex flex-wrap items-center gap-2 text-[13px]">
+        <Segmented current={demo ? 'demo' : 'real'} items={[{ key: 'real', label: 'Real data', href: qs({ view: 'real', range: r.key }) }, { key: 'demo', label: 'Demo data', href: qs({ view: 'demo', range: r.key }) }]} />
+        {demo && <>
+          <form action={demoAction}><input type="hidden" name="op" value="seed" /><button className="chip hover:border-uv">Reseed demo</button></form>
+          <form action={demoAction}><input type="hidden" name="op" value="wipe" /><button className="chip hover:border-bad">Wipe demo</button></form>
+        </>}
+        <Link href="/admin/sync" className="chip ml-auto gap-2 !py-1">
+          <StatusDot tone={lastDay ? (lastDay.matched ? 'good' : 'bad') : 'idle'} />
+          {lastDay ? (lastDay.matched ? `Matched to the cent · ${lastDay.day}` : `Gap ${fmt(lastDay.theirs_gross_cents - lastDay.ours_gross_cents)} · ${lastDay.day}`) : 'Waiting for first AdsByMoney sync'}
+          <span className="text-muted">· last sync {health?.last_sync ? new Date(health.last_sync).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'never'}</span>
+        </Link>
+        {health && (health.open_flags > 0 || health.failed_7d > 0) && <Link href="/admin/sync" className="chip bg-peach/70"><Icon name="alert" size={13} />{health.open_flags} open flags · {health.failed_7d} failed jobs</Link>}
       </div>
 
-      <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="Gross revenue" value={c.gross} money delta={delta(c.gross, p.gross)} />
-        <Stat label="Your profit" value={c.profit} money delta={delta(c.profit, p.profit)} />
-        <Stat label="Partner earnings" value={c.partner_net} money delta={delta(c.partner_net, p.partner_net)} />
-        <Stat label="Owed to partners" value={t.owed.owed} money hint={`${fmt(t.owed.pending)} still pending`} />
-        <Stat label="Clicks" value={c.clicks} delta={delta(c.clicks, p.clicks)} />
-        <Stat label="Unique clicks" value={c.uniques} delta={delta(c.uniques, p.uniques)} />
-        <Stat label="Conversions" value={c.conversions} delta={delta(c.conversions, p.conversions)} hint={`CVR ${pct(c.conversions, c.clicks)}`} />
-        <Stat label="EPC (gross)" value={epc(c.gross, c.clicks)} hint={`prev ${epc(p.gross, p.clicks)}`} />
+      <section aria-label="Key numbers" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Kpi feature label="Your profit" value={c.profit} money delta={delta(c.profit, p.profit)} hint={`${pct(c.profit, c.gross)} of gross`} spark={spark('profit')} />
+        <Kpi label="Gross revenue" value={c.gross} money delta={delta(c.gross, p.gross)} hint={`EPC ${epc(c.gross, c.clicks)}`} spark={spark('gross')} />
+        <Kpi label="Clicks" value={c.clicks} delta={delta(c.clicks, p.clicks)} hint={`${c.uniques.toLocaleString('en-US')} unique`} spark={spark('clicks')} />
+        <Kpi label="Conversions" value={c.conversions} delta={delta(c.conversions, p.conversions)} hint={`CVR ${pct(c.conversions, c.clicks)}`} spark={spark('conversions')} />
+        <Kpi label="Partner earnings" value={c.partner_net} money delta={delta(c.partner_net, p.partner_net)} />
+        <Kpi label="Owed to partners" value={t.owed.owed} money hint={`${fmt(t.owed.pending)} still pending`} />
+        <Kpi label="Unique clicks" value={c.uniques} delta={delta(c.uniques, p.uniques)} />
+        <Kpi label="EPC (gross)" value={epc(c.gross, c.clicks)} hint={`previous ${epc(p.gross, p.clicks)}`} />
       </section>
 
-      <section className="mt-6 grid gap-4 lg:grid-cols-3">
-        <div className="card">
-          <div className="label">Profit split</div>
-          <table className="table mt-3"><tbody>
-            <tr><td>Gross</td><td className="num text-right">{fmt(c.gross)}</td></tr>
-            <tr><td>Partner share</td><td className="num text-right">{fmt(c.partner_net)}</td></tr>
-            <tr><td className="font-semibold">Your share</td><td className="num text-right font-semibold">{fmt(c.profit)}</td></tr>
-            <tr><td className="text-muted">From 30% partners</td><td className="num text-right">{fmt(c.profit_30)}</td></tr>
-            <tr><td className="text-muted">From 25% partners</td><td className="num text-right">{fmt(c.profit_25)}</td></tr>
-            {c.profit_other !== 0 && <tr><td className="text-muted">Custom rates</td><td className="num text-right">{fmt(c.profit_other)}</td></tr>}
-          </tbody></table>
-        </div>
-        <div className="card lg:col-span-2 overflow-x-auto">
-          <div className="label">Leaderboard</div>
-          {lb.length ? <table className="table mt-3"><thead><tr><th>Partner</th><th>Tier</th><th className="text-right">Clicks</th><th className="text-right">Conv.</th><th className="text-right">EPC</th><th className="text-right">Net</th><th className="text-right">Growth</th></tr></thead>
-            <tbody>{lb.slice(0, 10).map((x: any) => { const g = delta(x.net, x.prev_net); return <tr key={x.id}><td><Link className="hover:text-uv" href={`/admin/partners/${x.id}`}>{x.display_name}</Link> <span className="text-xs text-muted">{x.cut_bps / 100}%</span></td><td>{x.tier}</td><td className="num text-right">{x.clicks}</td><td className="num text-right">{x.conversions}</td><td className="num text-right">{epc(x.net, x.clicks)}</td><td className="num text-right font-semibold">{fmt(x.net)}</td><td className={`num text-right ${g && g > 0 ? 'text-good' : g && g < 0 ? 'text-bad' : ''}`}>{g == null ? '—' : `${g > 0 ? '+' : ''}${g.toFixed(0)}%`}</td></tr>; })}</tbody></table>
-            : <Empty title="No partners yet" body="Approve your first creator from Applications." />}
-        </div>
+      <section className="mt-5 grid grid-cols-1 gap-5 xl:grid-cols-3">
+        <Panel className="xl:col-span-2" eyebrow="Last 30 days" title="Performance by day"><TrendChart data={series} /></Panel>
+        <Panel eyebrow={r.label} title="Profit split">
+          <div className="num text-[30px] font-semibold tracking-[-0.03em]">{fmt(c.gross)}<span className="ml-2 text-[13px] font-normal text-muted">gross</span></div>
+          <div className="mt-4"><SplitBar parts={[{ label: 'Your share', value: c.profit, className: 'bg-uv' }, { label: 'Partner share', value: c.partner_net, className: 'bg-iris' }]} /></div>
+          <div className="mt-5 space-y-1.5 border-t border-line/10 pt-4 text-[13px]">
+            <div className="flex justify-between"><span className="text-muted">From 30% partners</span><span className="num">{fmt(c.profit_30)}</span></div>
+            <div className="flex justify-between"><span className="text-muted">From 25% partners</span><span className="num">{fmt(c.profit_25)}</span></div>
+            {c.profit_other !== 0 && <div className="flex justify-between"><span className="text-muted">Custom rates</span><span className="num">{fmt(c.profit_other)}</span></div>}
+          </div>
+        </Panel>
       </section>
 
-      <section className="mt-6 grid gap-4 lg:grid-cols-3">
-        <div className="card lg:col-span-2 overflow-x-auto">
-          <div className="label">Offers</div>
-          <table className="table mt-3"><thead><tr><th>Offer</th><th className="text-right">Clicks</th><th className="text-right">Conv.</th><th className="text-right">CVR</th><th className="text-right">EPC</th><th className="text-right">Gross</th><th>Top partner</th></tr></thead>
-            <tbody>{offers.filter((o: any) => o.visible || o.clicks).map((o: any) => <tr key={o.id}><td>{o.name}</td><td className="num text-right">{o.clicks}</td><td className="num text-right">{o.conversions}</td><td className="num text-right">{pct(o.conversions, o.clicks)}</td><td className="num text-right">{epc(o.gross, o.clicks)}</td><td className="num text-right">{fmt(o.gross)}</td><td className="text-muted">{o.top_partner ?? '—'}</td></tr>)}</tbody></table>
-        </div>
-        <div className="card">
-          <div className="label">Live activity</div>
-          {feed.length ? <ul className="mt-3 space-y-2.5">{feed.map((f: any, i: number) => (
-            <li key={i} className="flex items-start justify-between gap-2 text-sm">
-              <div><div><Pill tone={f.kind === 'conversion' ? 'good' : 'neutral'}>{f.kind}</Pill> <span className="font-medium">{f.partner}</span></div><div className="text-xs text-muted">{f.offer} · {f.detail}</div></div>
-              <div className="text-right"><div className="num text-xs text-muted">{new Date(f.at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}</div>{f.amount != null && <div className="num text-sm font-semibold">{fmt(f.amount)}</div>}</div>
-            </li>))}</ul> : <p className="mt-3 text-sm text-muted">Clicks and conversions appear here as they happen.</p>}
-        </div>
+      <section className="mt-5 grid grid-cols-1 gap-5 xl:grid-cols-3">
+        <Panel className="xl:col-span-2" eyebrow={r.label} title="Leaderboard" action={<Link href="/admin/partners" className="text-[13px] font-medium text-uv">All partners</Link>}>
+          {lb.length ? <TableWrap><table className="table"><thead><tr><th className="w-8">#</th><th>Partner</th><th className="text-right">Clicks</th><th className="text-right">Conv.</th><th className="text-right">EPC</th><th className="text-right">Net</th><th className="text-right">Growth</th></tr></thead>
+            <tbody>{lb.slice(0, 10).map((x: any, i: number) => { const g = delta(x.net, x.prev_net); return (
+              <tr key={x.id}>
+                <td className="num text-muted">{i + 1}</td>
+                <td><Link href={`/admin/partners/${x.id}`} className="flex items-center gap-3 hover:text-uv"><Avatar name={x.display_name} partnerId={x.id} size={30} /><span><span className="font-medium">{x.display_name}</span><span className="block text-[11.5px] text-muted">{x.tier} · {x.cut_bps / 100}% cut</span></span></Link></td>
+                <td className="num text-right">{Number(x.clicks).toLocaleString('en-US')}</td><td className="num text-right">{x.conversions}</td><td className="num text-right">{epc(x.net, x.clicks)}</td>
+                <td className="num text-right font-semibold">{fmt(x.net)}</td>
+                <td className={`num text-right ${g && g > 0 ? 'text-good' : g && g < 0 ? 'text-bad' : 'text-muted'}`}>{g == null ? '—' : `${g > 0 ? '+' : ''}${g.toFixed(0)}%`}</td>
+              </tr>); })}</tbody></table></TableWrap>
+            : <EmptyState icon="partners" title="No partners yet" body="Approve your first creator from Applications, or send an invite." action={<Link href="/admin/applications" className="btn-dark btn-sm">Open applications</Link>} />}
+        </Panel>
+        <Panel title="Live activity" eyebrow="Clicks and posted conversions"><LiveFeed initial={feedInit} demo={demo} /></Panel>
       </section>
 
-      <section className="mt-6"><TrafficSources rows={mergeSources(srcRows.map((x: any) => ({ key: x.k, clicks: x.clicks, uniques: x.uniques, conversions: x.conv, value: x.gross })))} valueLabel="Gross" title={`Traffic sources · ${r.label}`} /></section>
+      <section className="mt-5 grid grid-cols-1 gap-5 xl:grid-cols-3">
+        <Panel eyebrow={r.label} title="Top offers">
+          {topOffers.length ? <ul className="space-y-3.5">{topOffers.map((o: any) => (
+            <li key={o.id}>
+              <div className="flex items-baseline justify-between gap-3 text-[13.5px]"><span className="truncate font-medium">{o.name}</span><span className="num font-semibold">{fmt(o.gross)}</span></div>
+              <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-line/5"><div className="h-full rounded-full bg-gradient-to-r from-uv to-[#8B6BFF] transition-[width] duration-700" style={{ width: `${Math.max(2, (o.gross / topMax) * 100)}%` }} /></div>
+              <div className="mt-1 text-[11.5px] text-muted">{Number(o.clicks).toLocaleString('en-US')} clicks · {o.conversions} conv. · EPC {epc(o.gross, o.clicks)}{o.top_partner ? ` · top: ${o.top_partner}` : ''}</div>
+            </li>))}</ul>
+            : <EmptyState icon="offers" title="No offer activity in this range" />}
+        </Panel>
+        <div className="min-w-0 overflow-x-auto xl:col-span-2"><TrafficSources rows={mergeSources(srcRows.map((x: any) => ({ key: x.k, clicks: x.clicks, uniques: x.uniques, conversions: x.conv, value: x.gross })))} valueLabel="Gross" title={`Traffic sources · ${r.label}`} /></div>
+      </section>
+
+      <Panel className="mt-5" eyebrow={r.label} title="All offers" pad>
+        <TableWrap><table className="table"><thead><tr><th>Offer</th><th className="text-right">Clicks</th><th className="text-right">Conv.</th><th className="text-right">CVR</th><th className="text-right">EPC</th><th className="text-right">Gross</th><th>Top partner</th></tr></thead>
+          <tbody>{offers.filter((o: any) => o.visible || o.clicks).map((o: any) => <tr key={o.id}><td className="font-medium">{o.name}</td><td className="num text-right">{o.clicks}</td><td className="num text-right">{o.conversions}</td><td className="num text-right">{pct(o.conversions, o.clicks)}</td><td className="num text-right">{epc(o.gross, o.clicks)}</td><td className="num text-right">{fmt(o.gross)}</td><td className="text-muted">{o.top_partner ?? '—'}</td></tr>)}</tbody></table></TableWrap>
+      </Panel>
     </>
   );
 }
