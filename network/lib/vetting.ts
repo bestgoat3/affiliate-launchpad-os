@@ -168,7 +168,7 @@ export async function submitApplication(appId: string): Promise<{ score: number;
   if (app.stage === 'started') {
     await setStage(appId, 'applied');
     await setStage(appId, 'auto_scored', 'system', `Score ${r.score}`);
-    await sendEmail('application_received', app.email, { name: app.name || 'there' }, appId);
+    await sendEmail('application_received', app.email, { name: app.name || 'there', booking_url: `${appUrl()}/apply/book?t=${encodeURIComponent(app.resume_token)}` }, appId);
     await alertOwner(`New application: ${app.name} (score ${r.score})`, `${app.name} <${app.email}> applied. Flags: ${r.flags.join('; ') || 'none'}.`);
   }
   return r;
@@ -190,7 +190,7 @@ export async function handleBooking(evt: { event: string; email: string; startTi
     await q(`update applications set call_at=null, updated_at=now() where id=$1`, [app.id]);
     if (app.stage === 'call_booked') await setStage(app.id, 'auto_scored', 'calendly', 'Call canceled');
   } else if (evt.event === 'invitee_no_show.created') {
-    await sendEmail('no_show_rebook', app.email, { name: app.name }, app.id);
+    await sendEmail('no_show_rebook', app.email, { name: app.name, booking_url: `${appUrl()}/apply/book?t=${encodeURIComponent(app.resume_token)}` }, app.id);
     await q(`insert into application_events(application_id, stage, note, actor) values ($1,$2,'No-show','calendly')`, [app.id, app.stage]);
   }
   return app.id;

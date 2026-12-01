@@ -32,21 +32,26 @@ export function renderEmail(brandName: string, body: string): string {
  * Send a templated email. Uses Resend when RESEND_API_KEY is set; otherwise the email is
  * stored as 'logged' and viewable in Admin -> Emails (so every flow is testable offline).
  */
-export async function sendEmail(template: string, to: string, vars: Record<string, string> = {}, relatedId?: string): Promise<string> {
+export interface EmailAttachment { filename: string; content: string; contentType: string }
+
+export async function sendEmail(template: string, to: string, vars: Record<string, string> = {}, relatedId?: string, opts: { attachments?: EmailAttachment[] } = {}): Promise<string> {
   const t = await one<{ subject: string; body: string }>(`select subject, body from email_templates where key=$1`, [template]);
   if (!t) throw new Error(`Unknown email template ${template}`);
   const b = await brand();
-  const all = { brand: b.name, app_url: appUrl() + '/app', booking_url: await getSetting<string>('booking_url'), ...vars };
+  const all = { brand: b.name, app_url: appUrl() + '/app', booking_url: appUrl() + '/apply', ...vars };
   const subject = fill(t.subject, all);
   const html = renderEmail(b.name, fill(t.body, all));
-  const row = (await q<{ id: string }>(`insert into emails(to_email, template, subject, html, status, related_id) values ($1,$2,$3,$4,'queued',$5) returning id`,
-    [to, template, subject, html, relatedId ?? null]))[0];
+  const attachments = opts.attachments ?? [];
+  const row = (await q<{ id: string }>(`insert into emails(to_email, template, subject, html, status, related_id, attachments) values ($1,$2,$3,$4,'queued',$5,$6) returning id`,
+    [to, template, subject, html, relatedId ?? null, JSON.stringify(attachments.map((a) => ({ filename: a.filename, content_type: a.contentType, content: a.content })))]))[0];
   if (process.env.RESEND_API_KEY) {
     try {
       const r = await fetch('https://api.resend.com/emails', {
         method: 'POST',
         headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ from: process.env.EMAIL_FROM ?? `${b.name} Partnerships <partners@${b.domain}>`, reply_to: b.support_email, to, subject, html }),
+        body: JSON.stringify({ from: process.env.EMAIL_FROM ?? `${b.name} Partnerships <partners@${b.domain}>`, reply_to: b.support_email, to, subject, html,
+          // Calendar invites: Gmail / Google Calendar read a text/calendar; method=REQUEST attachment and add the event.
+          ...(attachments.length ? { attachments: attachments.map((a) => ({ filename: a.filename, content: Buffer.from(a.content, 'utf8').toString('base64'), content_type: a.contentType })) } : {}) }),
       });
       const j: any = await r.json().catch(() => ({}));
       await q(`update emails set status=$2, provider_id=$3, error=$4 where id=$1`, [row.id, r.ok ? 'sent' : 'failed', j.id ?? null, r.ok ? null : JSON.stringify(j).slice(0, 500)]);

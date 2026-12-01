@@ -15,7 +15,7 @@ const securityHeaders = [
       "img-src 'self' data: blob: https://unavatar.io",
       "font-src 'self' data:",
       "connect-src 'self'",
-      "frame-src https://calendly.com https://*.calendly.com https://calendar.google.com https://calendar.app.google",
+      "frame-src 'self'",
       "frame-ancestors 'none'",
       "form-action 'self' https://accounts.google.com",
       "base-uri 'self'",

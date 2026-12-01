@@ -1,3 +1,5 @@
+import { fmtInTz } from '@/lib/booking/tz';
+import { getBookingSettings } from '@/lib/booking/service';
 import Link from 'next/link';
 import { q } from '@/lib/db';
 import { cohortStatus } from '@/lib/settings';
@@ -15,6 +17,7 @@ export default async function Applications({ searchParams }: { searchParams: Pro
   const sp = await searchParams;
   const view = sp.tab === 'table' ? 'table' : sp.tab === 'invites' ? 'invites' : 'board';
   const term = (sp.q ?? '').trim();
+  const btz = (await getBookingSettings()).timezone;
   const apps = await q(`select id, name, email, stage, score, flags, call_at, created_at, submitted_at, is_demo, fast_track_code, answers->'socials' socials
     from applications where stage <> 'started' and ($1 = '' or name ilike '%' || $1 || '%' or email ilike '%' || $1 || '%')
     and ($2 = '' or stage = $2) order by ${sp.sort === 'new' ? 'submitted_at desc' : 'score desc nulls last, submitted_at desc'} limit 500`, [term, sp.stage ?? '']);
@@ -45,7 +48,7 @@ export default async function Applications({ searchParams }: { searchParams: Pro
                       <div className="flex items-start justify-between gap-2"><span className="font-medium">{a.name}</span>{a.score != null && <Pill tone={scoreTone(a.score)}>{a.score}</Pill>}</div>
                       <div className="mt-1 truncate text-xs text-muted">{(a.socials ?? []).map((s: any) => `${s.platform} ${Number(s.followers || 0).toLocaleString()}`).join(' · ') || a.email}</div>
                       <div className="mt-2 flex flex-wrap gap-1">
-                        {a.call_at && <Pill tone="uv">{new Date(a.call_at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</Pill>}
+                        {a.call_at && <Pill tone="uv">{fmtInTz(new Date(a.call_at), btz)}</Pill>}
                         {(a.flags ?? []).length > 0 && <Pill tone="bad">{a.flags.length} flag{a.flags.length > 1 ? 's' : ''}</Pill>}
                         {a.fast_track_code && <Pill tone="good">Fast-track</Pill>}
                         {a.is_demo && <Pill>demo</Pill>}
@@ -70,7 +73,7 @@ export default async function Applications({ searchParams }: { searchParams: Pro
             <Link href="?tab=table&sort=new" className="ml-auto text-muted">Sort: newest</Link><Link href="?tab=table" className="text-muted">Sort: score</Link>
           </div>
           {apps.length ? <table className="table"><thead><tr><th></th><th>Name</th><th>Stage</th><th className="text-right">Score</th><th>Flags</th><th>Call</th><th>Applied</th></tr></thead>
-            <tbody>{apps.map((a: any) => <tr key={a.id}><td><input type="checkbox" name="id" value={a.id} aria-label={`Select ${a.name}`} className="accent-[#5B2EFF]" /></td><td><Link href={`/admin/applications/${a.id}`} className="font-medium hover:text-uv">{a.name}</Link><div className="text-xs text-muted">{a.email}</div></td><td><Pill>{a.stage.replace('_', ' ')}</Pill></td><td className="num text-right">{a.score ?? '—'}</td><td className="text-xs text-bad">{(a.flags ?? []).join('; ')}</td><td className="text-xs">{a.call_at ? new Date(a.call_at).toLocaleString('en-US') : '—'}</td><td className="text-xs">{a.submitted_at ? new Date(a.submitted_at).toLocaleDateString('en-US') : '—'}</td></tr>)}</tbody></table>
+            <tbody>{apps.map((a: any) => <tr key={a.id}><td><input type="checkbox" name="id" value={a.id} aria-label={`Select ${a.name}`} className="accent-[#5B2EFF]" /></td><td><Link href={`/admin/applications/${a.id}`} className="font-medium hover:text-uv">{a.name}</Link><div className="text-xs text-muted">{a.email}</div></td><td><Pill>{a.stage.replace('_', ' ')}</Pill></td><td className="num text-right">{a.score ?? '—'}</td><td className="text-xs text-bad">{(a.flags ?? []).join('; ')}</td><td className="text-xs">{a.call_at ? fmtInTz(new Date(a.call_at), btz) : '—'}</td><td className="text-xs">{a.submitted_at ? new Date(a.submitted_at).toLocaleDateString('en-US') : '—'}</td></tr>)}</tbody></table>
             : <Empty title="No applications yet" body="Share the landing page. Applications land here, scored, as soon as they're submitted." />}
         </form>
       )}

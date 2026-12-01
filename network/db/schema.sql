@@ -451,3 +451,23 @@ grant execute on function posted_cutoff() to app_partner;
 -- Admin revenue reads go through this view so unposted revenue never leaks into totals.
 drop view if exists posted_ledger;
 create view posted_ledger as select * from ledger where occurred_at < posted_cutoff();
+
+-- On-site booking (no Calendly): one row per scheduled call. A slot can hold only one live booking.
+create table if not exists bookings (
+  id uuid primary key default gen_random_uuid(),
+  application_id uuid not null references applications(id) on delete cascade,
+  starts_at timestamptz not null,
+  ends_at timestamptz not null,
+  status text not null default 'booked' check (status in ('booked','cancelled','no_show','done')),
+  ics_uid text not null unique,
+  sequence integer not null default 0,
+  attendee_tz text,
+  note text not null default '',
+  phone text not null default '',
+  reminders_sent jsonb not null default '[]',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create unique index if not exists bookings_one_per_slot on bookings(starts_at) where status = 'booked';
+create unique index if not exists bookings_one_live_per_app on bookings(application_id) where status = 'booked';
+alter table emails add column if not exists attachments jsonb not null default '[]';

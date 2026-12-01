@@ -1,3 +1,4 @@
+import { DEFAULT_BOOKING } from './booking/slots';
 import type { Q } from './db';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -29,6 +30,8 @@ export const DEFAULT_SETTINGS: Record<string, unknown> = {
   report_timezone: 'America/Los_Angeles',
   cohort_cap: 10,
   booking_url: '',
+  // On-site booking (lib/booking). Owner calendar email + busy ICS URL come from env/private config when empty here.
+  booking: DEFAULT_BOOKING,
   // Sub-ID mapping for AdsByMoney tracking links (confirmed from the owner's dashboard: 3 slots s1/s2/s3,
   // reported as S1/S2/S3). Placeholders: {click_id} {partner_id} {partner_slug} {offer_slug} {sub_slug}
   subid_template: 's1={click_id}&s2={partner_slug}&s3={sub_slug}',

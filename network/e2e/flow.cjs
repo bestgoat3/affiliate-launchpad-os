@@ -30,8 +30,23 @@ function totp(secret) {
   await page.waitForURL(/step=5/); await page.fill('[name=why]', 'I teach my audience to start businesses.');
   for (const n of ['ftc', 'no_fake_traffic', 'no_misleading', 'terms']) await page.check(`[name=${n}]`);
   await page.click('button:has-text("Submit and book")'); await page.waitForURL(/apply\/book/);
-  if (!(await page.locator('iframe[title="Book a call"]').count())) throw new Error('no booking iframe');
-  step('apply 5 steps -> booking page with calendar');
+  step('apply 5 steps -> booking page');
+  // Book on our own page: pick the first day, the first time, confirm.
+  await page.locator('[data-slot]').first().waitFor({ timeout: 15000 });
+  const slotIso = await page.locator('[data-slot]').first().getAttribute('data-slot');
+  await page.locator('[data-slot]').first().click();
+  await page.fill('[name=note]', 'Looking forward to it');
+  await Promise.all([page.waitForURL(/apply\/booked/), page.click('button:has-text("Book my call")')]);
+  const bookedTime = await page.locator('[data-testid=booked-time]').innerText();
+  if (!bookedTime || !(await page.locator('a:has-text("Add to Google Calendar")').count())) throw new Error('booked page missing time or calendar link');
+  const icsRes = await page.request.get(await page.locator('a:has-text("Download .ics")').getAttribute('href').then((h) => B + h));
+  const icsText = await icsRes.text();
+  if (!icsText.includes('BEGIN:VEVENT') || !icsText.includes('DTSTART:' + new Date(slotIso).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, ''))) throw new Error('ics download wrong');
+  step(`booked a slot on site (${bookedTime}) + .ics download`);
+  // Reschedule then keep: the manage link reopens the picker with the current booking shown.
+  await page.click('a:has-text("Reschedule or cancel")'); await page.waitForURL(/apply\/book\?t=/);
+  if (!(await page.textContent('body')).includes('Your call is booked for')) throw new Error('manage page missing current booking');
+  step('manage link shows current booking');
 
   // 2. Owner approves
   await page.goto(B + '/login'); await page.fill('[name=email]', 'owner@example.com'); await page.fill('[name=password]', 'ownerpass123'); await page.click('button:has-text("Log in")');
@@ -47,9 +62,13 @@ function totp(secret) {
   step('all admin pages 200');
   await page.goto(B + '/admin/applications?tab=table&q=' + encodeURIComponent(email));
   await page.click('text=Erin Test'); await page.waitForURL(/applications\/[0-9a-f-]{36}/);
+  if (!(await page.locator('[aria-label="Call booking"]').innerText()).includes('No-show')) throw new Error('booked call not shown on applicant card');
+  step('applicant card shows booked call with done / no-show');
   await submit('button:has-text("Approve and send invite")');
   step('approved from applicant card');
   await page.goto(B + '/admin/emails');
+  if (!(await page.locator(`tr:has-text("${email}")`).allInnerTexts()).some((t) => /Booked: your/.test(t))) throw new Error('booking confirmation email not logged');
+  step('booking confirmation email with calendar invite logged');
   await page.click(`tr:has-text("${email}") >> text=Set up your`);
   const html = await page.locator('iframe[title="Desktop preview"]').getAttribute('srcdoc');
   const invite = html.match(/href="([^"]*\/invite\/[^"]+)"/)[1];

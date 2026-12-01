@@ -3,7 +3,9 @@ import { notFound } from 'next/navigation';
 import { q, one } from '@/lib/db';
 import { getSetting, cohortStatus } from '@/lib/settings';
 import { PageHead, Pill, Field } from '@/components/ui';
-import { decideApplication, saveApplicationNotes, decideApprove, decideWaitlist, decideDecline, decideInfo, decideCallDone } from '../../actions';
+import { decideApplication, saveApplicationNotes, decideApprove, decideWaitlist, decideDecline, decideInfo, decideCallDone, bookingOutcome } from '../../actions';
+import { getBookingSettings } from '@/lib/booking/service';
+import { fmtInTz } from '@/lib/booking/tz';
 
 export const dynamic = 'force-dynamic';
 const CHECK = ['Audience matches the offers', 'Content quality is good', 'Understands disclosure rules', 'Realistic expectations', 'Followers look real', 'Has a posting plan'];
@@ -19,6 +21,9 @@ export default async function AppDetail({ params }: { params: Promise<{ id: stri
   const cohort = await cohortStatus();
   const inv = await one(`select * from invites where application_id=$1 order by created_at desc limit 1`, [id]);
   const ans = a.answers ?? {};
+  const bset = await getBookingSettings();
+  const bookings = await q(`select * from bookings where application_id=$1 order by starts_at desc`, [id]);
+  const live = bookings.find((x: any) => x.status === 'booked');
   const back = `/admin/applications/${id}`;
   return (
     <>
@@ -47,10 +52,27 @@ export default async function AppDetail({ params }: { params: Promise<{ id: stri
           </div>
         </div>
         <div className="space-y-4">
+          {bookings.length > 0 && (
+            <div className="card space-y-3" aria-label="Call booking">
+              <div className="label">Call</div>
+              {live ? (
+                <>
+                  <p className="text-sm"><b>{fmtInTz(new Date(live.starts_at), bset.timezone)}</b><span className="text-muted"> · {Math.round((new Date(live.ends_at).getTime() - new Date(live.starts_at).getTime()) / 60000)} min</span></p>
+                  {live.note && <p className="text-sm text-muted">“{live.note}”</p>}
+                  {bset.meeting_link && <a href={bset.meeting_link} className="text-sm text-uv underline" target="_blank" rel="noopener noreferrer">Join video call</a>}
+                  <div className="flex gap-2">
+                    <form action={bookingOutcome}><input type="hidden" name="booking_id" value={live.id} /><input type="hidden" name="outcome" value="done" /><input type="hidden" name="back" value={back} /><button className="btn-dark btn-sm">Call done</button></form>
+                    <form action={bookingOutcome}><input type="hidden" name="booking_id" value={live.id} /><input type="hidden" name="outcome" value="no_show" /><input type="hidden" name="back" value={back} /><button className="btn-ghost btn-sm">No-show (send rebook email)</button></form>
+                  </div>
+                </>
+              ) : <p className="text-sm text-muted">No call booked right now.</p>}
+              <ul className="space-y-1 text-xs text-muted">{bookings.map((x: any) => <li key={x.id}>{fmtInTz(new Date(x.starts_at), bset.timezone)} · {x.status.replace('_', '-')}</li>)}</ul>
+            </div>
+          )}
           <form action={decideApplication} className="card space-y-3">
             <input type="hidden" name="id" value={id} /><input type="hidden" name="back" value={back} />
             <div className="label">Decision</div>
-            {a.call_at && <p className="text-sm">Call: <b>{new Date(a.call_at).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' })}</b></p>}
+            {a.call_at && <p className="text-sm">Call: <b>{fmtInTz(new Date(a.call_at), bset.timezone)}</b></p>}
             <p className="text-xs text-muted">Cohort: {cohort.filled} of {cohort.cap} spots filled. When full, approvals go to the waitlist unless you override.</p>
             <div className="grid grid-cols-2 gap-3">
               <Field label="Cut rate"><select name="cut_bps" className="input" defaultValue="3000"><option value="3000">30% (keeps 70%)</option><option value="2500">25% (keeps 75%)</option></select></Field>
