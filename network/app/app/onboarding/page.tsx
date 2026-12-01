@@ -18,7 +18,7 @@ export default async function Onboarding({ searchParams }: { searchParams: Promi
   const b = await brand();
   const ob = (await one(`select onboarding, display_name, leaderboard_opt_in, socials from partners where id=$1`, [partner.id]))!;
   const o = ob.onboarding ?? {};
-  const offers = await asPartner(partner.id, (t) => t.query(`select id, name, vertical, net_payout_cents, payout_is_estimate from partner_offer_catalog()`));
+  const offers = await asPartner(partner.id, (t) => t.query(`select id, name, vertical, net_payout_cents, payout_is_estimate from partner_offer_catalog() where link_ready`));
   const steps = [
     ['Partner agreement', !!o.agreement], ['Profile', !!o.profile], ['Payout details', !!o.payout], ['Tax form', !!o.tax], ['Compliance check', !!o.quiz], ['First links', false],
   ] as const;

@@ -13,6 +13,10 @@ export interface ResolvedLink {
   subSlug: string | null;
   destination: string;
   isDemo: boolean;
+  /** Offer is live but its link is waiting for a direct brand link (see offer_link_safe). */
+  upgrading?: boolean;
+  /** 'direct' redirects to destination; 'comparison' routes via our branded comparison page (never the raw destination). */
+  mode?: 'direct' | 'comparison';
 }
 
 // Small in-memory cache so the redirect never waits on more than one DB round trip, usually zero.
@@ -26,8 +30,12 @@ export async function resolveLink(partnerSlug: string, offerSlug: string, subSlu
   if (hit && Date.now() - hit.at < TTL_MS) return hit.v;
   const r = await one(
     `select l.id link_id, p.id partner_id, p.slug partner_slug, p.status partner_status, p.is_demo, p.offer_access,
-            o.id offer_id, o.slug offer_slug, o.destination_url, o.visible, l.sub_slug
+            coalesce(t.id, o.id) offer_id, coalesce(t.slug, o.slug) offer_slug,
+            coalesce(t.destination_url, o.destination_url) destination_url, coalesce(t.visible, o.visible) visible,
+            case when t.id is null then offer_link_safe(o) else offer_link_safe(t) end link_safe,
+            coalesce(t.destination_mode, o.destination_mode) destination_mode, o.id orig_offer_id, l.sub_slug
        from partners p join offers o on o.slug = $2
+       left join offers t on t.id = o.redirect_to_offer_id
        left join links l on l.partner_id = p.id and l.offer_id = o.id and l.sub_slug is not distinct from $3
       where p.slug = $1`, [partnerSlug, offerSlug, subSlug]);
   const v = r && (subSlug == null || r.link_id) ? toResolved(r) : null;
@@ -41,19 +49,29 @@ export async function resolveCode(code: string): Promise<ResolvedLink | null> {
   if (hit && Date.now() - hit.at < TTL_MS) return hit.v;
   const r = await one(
     `select l.id link_id, p.id partner_id, p.slug partner_slug, p.status partner_status, p.is_demo, p.offer_access,
-            o.id offer_id, o.slug offer_slug, o.destination_url, o.visible, l.sub_slug
-       from links l join partners p on p.id = l.partner_id join offers o on o.id = l.offer_id where l.code = $1`, [code]);
+            coalesce(t.id, o.id) offer_id, coalesce(t.slug, o.slug) offer_slug,
+            coalesce(t.destination_url, o.destination_url) destination_url, coalesce(t.visible, o.visible) visible,
+            case when t.id is null then offer_link_safe(o) else offer_link_safe(t) end link_safe,
+            coalesce(t.destination_mode, o.destination_mode) destination_mode, o.id orig_offer_id, l.sub_slug
+       from links l join partners p on p.id = l.partner_id join offers o on o.id = l.offer_id
+       left join offers t on t.id = o.redirect_to_offer_id where l.code = $1`, [code]);
   const v = r ? toResolved(r) : null;
   cache.set(key, { v, at: Date.now() });
   return v;
 }
 
+// An offer can be retired into another (redirect_to_offer_id): old links keep working and land on the new offer.
+// Destinations are only used once an admin confirmed they are direct brand links (link_safe); the network's
+// comparison pages can show the publisher's own name, so unconfirmed offers send visitors to a holding page.
 function toResolved(r: any): ResolvedLink {
-  const allowed = r.visible && (r.offer_access == null || (r.offer_access as string[]).includes(r.offer_id));
+  // Direct redirects only for confirmed brand links; comparison-mode offers never expose the raw destination here.
+  const allowed = r.visible && r.link_safe && r.destination_mode !== 'comparison' && (r.offer_access == null || (r.offer_access as string[]).includes(r.offer_id) || (r.offer_access as string[]).includes(r.orig_offer_id));
   return {
     linkId: r.link_id, partnerId: r.partner_id, partnerSlug: r.partner_slug, partnerStatus: r.partner_status,
     offerId: r.offer_id, offerSlug: r.offer_slug, subSlug: r.sub_slug ?? null, isDemo: r.is_demo,
     destination: allowed ? r.destination_url : '',
+    upgrading: !!(r.visible && (!r.link_safe || r.destination_mode === 'comparison')),
+    mode: r.destination_mode === 'comparison' ? 'comparison' : 'direct',
   };
 }
 

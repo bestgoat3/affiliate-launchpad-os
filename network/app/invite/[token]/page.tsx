@@ -1,6 +1,9 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { Aurora, Logo, Field } from '@/components/ui';
+import { Field } from '@/components/ui';
+import { FlowFrame, FlowCard, Alert } from '@/components/flows/Flow';
+import SubmitButton from '@/components/flows/SubmitButton';
+import { IconCheck, IconLock, IconClock } from '@/components/flows/Icons';
 import AutoSave from '@/components/AutoSave';
 import { brand } from '@/lib/settings';
 import { STEPS, PLATFORMS, CONTENT_STYLES, EXPERIENCE, AGE_RANGES, US_STATES, missing, firstIncomplete, fallbackAvatar, type StepId } from '@/lib/creator-profile';
@@ -24,15 +27,14 @@ export default async function Invite({ params, searchParams }: { params: Promise
 
   if (!chk.ok) {
     return (
-      <div className="grid min-h-screen place-items-center px-4 py-10"><Aurora dense />
-        <div className="w-full max-w-md"><div className="mb-8 flex justify-center"><Logo name={b.name} /></div>
-          <div className="card text-center">
-            <h1 className="text-xl font-semibold">{WHY[chk.reason]}</h1>
-            <p className="mt-2 text-sm text-muted">{chk.reason === 'used' ? 'Log in with the account you created.' : 'Ask the partnerships team to send you a new invite.'}</p>
-            <div className="mt-5 flex justify-center gap-2">{chk.reason === 'used' ? <Link href="/login" className="btn-dark">Log in</Link> : <Link href="/invite/resend" className="btn-ghost">Request a new invite</Link>}</div>
-          </div>
-        </div>
-      </div>
+      <FlowFrame brandName={b.name} width="sm">
+        <FlowCard className="flow-rise text-center">
+          <span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-ink text-pearl"><IconLock size={20} /></span>
+          <h1 className="mt-5 text-[24px] font-semibold tracking-[-0.02em]">{WHY[chk.reason]}</h1>
+          <p className="mt-2 text-[15px] text-muted">{chk.reason === 'used' ? 'Log in with the account you created.' : 'Invite links are private and time-limited. Ask the partnerships team for a fresh one.'}</p>
+          <div className="mt-6 flex justify-center gap-2">{chk.reason === 'used' ? <Link href="/login" className="btn-dark h-12 px-7">Log in</Link> : <Link href="/invite/resend" className="btn-ghost h-12 px-7">Request a new invite</Link>}</div>
+        </FlowCard>
+      </FlowFrame>
     );
   }
 
@@ -52,36 +54,36 @@ export default async function Invite({ params, searchParams }: { params: Promise
   const avatarPreview = p.photo === 'uploaded' ? null : fallbackAvatar(p.socials ?? []);
 
   return (
-    <div className="min-h-screen">
-      <Aurora dense />
-      <header className="mx-auto flex h-16 max-w-3xl items-center justify-between px-4">
-        <Logo name={b.name} href={`/invite/${token}`} />
-        <span className="label">Private onboarding</span>
-      </header>
-      <main className="mx-auto max-w-3xl px-4 pb-24">
-        <div className="flex items-center justify-between gap-3 text-sm">
-          <span className="label">Step {idx + 1} of {STEPS.length} · {step.title}</span>
-          <span className="num text-muted">{done}/{STEPS.length - 1} sections done</span>
+    <FlowFrame brandName={b.name} width="lg" right={<span className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-muted"><IconLock size={14} />Private onboarding</span>}>
+        <div className="flex items-center justify-between gap-3 text-[13px]">
+          <span className="font-semibold">Step {idx + 1} <span className="text-muted">of {STEPS.length}</span> <span className="text-muted">· {step.title}</span></span>
+          <span className="num text-muted">{done}/{STEPS.length - 1} done</span>
         </div>
-        <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-line/10" role="progressbar" aria-valuenow={pctDone} aria-valuemin={0} aria-valuemax={100} aria-label="Onboarding progress">
-          <div className="h-full rounded-full bg-uv transition-all" style={{ width: `${Math.max(4, pctDone)}%` }} />
+        <div className="relative mt-3 h-1.5 w-full overflow-hidden rounded-full bg-line/[0.08]" role="progressbar" aria-valuenow={pctDone} aria-valuemin={0} aria-valuemax={100} aria-label="Onboarding progress">
+          <div className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-uv to-[#8F72FF] transition-[width] duration-700 ease-out motion-reduce:transition-none" style={{ width: `${Math.max(5, pctDone)}%` }} />
         </div>
-        <nav aria-label="Steps" className="mt-4 flex flex-wrap gap-2">
+        <nav aria-label="Steps" className="-mx-1 mt-4 flex gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:none]">
           {STEPS.map((s, i) => {
             const ok = s.id !== 'account' && missing(s.id, p).length === 0;
             const reachable = i <= Math.max(earliestGap, idx);
-            const cls = `chip py-1 text-xs ${i === idx ? 'border-uv bg-iris/30 font-semibold' : ''} ${ok ? '' : 'opacity-80'}`;
-            return reachable ? <Link key={s.id} href={`/invite/${token}?step=${s.id}`} className={cls}>{ok ? '✓ ' : ''}{s.title}</Link> : <span key={s.id} className={`${cls} opacity-50`}>{s.title}</span>;
+            const on = i === idx;
+            const cls = `inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-[12.5px] transition ${on ? 'border-ink bg-ink font-semibold text-pearl' : ok ? 'border-line/12 bg-card/70 text-fg hover:border-uv/40' : 'border-line/10 bg-card/40 text-muted'}`;
+            const dot = ok && !on ? <span className="grid h-4 w-4 place-items-center rounded-full bg-uv text-white"><IconCheck size={10} /></span> : <span className={`num text-[11px] ${on ? 'text-iris' : ''}`}>{i + 1}</span>;
+            return reachable ? <Link key={s.id} href={`/invite/${token}?step=${s.id}`} aria-current={on ? 'step' : undefined} className={cls}>{dot}{s.title}</Link> : <span key={s.id} className={`${cls} opacity-60`}>{dot}{s.title}</span>;
           })}
         </nav>
 
-        <h1 className="mt-8 text-[30px] font-semibold tracking-tight sm:text-[38px]">
-          {idx === 0 ? <>Welcome, <span className="pop">{(p.display_name || inv.name || 'partner').split(' ')[0]}.</span></> : step.title}
-        </h1>
-        <p className="mt-2 text-muted">{idx === 0 ? `You're invited to ${b.name}. About 10 minutes. Your answers save as you go, so you can stop and come back with the same link.` : step.blurb}</p>
-        {sp.error && <p role="alert" className="mt-4 rounded-xl bg-[#fde2df] px-4 py-3 text-sm text-bad">{sp.error}</p>}
+        <div className="flow-rise mt-10">
+          {idx === 0 && <div className="label">Welcome to {b.name}</div>}
+          <h1 className="mt-3 text-balance text-[34px] font-semibold leading-[1.04] tracking-[-0.025em] sm:text-[46px]">
+            {idx === 0 ? <>Welcome, <span className="pop">{(p.display_name || inv.name || 'partner').split(' ')[0]}.</span></> : step.title}
+          </h1>
+          <p className="mt-4 max-w-xl text-[17px] leading-relaxed text-muted">{idx === 0 ? `You're invited to ${b.name}. About 10 minutes. Your answers save as you go, so you can stop and come back with the same link.` : step.blurb}</p>
+          {idx === 0 && <p className="mt-3 inline-flex items-center gap-1.5 text-[13px] text-muted"><IconClock size={14} />About 10 minutes · saves automatically</p>}
+        </div>
+        {sp.error && <Alert>{sp.error}</Alert>}
 
-        <div className="card mt-6">
+        <FlowCard className="flow-rise-2 mt-8">
           {step.id === 'about' && (
             <form id={formId} action={saveStep} className="space-y-4">
               <Hidden token={token} step={step.id} />
@@ -104,7 +106,7 @@ export default async function Invite({ params, searchParams }: { params: Promise
                 {PLATFORMS.map((pl, i) => {
                   const s = soc(pl.id);
                   return (
-                    <fieldset key={pl.id} className={`rounded-2xl border p-4 ${i === 0 ? 'border-uv/40 bg-iris/10' : 'border-line/10 bg-card/50'}`}>
+                    <fieldset key={pl.id} className={`rounded-2xl border p-4 transition-colors ${i === 0 ? 'border-uv/35 bg-iris/[0.12]' : 'border-line/10 bg-card/50 focus-within:border-uv/35'}`}>
                       <legend className="px-1 text-sm font-semibold">{pl.label}{i === 0 ? ' · start here' : ''}</legend>
                       <div className="grid gap-3 sm:grid-cols-4">
                         <label className="sm:col-span-2 text-xs text-muted">{pl.id === 'other' ? 'Link' : 'Handle'}
@@ -125,14 +127,14 @@ export default async function Invite({ params, searchParams }: { params: Promise
             <form id={formId} action={saveStep} className="space-y-5">
               <Hidden token={token} step={step.id} />
               <Field label="Your niche" hint="e.g. personal finance for young families, side hustles, small business, credit."><input className="input" name="niche" defaultValue={p.niche} required /></Field>
-              <fieldset><legend className="label mb-2">Audience age</legend>
-                <div className="flex flex-wrap gap-2">{AGE_RANGES.map((a) => <label key={a} className="chip cursor-pointer py-1.5"><input type="checkbox" name="audience_age" value={a} defaultChecked={(p.audience_age ?? []).includes(a)} className="accent-[#5B2EFF]" />{a}</label>)}</div></fieldset>
+              <fieldset><legend className="mb-3 text-sm font-medium">Audience age</legend>
+                <div className="flex flex-wrap gap-2">{AGE_RANGES.map((a) => <label key={a} className="flow-choice"><input type="checkbox" name="audience_age" value={a} defaultChecked={(p.audience_age ?? []).includes(a)} /><span className="flow-tick" aria-hidden />{a}</label>)}</div></fieldset>
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field label="Where your audience lives"><input className="input" name="audience_location" defaultValue={p.audience_location} placeholder="e.g. mostly US, Texas and Georgia" /></Field>
                 <Field label="Their interests"><input className="input" name="interests" defaultValue={p.interests} placeholder="e.g. saving, investing, starting an LLC" /></Field>
               </div>
-              <fieldset><legend className="label mb-2">How you create</legend>
-                <div className="flex flex-wrap gap-2">{CONTENT_STYLES.map((c) => <label key={c} className="chip cursor-pointer py-1.5"><input type="checkbox" name="content_styles" value={c} defaultChecked={(p.content_styles ?? []).includes(c)} className="accent-[#5B2EFF]" />{c}</label>)}</div></fieldset>
+              <fieldset><legend className="mb-3 text-sm font-medium">How you create</legend>
+                <div className="flex flex-wrap gap-2">{CONTENT_STYLES.map((c) => <label key={c} className="flow-choice"><input type="checkbox" name="content_styles" value={c} defaultChecked={(p.content_styles ?? []).includes(c)} /><span className="flow-tick" aria-hidden />{c}</label>)}</div></fieldset>
               <Footer formId={formId} token={token} step={step.id} />
             </form>
           )}
@@ -142,8 +144,8 @@ export default async function Invite({ params, searchParams }: { params: Promise
               <Hidden token={token} step={step.id} />
               <Field label="Affiliate experience"><select className="input" name="experience" defaultValue={p.experience ?? ''}><option value="">Select one</option>{EXPERIENCE.map((x) => <option key={x}>{x}</option>)}</select></Field>
               <Field label="Networks or programs you've used" hint="Optional. e.g. Impact, ShareASale, bank referral programs."><input className="input" name="networks_used" defaultValue={p.networks_used} /></Field>
-              <fieldset><legend className="label mb-2">Offer categories that fit your audience</legend>
-                <div className="flex flex-wrap gap-2">{verticals.map((v) => <label key={v} className="chip cursor-pointer py-1.5"><input type="checkbox" name="offer_categories" value={v} defaultChecked={(p.offer_categories ?? []).includes(v)} className="accent-[#5B2EFF]" />{v}</label>)}</div></fieldset>
+              <fieldset><legend className="mb-3 text-sm font-medium">Offer categories that fit your audience</legend>
+                <div className="flex flex-wrap gap-2">{verticals.map((v) => <label key={v} className="flow-choice"><input type="checkbox" name="offer_categories" value={v} defaultChecked={(p.offer_categories ?? []).includes(v)} /><span className="flow-tick" aria-hidden />{v}</label>)}</div></fieldset>
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field label="Hours per week you'll commit"><input className="input" name="hours_per_week" inputMode="numeric" defaultValue={p.hours_per_week ?? ''} required /></Field>
                 <Field label="Your 90-day income goal"><input className="input" name="goal_90d" defaultValue={p.goal_90d} placeholder="e.g. $3,000" required /></Field>
@@ -156,36 +158,40 @@ export default async function Invite({ params, searchParams }: { params: Promise
             <div className="space-y-5">
               <div className="flex items-center gap-4">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                {avatarPreview ? <img src={avatarPreview} alt="" width={72} height={72} className="h-[72px] w-[72px] rounded-full border border-line/10 object-cover" />
-                  : <div className="grid h-[72px] w-[72px] place-items-center rounded-full bg-ink text-xl font-semibold text-iris">{(p.display_name ?? 'N')[0]}</div>}
+                <span className="flow-ring shrink-0">{avatarPreview ? <img src={avatarPreview} alt="" width={84} height={84} className="h-[84px] w-[84px] rounded-full border-[3px] border-pearl object-cover" />
+                  : <span className="grid h-[84px] w-[84px] place-items-center rounded-full border-[3px] border-pearl bg-ink text-2xl font-semibold text-iris">{(p.display_name ?? 'N')[0]}</span>}</span>
                 <p className="text-sm text-muted">{p.photo === 'uploaded' ? 'Photo uploaded. You can replace it below.' : avatarPreview ? 'This is your Instagram picture. Keep it, or upload a different photo.' : 'Upload a clear photo of you. JPG, PNG, or WebP, up to 2 MB.'}</p>
               </div>
               <form action={uploadPhoto} className="space-y-3">
                 <input type="hidden" name="token" value={token} />
-                <input type="file" name="photo" accept="image/png,image/jpeg,image/webp" className="block w-full text-sm" />
-                <div className="flex flex-wrap gap-2"><button className="btn-primary">Upload and continue</button></div>
+                <label className="block cursor-pointer rounded-2xl border border-dashed border-line/20 bg-card/50 p-5 text-center transition hover:border-uv/50 hover:bg-card/80">
+                  <span className="block text-[14px] font-semibold">Choose a photo</span>
+                  <span className="mt-1 block text-[12.5px] text-muted">JPG, PNG or WebP · up to 2 MB · square works best</span>
+                  <input type="file" name="photo" accept="image/png,image/jpeg,image/webp" className="mx-auto mt-3 block w-full max-w-xs text-sm file:mr-3 file:rounded-full file:border-0 file:bg-ink file:px-4 file:py-2 file:text-sm file:font-semibold file:text-pearl" />
+                </label>
+                <div className="flex flex-wrap gap-2"><SubmitButton className="btn-primary h-12">Upload and continue</SubmitButton></div>
               </form>
               <form action={uploadPhoto}><input type="hidden" name="token" value={token} /><input type="hidden" name="skip" value="1" />
-                <button className="btn-ghost">{avatarPreview ? 'Use my Instagram picture' : 'Skip for now'}</button></form>
+                <button className="btn-ghost h-11">{avatarPreview ? 'Use my Instagram picture' : 'Skip for now'}</button></form>
             </div>
           )}
 
           {step.id === 'account' && (
             <div>
               <p className="text-sm text-muted">Your login is for <b>{inv.email}</b>. After this: a short agreement, a 5-question compliance check, secure payout and tax setup, then you pick your offers and your links unlock.</p>
-              {google && <a href={`/api/auth/google?invite=${token}`} className="btn-ghost mt-5 w-full">Continue with Google</a>}
+              {google && <a href={`/api/auth/google?invite=${token}`} className="btn-ghost mt-5 h-12 w-full">Continue with Google</a>}
+              {google && <div className="my-5 flex items-center gap-3 text-[12px] text-muted"><span className="h-px flex-1 bg-line/10" />or use a password<span className="h-px flex-1 bg-line/10" /></div>}
               <form action={setupAccount} className="mt-5 space-y-4">
                 <input type="hidden" name="token" value={token} />
                 <Field label="Password" hint="At least 10 characters with a number."><input className="input" type="password" name="password" required minLength={10} autoComplete="new-password" /></Field>
                 <Field label="Confirm password"><input className="input" type="password" name="password2" required autoComplete="new-password" /></Field>
-                <button className="btn-primary w-full">Create my account</button>
+                <SubmitButton className="btn-primary h-12 w-full text-[15.5px]" pendingText="Creating your account…">Create my account</SubmitButton>
               </form>
               <p className="mt-4 text-xs text-muted">Invite expires {new Date(inv.expires_at).toLocaleDateString('en-US', { dateStyle: 'medium' })}.</p>
             </div>
           )}
-        </div>
-      </main>
-    </div>
+        </FlowCard>
+    </FlowFrame>
   );
 }
 
@@ -196,11 +202,11 @@ function Hidden({ token, step }: { token: string; step: StepId }) {
 function Footer({ formId, token, step }: { formId: string; token: string; step: StepId }) {
   const i = STEPS.findIndex((s) => s.id === step);
   return (
-    <div className="flex flex-col-reverse items-start justify-between gap-3 border-t border-line/10 pt-4 sm:flex-row sm:items-center">
+    <div className="flex flex-col-reverse items-stretch justify-between gap-4 border-t border-line/[0.07] pt-6 sm:flex-row sm:items-center">
       <AutoSave formId={formId} token={token} step={step} />
       <div className="flex gap-2">
-        {i > 0 && <Link href={`/invite/${token}?step=${STEPS[i - 1].id}`} className="btn-ghost">Back</Link>}
-        <button className="btn-primary">Continue</button>
+        {i > 0 && <Link href={`/invite/${token}?step=${STEPS[i - 1].id}`} className="btn-ghost h-12 px-6">Back</Link>}
+        <SubmitButton className="btn-primary h-12 flex-1 px-7 sm:flex-none" pendingText="Saving…">Continue</SubmitButton>
       </div>
     </div>
   );

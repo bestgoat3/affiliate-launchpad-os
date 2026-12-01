@@ -144,6 +144,8 @@ export async function saveOffer(fd: FormData) {
     if (s(fd, 'epc_high')) hi = parseDollars(s(fd, 'epc_high'));
   } catch { redirect(`/admin/offers?edit=${id}&error=money`); }
   const lines = (k: string) => JSON.stringify(s(fd, k, 5000).split('\n').map((x) => x.trim()).filter(Boolean));
+  // A new destination must be re-confirmed as a direct brand link (money.com links can show the owner's name).
+  await q(`update offers set link_safe = null, link_check = null where id=$1 and destination_url is distinct from $2`, [id, url]);
   await q(`update offers set name=$2, vertical=$3, payout_type=$4, gross_payout_cents=$5, payout_is_estimate=$6, destination_url=$7,
       visible=$8, featured=$9, conversion_event=$10, key_points=$11::jsonb, hooks=$12::jsonb, rules=$13, disclosure=$14, network_campaign=$15,
       epc_low_cents=$16, epc_high_cents=$17, monthly_cap=$18, best_traffic=$19::jsonb, banned_traffic=$20::jsonb,
@@ -160,6 +162,32 @@ export async function saveOffer(fd: FormData) {
   const notified = await notifyOfferLive(id);
   await audit(admin, 'offer.save', id, { gross: gross!, url_set: !!url, leak_ack: leak.length > 0, partners_linked: linked, requesters_notified: notified, network_status: s(fd, 'network_status') || 'live' });
   redirect('/admin/offers?saved=1');
+}
+
+/** Follow the offer's link server-side and look for the owner's name on the final page (one real network click). */
+export async function checkOfferLink(fd: FormData) {
+  const admin = await requireAdmin();
+  const id = s(fd, 'id');
+  const o = await one<{ destination_url: string }>(`select destination_url from offers where id=$1`, [id]);
+  if (!o?.destination_url) redirect('/admin/offers?error=nolink');
+  const { checkDestination } = await import('@/lib/link-check');
+  const tokens = (await getSetting<string[]>('owner_name_tokens')) ?? [];
+  const r = await checkDestination(o!.destination_url, tokens);
+  await q(`update offers set link_check=$2::jsonb where id=$1`, [id, JSON.stringify(r)]);
+  await audit(admin, 'offer.link_check', id, { safe: r.safe, hits: r.hits, final_host: (() => { try { return new URL(r.final_url).host; } catch { return ''; } })() });
+  redirect(`/admin/offers?checked=${id}#review`);
+}
+
+/** Owner confirms the destination is a direct brand link that never shows their name. */
+export async function confirmOfferLink(fd: FormData) {
+  const admin = await requireAdmin();
+  const id = s(fd, 'id');
+  const safe = s(fd, 'safe') !== 'no';
+  await q(`update offers set link_safe=$2 where id=$1`, [id, safe]);
+  clearLinkCache();
+  if (safe) await ensureLinksForOffer(id);
+  await audit(admin, safe ? 'offer.link_confirmed' : 'offer.link_blocked', id, {});
+  redirect('/admin/offers?saved=1#review');
 }
 
 // ---------- payouts & conversions ----------

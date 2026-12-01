@@ -95,7 +95,7 @@ describe('admin invite -> guided onboarding -> account', () => {
   it('renders numbered steps as an email checklist', () => {
     const html = renderEmail('Noblevant', 'Next:\n\n1. Your profile: platforms.\n2. Your login: password.');
     expect(html).toContain('<b>Your profile:</b> platforms.');
-    expect((html.match(/border-radius:13px/g) ?? []).length).toBe(2);
+    expect((html.match(/data-step=/g) ?? []).length).toBe(2);
   });
 });
 

@@ -616,3 +616,78 @@ language sql stable security definer set search_path = public as $$
 $$;
 revoke all on function partner_offer_companies() from public;
 grant execute on function partner_offer_companies() to app_partner;
+
+-- ============ Direct-brand-link safety + retired offers ============
+-- AdsByMoney comparison ("Top 10") pages can show the publisher's own name. Only destinations an admin
+-- confirmed as direct brand links are used for partner traffic. link_safe: true/false = admin decision,
+-- null = automatic (anything outside money.com is safe; money.com links need review).
+alter table offers add column if not exists link_safe boolean;
+alter table offers add column if not exists redirect_to_offer_id uuid references offers(id) on delete set null;
+-- destination_mode: 'direct' = redirect to the destination (must be link_safe); 'comparison' = route through our
+-- branded per-creator comparison page (see comparison mode), so the network's comparison page is never shown.
+alter table offers add column if not exists destination_mode text not null default 'direct';
+create or replace function offer_link_safe(o offers) returns boolean language sql immutable as $$
+  select coalesce(o.link_safe, o.destination_url !~* '(^|\.)money\.com(/|$)' and o.destination_url !~* '//([a-z0-9-]+\.)*money\.com')
+$$;
+
+-- A partner link is usable when the offer has a destination that is either a confirmed direct brand link or runs in comparison mode.
+create or replace function offer_link_ready(o offers) returns boolean language sql immutable as $$
+  select o.destination_url <> '' and (o.destination_mode = 'comparison' or offer_link_safe(o))
+$$;
+
+drop function if exists partner_offer_catalog();
+create function partner_offer_catalog()
+returns table (id uuid, slug text, name text, vertical text, payout_type text, net_payout_cents integer,
+  payout_is_estimate boolean, conversion_event text, key_points jsonb, hooks jsonb, rules text,
+  best_traffic jsonb, banned_traffic jsonb, disclosure text, est_cvr numeric, featured boolean, sort integer,
+  net_epc_low_cents integer, net_epc_high_cents integer, link_ready boolean)
+language sql stable security definer set search_path = public as $$
+  select o.id, o.slug, o.name, o.vertical, o.payout_type,
+    (o.gross_payout_cents - round(o.gross_payout_cents * coalesce(r.cut_bps, p.cut_bps) / 10000.0))::integer,
+    o.payout_is_estimate, o.conversion_event, o.key_points, o.hooks, o.rules, o.best_traffic, o.banned_traffic,
+    o.disclosure, o.est_cvr, o.featured, o.sort,
+    (o.epc_low_cents - round(o.epc_low_cents * coalesce(r.cut_bps, p.cut_bps) / 10000.0))::integer,
+    (o.epc_high_cents - round(o.epc_high_cents * coalesce(r.cut_bps, p.cut_bps) / 10000.0))::integer,
+    offer_link_ready(o)
+  from offers o
+  join partners p on p.id = app_partner_id()
+  left join partner_offer_rates r on r.partner_id = p.id and r.offer_id = o.id
+  where o.visible and (p.offer_access is null or p.offer_access ? o.id::text)
+  order by o.sort, o.name
+$$;
+revoke all on function partner_offer_catalog() from public;
+grant execute on function partner_offer_catalog() to app_partner;
+
+drop function if exists partner_offer_companies();
+create function partner_offer_companies()
+returns table (offer_id uuid, offer_slug text, offer_name text, vertical text, has_link boolean, network_status text, est_cvr numeric,
+  company text, domain text, action text, net_payout_cents integer, net_revshare_pct numeric, featured boolean, sort integer)
+language sql stable security definer set search_path = public as $$
+  select o.id, o.slug, o.name, o.vertical, (o.visible and offer_link_ready(o)), o.network_status, o.est_cvr,
+    c.company, c.domain, c.action,
+    case when c.gross_payout_cents is null then null
+      else (c.gross_payout_cents - round(c.gross_payout_cents * coalesce(r.cut_bps, p.cut_bps) / 10000.0))::integer end,
+    case when c.revshare_pct is null then null
+      else round(c.revshare_pct * (10000 - coalesce(r.cut_bps, p.cut_bps)) / 10000.0, 2) end,
+    c.featured, c.sort
+  from offer_companies c
+  join offers o on o.id = c.offer_id
+  join partners p on p.id = app_partner_id()
+  left join partner_offer_rates r on r.partner_id = p.id and r.offer_id = o.id
+  where c.visible and o.redirect_to_offer_id is null and (p.offer_access is null or p.offer_access ? o.id::text)
+  order by o.sort, o.name, c.sort, c.company
+$$;
+revoke all on function partner_offer_companies() from public;
+grant execute on function partner_offer_companies() to app_partner;
+alter table offers add column if not exists link_check jsonb;
+
+-- Performance: admin-wide time windows and hot lookups (all idempotent).
+create index if not exists clicks_ts on clicks(ts);
+create index if not exists ledger_occurred on ledger(occurred_at);
+create index if not exists ledger_payout_open on ledger(partner_id) where payout_id is null;
+create index if not exists notifications_unread on notifications(partner_id) where read_at is null;
+create index if not exists sessions_user on sessions(user_id);
+create index if not exists emails_created on emails(created_at desc);
+create index if not exists audit_log_at on audit_log(at desc);
+create index if not exists fraud_flags_open on fraud_flags(status) where status = 'open';
+create index if not exists page_events_partner_ts on page_events(partner_id, ts);

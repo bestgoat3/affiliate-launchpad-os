@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { q } from '@/lib/db';
 import { getSetting } from '@/lib/settings';
 import { PageHead, Pill, Field } from '@/components/ui';
+import { checkOfferLink, confirmOfferLink } from '../actions';
 import { fmt, netFor } from '@/lib/money';
 import { ownerNameLeak, looksLikePersonalLandingPage, OPAQUE_LINK_HINT } from '@/lib/guard';
 import CompanyLogo from '@/components/CompanyLogo';
@@ -20,6 +21,9 @@ export default async function AdminOffers({ searchParams }: { searchParams: Prom
     where c.offer_id=$1 order by c.visible desc, c.sort, c.company`, [edit.id]) : [];
   const counts = new Map((await q(`select offer_id, count(*) filter (where visible)::int n from offer_companies group by offer_id`)).map((r: any) => [r.offer_id, r.n]));
   const reqs = new Map((await q(`select offer_id, count(distinct partner_id)::int n from offer_access_requests where status in ('requested','applied') group by offer_id`)).map((r: any) => [r.offer_id, r.n]));
+  // Same rule as SQL offer_link_safe(): admin decision wins; otherwise anything on money.com needs review.
+  const linkSafe = (o: any) => o.link_safe ?? !/(^|\.|\/\/)([a-z0-9-]+\.)*money\.com/i.test(o.destination_url ?? '');
+  const review = offers.filter((o: any) => o.destination_url && !o.redirect_to_offer_id && o.destination_mode !== 'comparison' && !linkSafe(o));
   const pct = (v: any) => (v == null ? '' : String(Number(v)));
   const lines = (a: string[] | null) => (a ?? []).join('\n');
   return (
@@ -28,6 +32,33 @@ export default async function AdminOffers({ searchParams }: { searchParams: Prom
       {sp.saved && <p className="mb-4 rounded-xl bg-aqua/50 px-4 py-2 text-sm">Saved. Links update within 30 seconds.</p>}
       {sp.logos && <p className="mb-4 rounded-xl bg-aqua/50 px-4 py-2 text-sm">Refreshing logos in the background. Reload in a minute.</p>}
       {sp.error === 'logo' && <p role="alert" className="mb-4 rounded-xl bg-[#fde2df] px-4 py-2 text-sm text-bad">Upload a PNG, JPEG, WebP or GIF up to 300 KB.</p>}
+      <section id="review" className="card mb-6 border border-bad/30">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="text-lg font-semibold">Link review <span className="ml-1 text-sm font-normal text-muted">{review.length ? `${review.length} offer${review.length === 1 ? '' : 's'} paused for creators` : 'all clear'}</span></h2>
+          <p className="max-w-xl text-xs text-muted">AdsByMoney comparison pages can print your name. Offers in comparison mode route creators through our own branded page instead. Direct-mode offers need a link you confirm as a direct brand link; until then their links show “being upgraded”.</p>
+        </div>
+        {review.length ? (
+          <ul className="mt-4 divide-y divide-line/10">
+            {review.map((o: any) => {
+              const c = o.link_check as any;
+              return (
+                <li key={o.id} className="flex flex-col gap-3 py-3 lg:flex-row lg:items-center lg:justify-between">
+                  <div className="min-w-0">
+                    <div className="font-medium">{o.name} <Pill tone="warn">May show your name — replace with a direct brand link</Pill></div>
+                    <div className="truncate font-mono text-xs text-muted">{o.destination_url}</div>
+                    {c && <div className={`mt-1 text-xs ${c.safe ? 'text-good' : 'text-bad'}`}>{c.safe ? 'Check passed' : 'Check failed'}{c.hits?.length ? ` — found: ${c.hits.join(', ')}` : ''}{c.error ? ` — ${c.error}` : ''} · lands on <span className="font-mono">{(() => { try { return new URL(c.final_url).host + new URL(c.final_url).pathname.slice(0, 40); } catch { return c.final_url; } })()}</span> · {new Date(c.at).toLocaleString('en-US')}</div>}
+                  </div>
+                  <div className="flex shrink-0 flex-wrap gap-2">
+                    <form action={checkOfferLink}><input type="hidden" name="id" value={o.id} /><button className="btn-ghost btn-sm" title="Opens the link once from our server (counts as one click on the network)">Check link</button></form>
+                    <form action={confirmOfferLink}><input type="hidden" name="id" value={o.id} /><button className="btn-primary btn-sm">Confirmed: direct brand link (no name)</button></form>
+                    <Link href={`?edit=${o.id}`} className="btn-ghost btn-sm">Paste new link</Link>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        ) : <p className="mt-3 text-sm text-good">Every live offer uses a confirmed direct brand link.</p>}
+      </section>
       {edit && (
         <form action={saveOffer} className="card mb-6 grid gap-4 lg:grid-cols-2">
           <input type="hidden" name="id" value={edit.id} />
@@ -107,7 +138,7 @@ export default async function AdminOffers({ searchParams }: { searchParams: Prom
               <td className="space-x-1">{o.network_status === 'request' ? <Pill tone="warn">not approved yet</Pill> : null}{o.visible ? <Pill tone="good">live</Pill> : <Pill>hidden</Pill>}{counts.get(o.id) ? <Pill>{counts.get(o.id)} companies</Pill> : null}{reqs.get(o.id) ? <Pill tone="uv">{reqs.get(o.id)} requests</Pill> : null}{o.featured && <Pill tone="uv">featured</Pill>}{o.payout_is_estimate ? <Pill tone="warn">est.</Pill> : <Pill tone="good">confirmed</Pill>}</td>
               <td className="num text-right">{fmt(o.gross_payout_cents)}</td><td className="num text-right">{fmt(netFor(o.gross_payout_cents, cut))}</td>
               <td className="num text-xs">{o.epc_low_cents != null ? `${fmt(o.epc_low_cents, { cents: true })}–${fmt(o.epc_high_cents, { cents: true })}` : '—'}</td>
-              <td className="text-xs">{o.destination_url ? (leak ? <span className="text-bad">Shows your name</span> : <span className="text-good">Set</span>) : <span className="text-muted">Missing</span>}</td>
+              <td className="text-xs">{o.redirect_to_offer_id ? <span className="text-muted">Retired → redirects</span> : o.destination_mode === 'comparison' && o.destination_url ? <span className="text-uv">Comparison page (branded)</span> : o.destination_url ? (leak || !linkSafe(o) ? <span className="text-bad">Needs review</span> : <span className="text-good">Direct · safe</span>) : <span className="text-muted">Missing</span>}</td>
               <td><Link href={`?edit=${o.id}`} className="btn-ghost btn-sm">Edit</Link></td></tr>;
           })}</tbody></table>
       </div>

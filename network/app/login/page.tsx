@@ -1,6 +1,9 @@
 import Link from 'next/link';
-import { Aurora, Logo, Field } from '@/components/ui';
+import { Field } from '@/components/ui';
 import { brand } from '@/lib/settings';
+import { FlowFrame, FlowCard, Alert } from '@/components/flows/Flow';
+import SubmitButton from '@/components/flows/SubmitButton';
+import { IconLock } from '@/components/flows/Icons';
 import { login } from './actions';
 
 export const dynamic = 'force-dynamic';
@@ -16,23 +19,29 @@ export default async function Login({ searchParams }: { searchParams: Promise<Re
   const b = await brand();
   const google = !!(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
   return (
-    <div className="grid min-h-screen place-items-center px-4">
-      <Aurora dense />
-      <div className="w-full max-w-sm">
-        <div className="mb-8 flex justify-center"><Logo name={b.name} /></div>
-        <div className="card">
-          <h1 className="text-xl font-semibold">Log in</h1>
-          {sp.error && <p role="alert" className="mt-3 rounded-xl bg-[#fde2df] px-3 py-2 text-sm text-bad">{ERR[sp.error] ?? 'Could not log in.'}</p>}
-          {google && <a href={`/api/auth/google?next=${encodeURIComponent(sp.next ?? '')}`} className="btn-ghost mt-5 w-full">Continue with Google</a>}
-          <form action={login} className="mt-5 space-y-4">
-            <input type="hidden" name="next" value={sp.next ?? ''} />
-            <Field label="Email"><input className="input" type="email" name="email" required autoComplete="email" /></Field>
-            <Field label="Password"><input className="input" type="password" name="password" required autoComplete="current-password" /></Field>
-            <button className="btn-dark w-full">Log in</button>
-          </form>
-        </div>
-        <p className="mt-6 text-center text-sm text-muted">Not a partner yet? <Link href="/apply" className="text-uv underline">Apply now</Link></p>
+    <FlowFrame brandName={b.name} width="sm" right={<Link href="/apply" className="font-medium text-uv hover:underline">Apply now</Link>}>
+      <div className="flow-rise text-center">
+        <div className="label">Partner login</div>
+        <h1 className="mt-3 text-[34px] font-semibold leading-tight tracking-[-0.025em] sm:text-[40px]">Welcome <span className="pop">back.</span></h1>
+        <p className="mt-2 text-muted">Your links, clicks and earnings, all in one place.</p>
       </div>
-    </div>
+      {sp.error && <Alert>{ERR[sp.error] ?? 'Could not log in.'}</Alert>}
+      <FlowCard className="flow-rise-2 mt-8">
+        {google && (
+          <>
+            <a href={`/api/auth/google?next=${encodeURIComponent(sp.next ?? '')}`} className="btn-ghost h-12 w-full">Continue with Google</a>
+            <div className="my-5 flex items-center gap-3 text-[12px] text-muted"><span className="h-px flex-1 bg-line/10" />or<span className="h-px flex-1 bg-line/10" /></div>
+          </>
+        )}
+        <form action={login} className="space-y-5">
+          <input type="hidden" name="next" value={sp.next ?? ''} />
+          <Field label="Email"><input className="input" type="email" name="email" required autoComplete="email" placeholder="you@example.com" /></Field>
+          <Field label="Password"><input className="input" type="password" name="password" required autoComplete="current-password" /></Field>
+          <SubmitButton className="btn-dark h-12 w-full text-[15.5px]" arrow={false} pendingText="Logging in…">Log in</SubmitButton>
+        </form>
+        <p className="mt-5 flex items-center justify-center gap-1.5 text-[12px] text-muted"><IconLock size={13} />Encrypted connection · admin accounts use two-step verification</p>
+      </FlowCard>
+      <p className="mt-6 text-center text-sm text-muted">Not a partner yet? <Link href="/apply" className="font-medium text-uv underline underline-offset-4">Apply now</Link></p>
+    </FlowFrame>
   );
 }

@@ -27,8 +27,9 @@ export async function loadCreatorPage(slug: string): Promise<CreatorPage | null>
   if (!/^[a-z0-9-]{1,60}$/.test(slug)) return null;
   const p = await one(`select id, slug, display_name, socials, avatar_url, offer_access from partners where slug=$1 and status='active'`, [slug]);
   if (!p) return null;
-  const offers = await q(`select id, slug, name, vertical, key_points, disclosure, featured from offers
-    where visible and destination_url <> '' and ($1::jsonb is null or $1::jsonb ? id::text)
+  // Only offers with a confirmed direct brand link (offer_link_safe) appear on public creator pages.
+  const offers = await q(`select id, slug, name, vertical, key_points, disclosure, featured from offers o
+    where visible and offer_link_ready(o) and ($1::jsonb is null or $1::jsonb ? id::text)
     order by featured desc, sort, name`, [p.offer_access ? JSON.stringify(p.offer_access) : null]);
   const socials = normalizeSocials(p.socials ?? []);
   return {

@@ -7,11 +7,13 @@ export function clientIp(req: NextRequest): string {
   return (req.headers.get('x-forwarded-for')?.split(',')[0] ?? req.headers.get('x-real-ip') ?? '0.0.0.0').trim();
 }
 
-function neutral(status = 404): NextResponse {
-  const html = `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Link unavailable</title></head>
+function neutral(status = 404, upgrading = false): NextResponse {
+  const title = upgrading ? 'Link being upgraded' : 'This link is not active';
+  const body = upgrading ? "This offer's link is being upgraded. Check back soon." : 'The offer behind this link is not available right now.';
+  const html = `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${title}</title></head>
 <body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#F7F5F2;color:#0E0B1A;font-family:system-ui,sans-serif">
-<div style="max-width:420px;padding:24px;text-align:center"><h1 style="font-size:22px;margin:0 0 8px">This link is not active</h1>
-<p style="color:#5b5670;line-height:1.5">The offer behind this link is not available right now.</p></div></body></html>`;
+<div style="max-width:420px;padding:24px;text-align:center"><h1 style="font-size:22px;margin:0 0 8px">${title}</h1>
+<p style="color:#5b5670;line-height:1.5">${body}</p></div></body></html>`;
   return new NextResponse(html, { status, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
 }
 
@@ -21,7 +23,7 @@ export async function handleRedirect(req: NextRequest, link: ResolvedLink | null
   if (!link) return neutral();
   const clickId = crypto.randomUUID();
   const dest = await destinationFor(link, clickId);
-  if (!dest) return neutral(410);
+  if (!dest) return neutral(410, !!link.upgrading && link.partnerStatus !== 'removed' && link.partnerStatus !== 'paused');
   const sp = req.nextUrl.searchParams;
   const utm: Record<string, string> = {};
   for (const k of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term']) { const v = sp.get(k); if (v) utm[k] = v.slice(0, 120); }

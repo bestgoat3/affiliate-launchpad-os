@@ -30,6 +30,10 @@ export async function makeClick(partnerId: string, offerId: string, ageSeconds =
 
 // Tests must not depend on the gitignored config/private.json: give every offer a dummy link.
 await q(`update offers set destination_url = 'https://secure.example.com/pr/test-' || slug, visible = true where destination_url = '' or destination_url like 'https://secure.money.com/%'`);
+// Most tests use Business Registration as a plain offer; undo the production retirement (see tests/link-safety.test.ts).
+await q(`update offers set link_safe = null, redirect_to_offer_id = null, visible = true where slug = 'business-registration'`);
+// Comparison mode is opt-in per test; plain redirects by default.
+await q(`update offers set destination_mode = 'direct'`);
 
 // Most tests check ledger math on rows created "now": post revenue instantly unless a test opts into next-day.
 await q(`insert into settings(key, value) values ('revenue_posting', '"instant"') on conflict (key) do update set value = excluded.value`);

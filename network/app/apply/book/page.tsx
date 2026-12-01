@@ -1,9 +1,10 @@
 import { redirect } from 'next/navigation';
-import { Aurora, Logo } from '@/components/ui';
 import { one } from '@/lib/db';
 import { brand } from '@/lib/settings';
 import { availableSlots, liveBooking } from '@/lib/booking/service';
-import SlotPicker from '@/components/SlotPicker';
+import SlotPicker from '@/components/flows/SlotPicker';
+import { FlowFrame, FlowHeading, Alert, FlowCard } from '@/components/flows/Flow';
+import { IconClock, IconVideo, IconSpark } from '@/components/flows/Icons';
 import { bookSlot, cancelBooking } from './actions';
 
 export const dynamic = 'force-dynamic';
@@ -23,27 +24,37 @@ export default async function Book({ searchParams }: { searchParams: Promise<Rec
   const b = await brand();
   const current = await liveBooking(app.id);
   const { settings, slots } = await availableSlots(new Date(), current?.id);
+  const first = String(app.name ?? '').split(' ')[0];
   return (
-    <div className="min-h-screen">
-      <Aurora dense />
-      <header className="mx-auto flex h-16 max-w-3xl items-center px-4"><Logo name={b.name} /></header>
-      <main className="mx-auto max-w-3xl px-4 pb-20 pt-4">
-        <div className="label">{current ? 'Your call' : 'Application received · Final step'}</div>
-        <h1 className="mt-3 text-[30px] font-semibold tracking-tight sm:text-[40px]">{current ? <>Need a <span className="pop">different time?</span></> : <>Book your call with <span className="pop">the partnerships team.</span></>}</h1>
-        <p className="mt-3 max-w-2xl text-muted">{settings.slot_minutes} minutes on video. We&apos;ll look at your audience together, match you to the right offers, and answer your questions.</p>
-        {sp.error && <p role="alert" className="mt-5 rounded-xl bg-[#fde2df] px-4 py-3 text-sm text-bad">{ERR[sp.error] ?? 'Something went wrong. Please try again.'}</p>}
-        {sp.cancelled && <p role="status" className="mt-5 rounded-xl bg-aqua/50 px-4 py-3 text-sm">Your call is cancelled and removed from your calendar. Pick a new time whenever you&apos;re ready.</p>}
-        <section className="glass mt-8 p-5 sm:p-7">
-          <SlotPicker slots={slots.map((s) => s.start.toISOString())} minutes={settings.slot_minutes} token={app.resume_token} name={app.name} email={app.email}
-            phone={app.phone ?? ''} current={current ? new Date(current.starts_at).toISOString() : null} action={bookSlot} />
-        </section>
-        {current && (
-          <form action={cancelBooking} className="mt-5 text-center">
-            <input type="hidden" name="t" value={app.resume_token} />
-            <button className="text-sm text-muted underline hover:text-bad">Cancel my call instead</button>
-          </form>
-        )}
-      </main>
-    </div>
+    <FlowFrame brandName={b.name} width="lg">
+      {!current && (
+        <div className="mb-8 flex items-center gap-3 text-[13px]" aria-label="Application progress">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-ink px-3 py-1 font-semibold text-pearl">Application received</span>
+          <span className="h-px flex-1 bg-gradient-to-r from-uv/50 to-line/10" aria-hidden />
+          <span className="font-semibold text-uv">Final step</span>
+        </div>
+      )}
+      <FlowHeading eyebrow={current ? 'Your call' : `Nice work${first ? `, ${first}` : ''}`}
+        sub={current ? 'Pick a new time below. Your old invite is replaced automatically.' : 'A short video call to look at your audience together, match you to the right offers, and answer your questions. No pitch, no pressure.'}>
+        {current ? <>Need a <span className="pop">different time?</span></> : <>Book your call with <span className="pop">the partnerships team.</span></>}
+      </FlowHeading>
+      <ul className="flow-rise-2 mt-6 flex flex-wrap gap-2 text-[13px]">
+        <li className="chip gap-1.5 py-1.5"><IconClock size={14} />{settings.slot_minutes} minutes</li>
+        <li className="chip gap-1.5 py-1.5"><IconVideo size={14} />Video call</li>
+        <li className="chip gap-1.5 py-1.5"><IconSpark size={14} />Calendar invite sent instantly</li>
+      </ul>
+      {sp.error && <Alert>{ERR[sp.error] ?? 'Something went wrong. Please try again.'}</Alert>}
+      {sp.cancelled && <Alert tone="success">Your call is cancelled and removed from your calendar. Pick a new time whenever you&apos;re ready.</Alert>}
+      <FlowCard className="flow-rise-3 mt-8">
+        <SlotPicker slots={slots.map((s) => s.start.toISOString())} minutes={settings.slot_minutes} token={app.resume_token} name={app.name} email={app.email}
+          phone={app.phone ?? ''} current={current ? new Date(current.starts_at).toISOString() : null} action={bookSlot} />
+      </FlowCard>
+      {current && (
+        <form action={cancelBooking} className="mt-6 text-center">
+          <input type="hidden" name="t" value={app.resume_token} />
+          <button className="text-sm text-muted underline underline-offset-4 hover:text-bad">Cancel my call instead</button>
+        </form>
+      )}
+    </FlowFrame>
   );
 }

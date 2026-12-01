@@ -13,7 +13,7 @@ export async function addSubLink(fd: FormData) {
   const label = String(fd.get('label') ?? '').trim().slice(0, 60);
   if (!label) redirect('/app/links?error=label');
   // The offer must be in this partner's catalog (RLS-scoped function).
-  const ok = await asPartner(partner.id, (t) => t.query(`select 1 from partner_offer_catalog() where id=$1`, [offerId]));
+  const ok = await asPartner(partner.id, (t) => t.query(`select 1 from partner_offer_catalog() where id=$1 and link_ready`, [offerId]));
   if (!ok.length) redirect('/app/links?error=offer');
   await createLink(partner.id, offerId, label, label);
   revalidatePath('/app/links');
@@ -23,7 +23,7 @@ export async function addSubLink(fd: FormData) {
 export async function getMainLink(fd: FormData) {
   const { partner } = await requirePartner();
   const offerId = String(fd.get('offer_id') ?? '');
-  const ok = await asPartner(partner.id, (t) => t.query(`select 1 from partner_offer_catalog() where id=$1`, [offerId]));
+  const ok = await asPartner(partner.id, (t) => t.query(`select 1 from partner_offer_catalog() where id=$1 and link_ready`, [offerId]));
   if (ok.length) await createLink(partner.id, offerId, null, 'Main link');
   revalidatePath('/app/offers');
 }

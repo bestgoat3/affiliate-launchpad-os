@@ -238,8 +238,37 @@ export async function ensureDefaults(d: Exec): Promise<void> {
   await seedCatalog(d);
   // Never show (or redirect) an offer without a tracking link.
   await d.query(`update offers set visible=false where destination_url = ''`);
+  // One-time offer migrations (bump OFFERS_MIGRATION to add more). v1: the Business Registration comparison page
+  // shows the publisher's own name, so creators get the ZenBusiness direct link instead. Old Business Registration
+  // links keep working and land on ZenBusiness; ledger history is untouched.
+  const OFFERS_MIGRATION = 1;
+  const om = Number((await d.query(`select value from settings where key='offers_migration'`))[0]?.value ?? 0);
+  if (om < 1) {
+    await d.query(`update offers set name='ZenBusiness — LLC Formation', featured=true, sort=1, gross_payout_cents=70000,
+      payout_is_estimate=false, link_safe=true where slug='zenbusiness'`);
+    await d.query(`update offers set link_safe=true where slug='payroll-software'`);
+    // Every other AdsByMoney /pr/ link lands on a Money.com comparison page that can show the owner's name:
+    // route those through our branded comparison page instead.
+    await d.query(`update offers set destination_mode='comparison'
+      where destination_url ~* '//([a-z0-9-]+[.])*money[.]com/' and slug not in ('zenbusiness','payroll-software') and coalesce(link_safe, false) = false`);
+    await d.query(`update offers set visible=false, featured=false, link_safe=false,
+      redirect_to_offer_id=(select id from offers where slug='zenbusiness') where slug='business-registration'`);
+  }
+  if (om < OFFERS_MIGRATION) {
+    await d.query(`insert into settings(key,value) values ('offers_migration',$1) on conflict (key) do update set value=excluded.value, updated_at=now()`, [JSON.stringify(OFFERS_MIGRATION)]);
+  }
   for (const [key, t] of Object.entries(DEFAULT_TEMPLATES)) {
     await d.query(`insert into email_templates(key, subject, body) values ($1,$2,$3) on conflict (key) do nothing`, [key, t.subject, t.body]);
+  }
+  // One-time template upgrades: bump TEMPLATES_VERSION when the default copy changes in a way every
+  // install must pick up (e.g. removing the platform cut from creator-facing email). Overwrites stored copy once.
+  const TEMPLATES_VERSION = 2;
+  const tv = (await d.query(`select value from settings where key='templates_version'`))[0]?.value;
+  if (Number(tv ?? 1) < TEMPLATES_VERSION) {
+    for (const [key, t] of Object.entries(DEFAULT_TEMPLATES)) {
+      await d.query(`update email_templates set subject=$2, body=$3, updated_at=now() where key=$1`, [key, t.subject, t.body]);
+    }
+    await d.query(`insert into settings(key,value) values ('templates_version',$1) on conflict (key) do update set value=excluded.value, updated_at=now()`, [JSON.stringify(TEMPLATES_VERSION)]);
   }
   // Owner account: created from env on first boot. OWNER_PASSWORD only sets a password when none exists yet
   // (remove the variable after first login). Admin then must enroll two-factor before /admin opens.

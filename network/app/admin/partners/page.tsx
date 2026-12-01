@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { q } from '@/lib/db';
-import { PageHead, Pill, Empty } from '@/components/ui';
+import { Pill } from '@/components/ui';
+import { AdminHead, EmptyState, Kpi, TableWrap, Avatar, Banner } from '@/components/admin/kit';
 import { fmt } from '@/lib/money';
 import { InviteCreatorForm, partnerOnboardingStep } from '@/components/InviteCreator';
 
@@ -15,7 +16,7 @@ export default async function Partners({ searchParams }: { searchParams: Promise
     from partners p left join posted_ledger l on l.partner_id=p.id where ($1 = '' or p.status=$1) and (p.is_demo = $2) group by p.id order by net desc`, [sp.status ?? '', sp.view === 'demo']);
   return (
     <>
-      <PageHead title="Partners" sub="Click a partner for every link, click and conversion." right={<div className="flex gap-2 text-sm">{['', 'active', 'onboarding', 'paused', 'removed'].map((s) => <Link key={s} href={`?status=${s}${sp.view ? '&view=' + sp.view : ''}`} className={`chip ${(sp.status ?? '') === s ? 'bg-ink text-pearl' : ''}`}>{s || 'all'}</Link>)}<Link href={`?view=${sp.view === 'demo' ? 'real' : 'demo'}`} className="chip">{sp.view === 'demo' ? 'Show real' : 'Show demo'}</Link></div>} />
+      <AdminHead title="Partners" sub="Click a partner for every link, click and conversion." right={<div className="flex flex-wrap gap-2 text-sm">{['', 'active', 'onboarding', 'paused', 'removed'].map((s) => <Link key={s} href={`?status=${s}${sp.view ? '&view=' + sp.view : ''}`} className={`chip ${(sp.status ?? '') === s ? 'bg-ink text-pearl' : ''}`}>{s || 'all'}</Link>)}<Link href={`?view=${sp.view === 'demo' ? 'real' : 'demo'}`} className="chip">{sp.view === 'demo' ? 'Show real' : 'Show demo'}</Link></div>} />
       <div className="mb-6 grid gap-4 lg:grid-cols-2">
         <InviteCreatorForm back="/admin/partners" link={sp.link} invited={sp.invited} />
         <div className="card text-sm text-muted">
@@ -30,14 +31,20 @@ export default async function Partners({ searchParams }: { searchParams: Promise
           <Link href="/admin/applications?tab=invites" className="mt-3 inline-block text-uv underline">See every invite&apos;s progress</Link>
         </div>
       </div>
-      {sp.error && <p className="mb-4 rounded-xl bg-[#fde2df] px-4 py-2 text-sm text-bad">{sp.error === 'exists' ? 'That email already has an account.' : 'Enter a valid email.'}</p>}
-      <div className="card overflow-x-auto">
-        {rows.length ? <table className="table"><thead><tr><th>Partner</th><th>Status</th><th>Cut</th><th>Tier</th><th>Compliance</th><th className="text-right">Net earned</th><th className="text-right">Your profit</th><th>Last click</th></tr></thead>
-          <tbody>{rows.map((p: any) => <tr key={p.id}><td><div className="flex items-center gap-3">{/* eslint-disable-next-line @next/next/no-img-element */}<img src={`/api/avatar/${p.id}`} alt="" width={32} height={32} loading="lazy" className="h-8 w-8 rounded-full border border-line/10 object-cover" /><div><Link href={`/admin/partners/${p.id}`} className="font-medium hover:text-uv">{p.display_name}</Link><div className="text-xs text-muted">{p.email}</div>{p.status === 'onboarding' && <div className="text-xs text-uv">{partnerOnboardingStep(p.status, p.onboarding).label}</div>}</div></div></td>
+      <section className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Kpi label="Partners shown" value={rows.length} hint={`${rows.filter((r: any) => r.status === 'active').length} active`} />
+        <Kpi label="Onboarding" value={rows.filter((r: any) => r.status === 'onboarding').length} hint="Invited, not live yet" />
+        <Kpi label="Partner net earned" value={rows.reduce((a: number, r: any) => a + r.net, 0)} money hint="Posted, all time" />
+        <Kpi feature label="Your profit from them" value={rows.reduce((a: number, r: any) => a + r.profit, 0)} money hint="Posted, all time" />
+      </section>
+      {sp.error && <Banner tone="bad">{sp.error === 'exists' ? 'That email already has an account.' : 'Enter a valid email.'}</Banner>}
+      <div className="card">
+        {rows.length ? <TableWrap><table className="table"><thead><tr><th>Partner</th><th>Status</th><th>Cut</th><th>Tier</th><th>Compliance</th><th className="text-right">Net earned</th><th className="text-right">Your profit</th><th>Last click</th></tr></thead>
+          <tbody>{rows.map((p: any) => <tr key={p.id}><td><div className="flex items-center gap-3"><Avatar name={p.display_name} partnerId={p.id} size={36} /><div><Link href={`/admin/partners/${p.id}`} className="font-medium hover:text-uv">{p.display_name}</Link><div className="text-xs text-muted">{p.email}</div>{p.status === 'onboarding' && <div className="text-xs text-uv">{partnerOnboardingStep(p.status, p.onboarding).label}</div>}</div></div></td>
             <td><Pill tone={p.status === 'active' ? 'good' : p.status === 'paused' ? 'warn' : p.status === 'removed' ? 'bad' : 'uv'}>{p.status}</Pill></td><td className="num">{p.cut_bps / 100}%</td><td>{p.tier}</td>
             <td>{p.flags > 0 ? <Pill tone="bad">{p.flags} flags</Pill> : <span className="text-muted">{p.compliance_status}</span>}</td>
-            <td className="num text-right">{fmt(p.net)}</td><td className="num text-right">{fmt(p.profit)}</td><td className="text-xs text-muted">{p.last_click_at ? new Date(p.last_click_at).toLocaleDateString('en-US') : '—'}</td></tr>)}</tbody></table>
-          : <Empty title="No partners here" body="Approved creators show up once they set up their account." />}
+            <td className="num text-right">{fmt(p.net)}</td><td className="num text-right">{fmt(p.profit)}</td><td className="text-xs text-muted">{p.last_click_at ? new Date(p.last_click_at).toLocaleDateString('en-US') : '—'}</td></tr>)}</tbody></table></TableWrap>
+          : <EmptyState icon="partners" title="No partners here" body="Approved creators show up once they set up their account." />}
       </div>
     </>
   );

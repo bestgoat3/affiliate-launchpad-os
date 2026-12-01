@@ -11,8 +11,14 @@ function totp(secret) {
 (async () => {
   const browser = await chromium.launch();
   const errors = [];
-  const ctx = await browser.newContext();
+  // E2E_TZ / E2E_IPHONE let the run use a client timezone and phone viewport that differ from the server's (hydration checks).
+  const ctx = await browser.newContext({
+    ...(process.env.E2E_TZ ? { timezoneId: process.env.E2E_TZ, locale: 'en-US' } : {}),
+    ...(process.env.E2E_IPHONE ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1,
+      userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1' } : {}),
+  });
   const page = await ctx.newPage();
+  globalThis.__e2ePage = page; // failure screenshot target
   page.on('console', (m) => { if (m.type() === 'error') errors.push(`${page.url()} :: ${m.text().slice(0, 200)}`); });
   page.on('pageerror', (e) => errors.push(`${page.url()} :: PAGEERROR ${e.message}`));
   const step = (s) => console.log('✓', s);
@@ -136,7 +142,8 @@ function totp(secret) {
   if ((await page.locator('text=Profile page').count()) < 1) throw new Error('default Profile page sub-links not auto-created'); step('every offer auto-linked + Profile page sub-links');
   for (const p of ['/app', '/app/offers', '/app/links', '/app/stats', '/app/stats?tab=source', '/app/payouts']) { const r = await page.goto(B + p); if (r.status() !== 200) throw new Error(p + ' ' + r.status()); }
   await page.goto(B + '/app/offers');
-  if (!(await page.locator('text=Show all').count())) throw new Error('company lists missing on offers page');
+  await page.locator('button:has-text("Companies")').first().click();
+  if (!(await page.locator('text=your est.').count())) throw new Error('company lists missing on offers page');
   await page.locator('button:has-text("Request access")').first().click();
   await page.waitForSelector('text=Requested', { timeout: 15000 });
   step('marketplace shows companies + estimates; Request access changes state');
@@ -193,4 +200,8 @@ function totp(secret) {
   step('mobile landing no horizontal scroll');
   console.log('console errors:', errors.length ? errors : 'none');
   await browser.close();
-})().catch((e) => { console.error('FAIL', e.message); process.exit(1); });
+})().catch(async (e) => {
+  console.error('FAIL', e.message);
+  try { const p = globalThis.__e2ePage; if (p) { console.error('at', p.url()); await p.screenshot({ path: './e2e/fail.png', fullPage: true }); } } catch { /* best effort */ }
+  process.exit(1);
+});

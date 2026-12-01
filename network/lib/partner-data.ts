@@ -82,7 +82,7 @@ export async function partnerLinks(partnerId: string) {
     select lk.id, lk.label, lk.sub_slug, lk.code, lk.created_at, o.slug offer_slug, o.name offer_name, o.id offer_id,
       (select count(*)::int from clicks c where c.link_id = lk.id and not c.is_bot) clicks,
       (select count(*)::int from clicks c where c.link_id = lk.id and not c.is_bot and c.ts >= ((date_trunc('day', now() at time zone report_tz()) - interval '6 days') at time zone report_tz())) clicks_7d
-    from links lk join partner_offer_catalog() o on o.id = lk.offer_id order by o.sort, lk.sub_slug nulls first`));
+    from links lk join partner_offer_catalog() o on o.id = lk.offer_id where o.link_ready order by o.sort, lk.sub_slug nulls first`));
 }
 
 /** Plain-English, data-driven suggestions. */

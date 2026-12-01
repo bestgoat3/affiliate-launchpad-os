@@ -1,17 +1,38 @@
 import { brand } from '@/lib/settings';
 import { requireAdmin } from '@/lib/auth';
-import { Shell } from '@/components/Shell';
+import { one } from '@/lib/db';
 import { openRequestCount } from '@/lib/offer-access';
+import { AdminShell } from '@/components/admin/AdminShell';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { robots: { index: false } };
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const u = await requireAdmin();
-  const [b, reqs] = await Promise.all([brand(), openRequestCount().catch(() => 0)]);
-  return (
-    <Shell brandName={b.name} home="/admin" user={u.email} nav={[['/admin', 'Overview'], ['/admin/applications', 'Applications'], ['/admin/partners', 'Partners'], ['/admin/offers', 'Offers'], ['/admin/requests', reqs ? `Offer requests (${reqs})` : 'Offer requests'], ['/admin/payouts', 'Payouts'], ['/admin/sync', 'Sync health'], ['/admin/emails', 'Emails'], ['/admin/settings', 'Settings'], ['/admin/audit', 'Audit log']]}>
-      {children}
-    </Shell>
-  );
+  const [b, reqs, c] = await Promise.all([
+    brand(),
+    openRequestCount().catch(() => 0),
+    one<{ apps: number; flags: number }>(`select
+      (select count(*)::int from applications where stage in ('auto_scored','applied','call_booked','call_done') and not is_demo) apps,
+      (select count(*)::int from fraud_flags where status='open') flags`).catch(() => null),
+  ]);
+  const groups = [
+    { title: 'Command', items: [
+      { href: '/admin', label: 'Overview', icon: 'overview' },
+      { href: '/admin/applications', label: 'Applications', icon: 'applications', badge: c?.apps ?? 0 },
+      { href: '/admin/partners', label: 'Partners', icon: 'partners' },
+      { href: '/admin/offers', label: 'Offers', icon: 'offers' },
+      { href: '/admin/requests', label: 'Offer requests', icon: 'bolt', badge: reqs ?? 0 },
+    ] },
+    { title: 'Money', items: [
+      { href: '/admin/payouts', label: 'Payouts', icon: 'payouts' },
+      { href: '/admin/sync', label: 'Sync health', icon: 'sync', badge: c?.flags ?? 0 },
+    ] },
+    { title: 'System', items: [
+      { href: '/admin/emails', label: 'Emails', icon: 'emails' },
+      { href: '/admin/settings', label: 'Settings', icon: 'settings' },
+      { href: '/admin/audit', label: 'Audit log', icon: 'audit' },
+    ] },
+  ];
+  return <AdminShell brandName={b.name} user={u.email} groups={groups}>{children}</AdminShell>;
 }
