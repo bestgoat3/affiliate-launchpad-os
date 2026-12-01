@@ -1,11 +1,17 @@
 import { requirePartner } from '@/lib/auth';
 import { asPartner } from '@/lib/db';
-import { PageHead, Pill, Empty, Stat } from '@/components/ui';
 import { fmt } from '@/lib/money';
+import { Header, Panel, Kpi, EmptyState } from '@/components/partner/Kit';
+import { IconCalendar, IconCheck, IconClock, IconWallet } from '@/components/partner/Icons';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Payouts' };
-const TONE: Record<string, any> = { pending: 'warn', approved: 'uv', paid: 'good', reversed: 'bad' };
+const STATUS: Record<string, { label: string; cls: string }> = {
+  pending: { label: 'Pending', cls: 'bg-peach/70 text-[#5f3200]' },
+  approved: { label: 'Approved', cls: 'bg-iris/55 text-[#2c1385]' },
+  paid: { label: 'Paid', cls: 'bg-aqua/70 text-[#06463a]' },
+  reversed: { label: 'Reversed', cls: 'bg-[#fde2df] text-bad' },
+};
 
 export default async function Payouts() {
   const { partner } = await requirePartner();
@@ -18,25 +24,54 @@ export default async function Payouts() {
   }));
   return (
     <>
-      <PageHead title="Payouts" sub="Every conversion with its status. Approved earnings are paid on the next payout date, after the advertiser pays." />
-      <div className="mb-6 grid gap-3 sm:grid-cols-3">
-        <Stat label="Pending approval" value={sums.pending} money />
-        <Stat label="Approved, next payout" value={Math.max(0, sums.owed)} money />
-        <Stat label="Paid to date" value={sums.paid} money />
-      </div>
-      <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
-        <div className="card overflow-x-auto">
-          <div className="label mb-3">Conversions</div>
-          {rows.length ? <table className="table"><thead><tr><th>Date</th><th>Offer</th><th>Type</th><th>Status</th><th className="text-right">Net</th></tr></thead>
-            <tbody>{rows.map((r: any) => <tr key={r.id}><td className="num whitespace-nowrap">{new Date(r.occurred_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</td><td>{r.offer ?? '—'}</td><td className="capitalize">{r.kind === 'commission' ? 'Conversion' : r.kind}</td><td><Pill tone={TONE[r.status]}>{r.status}</Pill></td><td className="num text-right">{fmt(r.net_cents)}</td></tr>)}</tbody></table>
-            : <Empty title="No conversions yet" body="When someone signs up through your link, it shows here as pending." />}
-        </div>
-        <div className="card">
-          <div className="label mb-3">Payout history</div>
-          {payouts.length ? <ul className="space-y-3">{payouts.map((p: any) => <li key={p.id} className="flex justify-between text-sm"><span>{new Date(p.paid_at).toLocaleDateString('en-US', { dateStyle: 'medium' })}</span><span className="num font-semibold">{fmt(p.amount_cents)}</span></li>)}</ul>
-            : <p className="text-sm text-muted">No payouts yet.</p>}
-        </div>
-      </div>
+      <Header eyebrow="Payouts" title="Every dollar," pop="accounted for." sub="Each conversion moves from pending to approved once the advertiser confirms it, then gets paid on the next payout date." />
+
+      <section className="grid gap-3 sm:grid-cols-3">
+        <Kpi label="Pending approval" value={fmt(sums.pending)} hint="Waiting on the advertiser" icon={<IconClock size={16} />} tone="peach" />
+        <Kpi label="Next payout" value={fmt(Math.max(0, sums.owed))} hint="Approved and ready" icon={<IconWallet size={16} />} />
+        <Kpi label="Paid to date" value={fmt(sums.paid)} hint="In your account" icon={<IconCheck size={16} />} tone="aqua" />
+      </section>
+
+      <ol className="mt-4 grid gap-2 rounded-[20px] border border-line/[.07] bg-card/50 p-4 text-sm sm:grid-cols-3 sm:p-5" aria-label="How payouts work">
+        {[['1', 'Conversion', 'Someone signs up through your link. It shows here as pending.'], ['2', 'Approval', 'The advertiser confirms it. It moves to approved.'], ['3', 'Payout', 'Approved earnings are paid on the next payout date.']].map(([n, t, b]) => (
+          <li key={n} className="flex gap-3"><span className="num grid h-7 w-7 shrink-0 place-items-center rounded-full bg-ink text-xs font-semibold text-pearl">{n}</span><div><div className="font-semibold">{t}</div><div className="text-xs text-muted">{b}</div></div></li>
+        ))}
+      </ol>
+
+      <section className="mt-4 grid gap-4 lg:grid-cols-[2fr_1fr]">
+        <Panel title="Conversions" aside={`${rows.length} shown`} className="overflow-x-auto">
+          {rows.length ? (
+            <table className="table">
+              <thead><tr><th>Date</th><th>Offer</th><th>Type</th><th>Status</th><th className="text-right">Net</th></tr></thead>
+              <tbody>{rows.map((r: any) => {
+                const st = STATUS[r.status] ?? STATUS.pending;
+                return (
+                  <tr key={r.id} className="transition-colors hover:bg-line/[.03]">
+                    <td className="num whitespace-nowrap text-muted">{new Date(r.occurred_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</td>
+                    <td className="font-medium">{r.offer ?? '—'}</td>
+                    <td className="text-muted">{r.kind === 'commission' ? 'Conversion' : r.kind === 'reversal' ? 'Reversal' : 'Adjustment'}</td>
+                    <td><span className={`chip border-transparent ${st.cls}`}>{st.label}</span></td>
+                    <td className={`num text-right font-semibold ${r.net_cents < 0 ? 'text-bad' : ''}`}>{fmt(r.net_cents)}</td>
+                  </tr>
+                );
+              })}</tbody>
+            </table>
+          ) : <EmptyState icon={<IconWallet size={20} />} title="No conversions yet" body="When someone signs up through your link, it appears here as pending." />}
+        </Panel>
+        <Panel title="Payout history">
+          {payouts.length ? (
+            <ul className="space-y-2">
+              {payouts.map((p: any) => (
+                <li key={p.id} className="flex items-center gap-3 rounded-[12px] bg-line/[.03] px-3 py-2.5">
+                  <span className="grid h-8 w-8 place-items-center rounded-[10px] bg-aqua/70 text-[#06463a]"><IconCheck size={16} /></span>
+                  <span className="flex-1 text-sm">{new Date(p.paid_at).toLocaleDateString('en-US', { dateStyle: 'medium' })}</span>
+                  <span className="num font-semibold">{fmt(p.amount_cents)}</span>
+                </li>
+              ))}
+            </ul>
+          ) : <EmptyState icon={<IconCalendar size={20} />} title="No payouts yet" body="Your first payout shows here with its date and amount." />}
+        </Panel>
+      </section>
     </>
   );
 }

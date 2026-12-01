@@ -40,3 +40,6 @@ network/config/private.json
 research/private/
 network/*.tsbuildinfo
 network/e2e/emails/
+
+# Agent worktrees
+.claude/worktrees/

@@ -114,3 +114,13 @@ export async function tierInfo(lifetimeNet: number) {
   const tiers = await getSetting<Tier[]>('tiers');
   return tierFor(tiers, lifetimeNet);
 }
+
+/** Companies behind each offer, net of this partner's cut (RLS-safe security-definer function). */
+export async function offerCompanies(partnerId: string) {
+  return asPartner(partnerId, (t) => t.query(`select * from partner_offer_companies()`));
+}
+
+/** This partner's own access requests. */
+export async function myAccessRequests(partnerId: string) {
+  return asPartner(partnerId, (t) => t.query(`select offer_id, company, status, created_at from offer_access_requests`));
+}

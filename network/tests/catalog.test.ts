@@ -43,7 +43,7 @@ describe('offer catalog', () => {
     const pid = await mkPartner('cat-partner', 3000);
     const gold = (await q(`select id from offers where slug='gold-ira'`))[0].id;
     await q(`insert into partner_offer_rates(partner_id, offer_id, cut_bps) values ($1,$2,2500)`, [pid, gold]);
-    const rows = await asPartner(pid, (t) => t.query(`select * from partner_offer_companies()`));
+    const rows: any[] = await asPartner(pid, (t) => t.query(`select * from partner_offer_companies()`));
     const ahg = rows.find((r: any) => r.company === 'American Hartford Gold');
     expect(ahg.net_payout_cents).toBe(split(66500, 2500).net_cents); // override 25%
     const sofi = rows.find((r: any) => r.company === 'SoFi');

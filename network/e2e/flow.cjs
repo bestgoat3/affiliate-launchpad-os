@@ -58,10 +58,14 @@ function totp(secret) {
   await page.fill('[name=code]', '000000'); await page.click('button:has-text("Verify")'); await page.waitForURL(/error=code/); step('wrong 2FA code rejected');
   await page.fill('[name=code]', totp(key)); await page.click('button:has-text("Verify")');
   await page.waitForURL(/\/admin/); step('owner login with 2FA enrollment');
-  for (const p of ['/admin', '/admin?view=real', '/admin/applications', '/admin/applications?tab=table', '/admin/applications?tab=invites', '/admin/partners?view=demo', '/admin/offers', '/admin/payouts', '/admin/sync', '/admin/emails', '/admin/emails?tab=templates', '/admin/settings', '/admin/audit']) {
+  for (const p of ['/admin', '/admin?view=real', '/admin/applications', '/admin/applications?tab=table', '/admin/applications?tab=invites', '/admin/partners?view=demo', '/admin/offers', '/admin/requests', '/admin/payouts', '/admin/sync', '/admin/emails', '/admin/emails?tab=templates', '/admin/settings', '/admin/audit']) {
     const r = await page.goto(B + p); if (r.status() !== 200) throw new Error(p + ' ' + r.status());
   }
   step('all admin pages 200');
+  await page.goto(B + '/admin/offers');
+  await page.locator('tr:has-text("Credit Cards") >> a:has-text("Edit")').first().click();
+  await page.waitForSelector('#companies'); if ((await page.locator('#companies input[name=company]').count()) < 40) throw new Error('credit card companies missing');
+  step('admin offer companies table (46 cards)');
   await page.goto(B + '/admin/partners');
   await page.fill('form:has(input[name=back]) [name=name]', 'Dana Direct'); await page.fill('form:has(input[name=back]) [name=email]', `direct${Date.now()}@example.com`);
   await submit('button:has-text("Send invite")'); await page.waitForURL(/link=/, { timeout: 15000 }); await page.waitForSelector('text=Link for DMs', { timeout: 15000 }).catch(() => undefined);
@@ -129,6 +133,11 @@ function totp(secret) {
   await page.goto(B + '/app/links');
   if ((await page.locator('text=Profile page').count()) < 1) throw new Error('default Profile page sub-links not auto-created'); step('every offer auto-linked + Profile page sub-links');
   for (const p of ['/app', '/app/offers', '/app/links', '/app/stats', '/app/stats?tab=source', '/app/payouts']) { const r = await page.goto(B + p); if (r.status() !== 200) throw new Error(p + ' ' + r.status()); }
+  await page.goto(B + '/app/offers');
+  if (!(await page.locator('text=Show all').count())) throw new Error('company lists missing on offers page');
+  await page.locator('button:has-text("Request access")').first().click();
+  await page.waitForSelector('text=Requested', { timeout: 15000 });
+  step('marketplace shows companies + estimates; Request access changes state');
   await page.goto(B + '/app/links'); await page.fill('[name=label]', 'TikTok bio'); await page.click('button:has-text("Create link")'); await page.waitForURL(/added=1/);
   if (!(await page.textContent('body')).includes('TikTok bio')) throw new Error('sub-link missing'); step('partner pages + sub-link with QR');
   const body = await page.textContent('body');
