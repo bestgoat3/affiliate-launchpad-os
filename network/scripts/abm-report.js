@@ -7,6 +7,25 @@
   var rows = [];
   var page = 1;
   function done(obj) { window.__abmSync[D] = JSON.stringify(obj); }
+  // AdsByMoney keeps the report date range in the login session and ignores dates on the data endpoint.
+  // Step 1: set the session range to exactly D via the dashboard's own filter (GET), and confirm it.
+  function setRange() {
+    var u = '/admin/publisher_campaigns?utf8=%E2%9C%93&sort=earnings_desc&pubid=566&dimension=publisher_subid&start_date=' + D + '&end_date=' + D + '&date_range_index=';
+    fetch(u, { credentials: 'same-origin' })
+      .then(function (r) {
+        if (r.status === 401 || r.status === 403 || /sign_in|login/.test(r.url)) throw new Error('logged_out');
+        return r.text();
+      })
+      .then(function (t) {
+        var doc = new DOMParser().parseFromString(t, 'text/html');
+        var f = doc.querySelector('form[action="/admin/publisher_campaigns"]');
+        var sd = f && f.querySelector('[name=start_date]'), ed = f && f.querySelector('[name=end_date]');
+        if (!sd || !ed) throw new Error('range_unconfirmed');
+        if (sd.value !== D || ed.value !== D) throw new Error('date_mismatch ' + sd.value + '..' + ed.value);
+        next();
+      })
+      .catch(function (e) { done({ date: D, error: String(e && e.message || e) }); });
+  }
   function next() {
     var url = '/admin/publisher_subids?dimension=publisher_subid&pubid=566&start_date=' + D + '&end_date=' + D + '&per_page=100&page=' + page + '&format=js';
     fetch(url, { credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'text/javascript' } })
@@ -39,6 +58,6 @@
       })
       .catch(function (e) { done({ date: D, error: String(e && e.message || e) }); });
   }
-  next();
+  setRange();
   return 'started';
 })('__DATE__');
