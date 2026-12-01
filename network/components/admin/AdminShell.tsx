@@ -7,7 +7,7 @@ import { Icon } from './icons';
 export function AdminShell({ brandName, user, groups, children }: { brandName: string; user: string; groups: NavGroup[]; children: React.ReactNode }) {
   const initial = (user.trim()[0] ?? 'A').toUpperCase();
   return (
-    <div className="min-h-screen" id="shell">
+    <div className="min-h-screen w-full max-w-full overflow-x-clip" id="shell">
       <Aurora dense />
       <script dangerouslySetInnerHTML={{ __html: `try{var t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t}catch(e){}` }} />
       <a href="#admin-main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-pearl">Skip to content</a>
@@ -30,19 +30,19 @@ export function AdminShell({ brandName, user, groups, children }: { brandName: s
         </div>
       </aside>
 
-      <header className="sticky top-0 z-30 border-b border-line/10 bg-bg/75 backdrop-blur-xl lg:hidden">
-        <div className="flex h-14 items-center gap-3 px-4">
+      <header className="sticky top-0 z-30 w-full min-w-0 max-w-full border-b border-line/10 bg-bg/75 backdrop-blur-xl lg:hidden">
+        <div className="flex h-14 w-full min-w-0 items-center gap-3 px-4">
           <Logo name={brandName} href="/admin" />
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex shrink-0 items-center gap-2">
             <ThemeToggle />
             <form action="/api/auth/logout" method="post"><button className="btn-ghost btn-sm" aria-label="Log out"><Icon name="logout" size={15} /></button></form>
           </div>
         </div>
-        <div className="px-4"><MobileNav groups={groups} /></div>
+        <div className="w-full min-w-0"><MobileNav groups={groups} /></div>
       </header>
 
-      <main id="admin-main" className="px-4 pb-16 pt-6 sm:px-6 lg:ml-[260px] lg:px-10 lg:pt-10">
-        <div className="mx-auto max-w-[1280px]">{children}</div>
+      <main id="admin-main" className="min-w-0 px-4 pb-16 pt-6 sm:px-6 lg:ml-[260px] lg:px-10 lg:pt-10">
+        <div className="mx-auto min-w-0 max-w-[1280px]">{children}</div>
       </main>
     </div>
   );

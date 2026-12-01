@@ -10,8 +10,14 @@
   --bg: 14 11 26; --fg: 247 245 242; --card: 27 23 44; --muted: 178 172 199; --line: 247 245 242;
   color-scheme: dark;
 }
-html { -webkit-text-size-adjust: 100%; }
-body { @apply bg-bg text-fg font-sans antialiased; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+/* Nothing may widen the page past the phone's screen. If anything does (a glow layer, a wide table,
+   a chart before it measures), iOS Safari zooms the whole page out on first load and the sticky header
+   shows at part-width with the background glow beside it. `hidden` on html is the fallback for old
+   Safari; `clip` (Safari 16+) clips without creating a scroll container, so sticky headers keep working. */
+html { overflow-x: hidden; }
+@supports (overflow-x: clip) { html, body { overflow-x: clip; } }
+body { @apply bg-bg text-fg font-sans antialiased; min-width: 0; max-width: 100%; }
 ::selection { background: #C9B8FF; color: #0E0B1A; }
 
 @layer components {

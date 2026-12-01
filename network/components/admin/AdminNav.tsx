@@ -42,7 +42,7 @@ export function MobileNav({ groups }: { groups: NavGroup[] }) {
   const p = usePathname() ?? '';
   const items = groups.flatMap((g) => g.items);
   return (
-    <nav aria-label="Admin mobile" className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-3 [scrollbar-width:none] lg:hidden">
+    <nav aria-label="Admin mobile" className="flex w-full min-w-0 max-w-full gap-1.5 overflow-x-auto overscroll-x-contain px-4 pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:hidden">
       {items.map((it) => {
         const a = isActive(p, it.href);
         return (

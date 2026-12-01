@@ -269,6 +269,17 @@ export async function assignUnattributed(fd: FormData) {
 // ---------- settings, emails, demo ----------
 export async function saveSettings(fd: FormData) {
   const admin = await requireAdmin();
+  // Validate the structured sections first so a mistake there saves nothing (no half-saved settings).
+  const { parseTiersForm, parseScoringForm } = await import('@/lib/settings-form');
+  const tiers = fd.has('tiers_present') ? parseTiersForm(fd) : null;
+  if (tiers && !tiers.ok) redirect(`/admin/settings?error=tiers&msg=${encodeURIComponent(tiers.message.slice(0, 200))}`);
+  const scoring = fd.has('scoring_present') ? parseScoringForm(fd, (await getSetting<Record<string, unknown>>('scoring')) ?? {}) : null;
+  if (scoring && !scoring.ok) redirect(`/admin/settings?error=scoring&msg=${encodeURIComponent(scoring.message.slice(0, 200))}`);
+  const tpl = s(fd, 'subid_template', 300);
+  if (!tpl.includes('{click_id}')) redirect('/admin/settings?error=subid');
+  const tz = s(fd, 'report_timezone', 60);
+  if (tz) { try { new Intl.DateTimeFormat('en-US', { timeZone: tz }); } catch { redirect('/admin/settings?error=tz'); } }
+  if (fd.has('booking_tz') && !(await import('@/lib/booking/tz')).isValidTz(s(fd, 'booking_tz', 60))) redirect('/admin/settings?error=tz');
   const brand = await getSetting<any>('brand');
   const name = s(fd, 'brand_name', 60) || brand.name;
   const domain = s(fd, 'brand_domain', 120).toLowerCase() || brand.domain;
@@ -302,20 +313,15 @@ export async function saveSettings(fd: FormData) {
     });
   }
   await setSetting('default_cut_bps', bps(s(fd, 'default_cut_bps') || '3000'));
-  const tpl = s(fd, 'subid_template', 300);
-  if (!tpl.includes('{click_id}')) redirect('/admin/settings?error=subid');
   await setSetting('subid_template', tpl);
   await setSetting('postback_default_status', s(fd, 'postback_default_status') === 'approved' ? 'approved' : 'pending');
   await setSetting('revenue_posting', s(fd, 'revenue_posting') === 'instant' ? 'instant' : 'next_day');
-  const tz = s(fd, 'report_timezone', 60);
-  if (tz) { try { new Intl.DateTimeFormat('en-US', { timeZone: tz }); await setSetting('report_timezone', tz); } catch { redirect('/admin/settings?error=tz'); } }
+  if (tz) await setSetting('report_timezone', tz);
   await setSetting('owner_name_tokens', s(fd, 'owner_name_tokens', 300).split(',').map((x) => x.trim().toLowerCase()).filter(Boolean));
-  try {
-    await setSetting('tiers', JSON.parse(s(fd, 'tiers', 5000)));
-    await setSetting('scoring', JSON.parse(s(fd, 'scoring', 5000)));
-  } catch { redirect('/admin/settings?error=json'); }
+  if (tiers?.ok) await setSetting('tiers', tiers.value);
+  if (scoring?.ok) await setSetting('scoring', scoring.value);
   await setSetting('alerts', { slack_webhook_url: s(fd, 'slack_webhook_url', 500), daily_digest: true });
-  await audit(admin, 'settings.save', '', { brand: name });
+  await audit(admin, 'settings.save', '', { brand: name, tiers: tiers?.ok ? tiers.value.length : undefined, scoring_weights: scoring?.ok ? scoring.value.weights : undefined });
   revalidatePath('/', 'layout');
   redirect('/admin/settings?saved=1');
 }

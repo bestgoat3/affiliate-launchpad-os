@@ -5,7 +5,7 @@ export function Aurora({ dense = false }: { dense?: boolean }) {
   // Soft glows painted as radial gradients (no CSS blur filter): same look, a fraction of the paint
   // cost on phones. Only transform is animated, on its own compositor layer.
   return (
-    <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
+    <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden [contain:strict] [transform:translateZ(0)]">
       <div className="absolute -left-[25%] -top-[30%] h-[80vmax] w-[80vmax] animate-drift opacity-60 [will-change:transform] [background:radial-gradient(closest-side,rgb(201_184_255/.9),rgb(201_184_255/0))]" />
       <div className="absolute -right-[30%] top-0 h-[70vmax] w-[70vmax] animate-drift opacity-50 [animation-delay:-7s] [will-change:transform] [background:radial-gradient(closest-side,rgb(255_210_176/.9),rgb(255_210_176/0))]" />
       <div className={`absolute bottom-[-35%] left-[10%] h-[75vmax] w-[75vmax] animate-drift [animation-delay:-14s] [will-change:transform] [background:radial-gradient(closest-side,rgb(184_240_230/.9),rgb(184_240_230/0))] ${dense ? 'opacity-40' : 'opacity-55'}`} />
