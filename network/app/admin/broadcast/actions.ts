@@ -47,7 +47,8 @@ export async function sendBroadcast(fd: FormData) {
   const id = idOf(fd);
   if (!id) redirect('/admin/broadcast');
   if (fd.get('confirm') !== 'on') redirect(`/admin/broadcast?id=${id}&error=${encodeURIComponent('Tick the confirmation box to send.')}`);
-  const n = await queueBroadcast(id);
+  let n = 0;
+  try { n = await queueBroadcast(id); } catch (e: any) { redirect(`/admin/broadcast?id=${id}&error=${encodeURIComponent(String(e?.message ?? e))}`); }
   await audit(admin, 'broadcast.send', id, { recipients: n });
   revalidatePath('/admin/broadcast');
   redirect(`/admin/broadcast?id=${id}&queued=${n}`);

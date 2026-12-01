@@ -738,3 +738,21 @@ alter table broadcasts enable row level security;
 alter table broadcast_recipients enable row level security;
 revoke all on broadcasts from app_partner;
 revoke all on broadcast_recipients from app_partner;
+
+-- Backup + broadcast hardening.
+-- Nightly backups carry their period (report-timezone date) so a retry reuses the stored snapshot instead of
+-- storing (and pruning) another one; manual backups have no period and are retained separately.
+alter table backups add column if not exists period text;
+create unique index if not exists backups_period on backups(period) where period is not null;
+-- Recipients whose partner became ineligible (removed, demo, SMS opt-out) after queueing are 'skipped', never sent.
+do $$ begin
+  if not exists (select 1 from pg_constraint where conname = 'broadcast_recipients_status_check'
+      and pg_get_constraintdef(oid) like '%skipped%') then
+    alter table broadcast_recipients drop constraint if exists broadcast_recipients_status_check;
+    alter table broadcast_recipients add constraint broadcast_recipients_status_check check (status in ('queued','sending','sent','failed','skipped'));
+  end if;
+end $$;
+-- A claim without finished_at whose run died (deploy, OOM) can be taken over once it is stale. Claims that
+-- existed before this column was added are treated as finished (the default fills them once, then is dropped).
+alter table job_claims add column if not exists finished_at timestamptz default now();
+alter table job_claims alter column finished_at drop default;

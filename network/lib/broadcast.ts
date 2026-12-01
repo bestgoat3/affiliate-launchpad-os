@@ -4,7 +4,7 @@ import { fmt } from './money';
 import { brand } from './settings';
 import { fill, renderEmail, sendRendered } from './email';
 import { normalizePhone, sendSms, smsEnabled, SMS_MAX } from './sms';
-import { toCsv } from './backup';
+import { toCsv, PHONE_SQL } from './backup';
 
 // Partner broadcasts: compose once, preview with merge fields, then a queue drained by the scheduler
 // (at most RATE_PER_MIN sends per rolling minute). broadcast_recipients has one row per partner, so
@@ -45,8 +45,6 @@ export const broadcastSchema = z.object({
 export type BroadcastInput = z.infer<typeof broadcastSchema>;
 
 export interface AudienceRow { id: string; email: string; display_name: string; legal_name: string; phone: string; sms_opt_in: boolean; status: string; tier: string }
-
-const PHONE_SQL = `coalesce(nullif(p.profile->>'phone',''), (select nullif(a.phone,'') from applications a where a.partner_id=p.id or lower(a.email)=lower(p.email) order by (a.partner_id=p.id) desc, a.created_at desc limit 1), '')`;
 
 /** Partners in a segment. Demo and removed partners are never included; paused partners only by custom pick. */
 export async function audience(seg: Segment, channel: 'email' | 'sms' = 'email'): Promise<AudienceRow[]> {
@@ -106,6 +104,12 @@ export async function saveDraft(input: BroadcastInput, actorId: string | null, i
     [input.channel, input.subject, input.body, JSON.stringify(input.segment), actorId]))[0].id;
 }
 
+/** SMS text for one recipient. Null when merge fields push it past SMS_MAX (it is never silently cut). */
+export function smsText(body: string, brandName: string, vars: Record<string, string>): { text: string; ok: boolean } {
+  const text = fill(body, { brand: brandName, ...vars });
+  return { text, ok: text.length <= SMS_MAX };
+}
+
 /** Snapshot the audience into the queue. Safe to call twice: existing recipients are kept as they are. */
 export async function queueBroadcast(id: string): Promise<number> {
   const b = await one(`select * from broadcasts where id=$1`, [id]);
@@ -113,6 +117,14 @@ export async function queueBroadcast(id: string): Promise<number> {
   if (b.status !== 'draft' && b.status !== 'queued') return Number(b.total);
   const seg = segmentSchema.parse(b.segment);
   const list = await audience(seg, b.channel);
+  if (b.channel === 'sms' && list.length) {
+    // The 320-character limit applies to the text each partner receives, after merge fields are filled in.
+    const vars = await mergeVars(list.map((r) => r.id));
+    const brandName = (await brand()).name;
+    const lens = list.map((r) => fill(b.body, { brand: brandName, ...(vars.get(r.id) ?? {}) }).length);
+    const over = lens.filter((n) => n > SMS_MAX).length;
+    if (over) throw new Error(`${over} recipient${over === 1 ? '' : 's'} would get more than ${SMS_MAX} characters once merge fields are filled in (longest ${Math.max(...lens)}). Shorten the message.`);
+  }
   for (const r of list) {
     const to = b.channel === 'sms' ? normalizePhone(r.phone)! : r.email;
     await q(`insert into broadcast_recipients(broadcast_id, partner_id, to_addr) values ($1,$2,$3) on conflict (broadcast_id, partner_id) do nothing`, [id, r.id, to]);
@@ -132,6 +144,13 @@ export async function processBroadcastQueue(): Promise<{ sent: number; failed: n
   const claimed = await tx(async (t) => {
     const lock = (await t.query<{ ok: boolean }>(`select pg_try_advisory_xact_lock($1) as ok`, [LOCK_KEY]))[0];
     if (!lock?.ok) return [];
+    // Eligibility is re-checked at send time: a partner removed, flagged demo or opted out of SMS after the broadcast
+    // was queued is skipped, never sent.
+    await t.query(`update broadcast_recipients r set status='skipped',
+        error = case when p.status='removed' then 'partner removed' when p.is_demo then 'demo partner' else 'not opted in to SMS' end
+      from broadcasts b, partners p
+      where b.id=r.broadcast_id and p.id=r.partner_id and r.status='queued' and b.status='queued'
+        and (p.status='removed' or p.is_demo or (b.channel='sms' and not p.sms_opt_in))`);
     const used = Number((await t.query<{ n: number }>(`select count(*)::int n from broadcast_recipients where status='sending' or sent_at > now() - interval '1 minute'`))[0]?.n ?? 0);
     const allowance = Math.max(0, RATE_PER_MIN - used);
     if (!allowance) return [];
@@ -151,11 +170,21 @@ export async function processBroadcastQueue(): Promise<{ sent: number; failed: n
       let ok = false, error: string | null = null, emailId: string | null = null;
       try {
         if (b.channel === 'sms') {
-          const text = fill(b.body, { brand: br.name, ...v }).slice(0, SMS_MAX);
-          const r = await sendSms(c.to_addr, text);
-          ok = r.ok; error = r.error ?? null;
-          emailId = (await q<{ id: string }>(`insert into emails(to_email, template, subject, html, status, provider_id, error, related_id, text_body) values ($1,'broadcast_sms',$2,$3,$4,$5,$6,$7,$8) returning id`,
-            [c.to_addr, `SMS: ${text.slice(0, 60)}`, `<pre style="white-space:pre-wrap">${text.replace(/[&<>]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[ch]!))}</pre>`, r.ok ? 'sent' : 'failed', r.id ?? null, r.error ?? null, b.id, text]))[0].id;
+          const m = smsText(b.body, br.name, v);
+          if (!m.ok) {
+            error = `message is ${m.text.length} characters after merge fields (limit ${SMS_MAX}); not sent`;
+          } else {
+            const r = await sendSms(c.to_addr, m.text);
+            ok = r.ok; error = r.error ?? null;
+            // The text has gone out (or not) whatever happens to the log row: a failed log insert never turns a sent SMS into 'failed'.
+            try {
+              emailId = (await q<{ id: string }>(`insert into emails(to_email, template, subject, html, status, provider_id, error, related_id, text_body) values ($1,'broadcast_sms',$2,$3,$4,$5,$6,$7,$8) returning id`,
+                [c.to_addr, `SMS: ${m.text.slice(0, 60)}`, `<pre style="white-space:pre-wrap">${m.text.replace(/[&<>]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[ch]!))}</pre>`, r.ok ? 'sent' : 'failed', r.id ?? null, r.error ?? null, b.id, m.text]))[0].id;
+            } catch (le: any) {
+              const note = `log not saved: ${String(le?.message ?? le)}`.slice(0, 200);
+              error = error ? `${error}; ${note}` : note;
+            }
+          }
         } else {
           emailId = await sendRendered('broadcast', c.to_addr, b.subject, b.body, v, b.id, { footerNote: note });
           const e = await one<{ status: string; error: string | null }>(`select status, error from emails where id=$1`, [emailId]);
@@ -178,7 +207,7 @@ export async function cancelBroadcast(id: string): Promise<void> {
 export async function broadcastHistory(limit = 30) {
   return q(`select b.id, b.channel, b.subject, b.body, b.segment, b.status, b.total, b.created_at, b.queued_at, b.finished_at,
       count(r.id) filter (where r.status='sent')::int delivered, count(r.id) filter (where r.status='failed')::int failed,
-      count(r.id) filter (where r.status in ('queued','sending'))::int waiting
+      count(r.id) filter (where r.status in ('queued','sending'))::int waiting, count(r.id) filter (where r.status='skipped')::int skipped
     from broadcasts b left join broadcast_recipients r on r.broadcast_id=b.id group by b.id order by b.created_at desc limit $1`, [limit]);
 }
 
@@ -190,8 +219,9 @@ export function segmentLabel(seg: any): string {
   return base;
 }
 
+/** Phone list for texting outside the app: only partners who opted in to SMS and have a usable number (same rule as SMS broadcasts). */
 export async function phoneListCsv(seg: Segment): Promise<string> {
-  const rows = await audience(seg, 'email');
+  const rows = await audience(seg, 'sms');
   return toCsv(['Display name', 'Legal name', 'Phone', 'Phone (E.164)', 'Email', 'SMS opt-in', 'Status', 'Tier'],
-    rows.filter((r) => r.phone).map((r) => [r.display_name, r.legal_name, r.phone, normalizePhone(r.phone) ?? '', r.email, r.sms_opt_in, r.status, r.tier]));
+    rows.map((r) => [r.display_name, r.legal_name, r.phone, normalizePhone(r.phone) ?? '', r.email, r.sms_opt_in, r.status, r.tier]));
 }

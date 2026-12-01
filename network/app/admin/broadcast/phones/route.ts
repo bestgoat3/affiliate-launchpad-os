@@ -5,7 +5,7 @@ import { phoneListCsv, segmentSchema } from '@/lib/broadcast';
 export const dynamic = 'force-dynamic';
 
 // GET /admin/broadcast/phones?segment=all_active|onboarding|tier|platform|inactive_14d[&tier=..][&platform=..]
-// Phone list for texting outside the app when Twilio is not configured. Owner/admin with 2FA; audited.
+// Phone list for texting outside the app when Twilio is not configured: SMS opted-in partners only. Owner/admin with 2FA; audited.
 export async function GET(req: NextRequest) {
   const u = await adminForRoute();
   if (!u) return NextResponse.json({ error: 'forbidden' }, { status: 403 });

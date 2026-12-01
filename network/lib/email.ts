@@ -105,7 +105,14 @@ ${opts.footerNote ? esc(opts.footerNote) : `You&rsquo;re receiving this because 
  */
 export interface EmailAttachment { filename: string; content: string; contentType: string }
 
-export interface SendOpts { attachments?: EmailAttachment[]; text?: string; footerNote?: string; appendix?: string }
+export interface SendOpts {
+  attachments?: EmailAttachment[]; text?: string; footerNote?: string; appendix?: string;
+  /**
+   * Sensitive payloads (the nightly backup): the full message is sent, but the emails log keeps only the html
+   * without the appendix, attachment names without their content, and this text instead of `text`.
+   */
+  redactStored?: { text?: string };
+}
 
 export async function sendEmail(template: string, to: string, vars: Record<string, string> = {}, relatedId?: string, opts: SendOpts = {}): Promise<string> {
   const t = await one<{ subject: string; body: string }>(`select subject, body from email_templates where key=$1`, [template]);
@@ -120,8 +127,11 @@ export async function sendRendered(template: string, to: string, subjectTpl: str
   const subject = fill(subjectTpl, all);
   const html = renderEmail(b.name, fill(bodyTpl, all), { footerEmail: b.support_email, footerNote: opts.footerNote, appendix: opts.appendix });
   const attachments = opts.attachments ?? [];
+  const red = opts.redactStored;
+  const storedHtml = red ? renderEmail(b.name, fill(bodyTpl, all), { footerEmail: b.support_email, footerNote: opts.footerNote }) : html;
+  const storedAtt = attachments.map((a) => ({ filename: a.filename, content_type: a.contentType, ...(red ? { redacted: true } : { content: a.content }) }));
   const row = (await q<{ id: string }>(`insert into emails(to_email, template, subject, html, status, related_id, attachments, text_body) values ($1,$2,$3,$4,'queued',$5,$6,$7) returning id`,
-    [to, template, subject, html, relatedId ?? null, JSON.stringify(attachments.map((a) => ({ filename: a.filename, content_type: a.contentType, content: a.content }))), opts.text ?? null]))[0];
+    [to, template, subject, storedHtml, relatedId ?? null, JSON.stringify(storedAtt), (red ? red.text : opts.text) ?? null]))[0];
   if (process.env.RESEND_API_KEY) {
     try {
       const r = await fetch('https://api.resend.com/emails', {

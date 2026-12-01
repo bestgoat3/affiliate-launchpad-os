@@ -31,14 +31,14 @@ export default async function Broadcast({ searchParams }: { searchParams: Promis
   const first = recipients[0];
   const vars = first ? (await mergeVars([first.id])).get(first.id) ?? SAMPLE_VARS : SAMPLE_VARS;
   const preview = draft ? await previewBroadcast(draft as any, vars) : null;
-  const stats: any = draft ? history.find((h: any) => h.id === draft.id) ?? await one(`select count(*) filter (where status='sent')::int delivered, count(*) filter (where status='failed')::int failed, count(*) filter (where status in ('queued','sending'))::int waiting from broadcast_recipients where broadcast_id=$1`, [draft.id]) : null;
+  const stats: any = draft ? history.find((h: any) => h.id === draft.id) ?? await one(`select count(*) filter (where status='sent')::int delivered, count(*) filter (where status='failed')::int failed, count(*) filter (where status in ('queued','sending'))::int waiting, count(*) filter (where status='skipped')::int skipped from broadcast_recipients where broadcast_id=$1`, [draft.id]) : null;
   const phoneHref = `/admin/broadcast/phones?segment=${encodeURIComponent(seg.kind === 'custom' ? 'all_active' : seg.kind)}${seg.tier ? `&tier=${encodeURIComponent(seg.tier)}` : ''}${seg.platform ? `&platform=${encodeURIComponent(seg.platform)}` : ''}`;
 
   return (
     <>
       <AdminHead eyebrow="Command" title="Broadcast"
         sub={`Email${sms ? ' or text' : ''} every creator in a segment at once. Same branded template as every other email: blank lines make paragraphs, a line [button: Label | url] becomes a button. Merge fields: {{name}}, {{display_name}}, {{month_net}}. Sends go out ${RATE_PER_MIN} per minute and each creator gets a broadcast once.`}
-        right={!sms ? <a href={phoneHref} className="btn-ghost btn-sm">Export phone list (CSV)</a> : undefined} />
+        right={!sms ? <a href={phoneHref} className="btn-ghost btn-sm">Export opted-in phone list (CSV)</a> : undefined} />
       {sp.error && <Banner tone="bad">{sp.error}</Banner>}
       {sp.tested && <Banner tone="good">Test sent to your inbox.</Banner>}
       {sp.queued && <Banner tone="good">Queued for {sp.queued} {Number(sp.queued) === 1 ? 'creator' : 'creators'}. Sending starts within a minute.</Banner>}
@@ -86,7 +86,7 @@ export default async function Broadcast({ searchParams }: { searchParams: Promis
               ) : (
                 <div className="max-w-sm rounded-2xl bg-line/[.05] p-4 text-sm whitespace-pre-wrap">{preview.text}<div className="mt-2 text-right text-xs text-muted">{preview.text.length}/{SMS_MAX}</div></div>
               )}
-              {stats && draft.status !== 'draft' && <p className="text-sm"><Pill tone={STATUS_TONE[draft.status] ?? 'neutral'}>{draft.status}</Pill> <span className="num">{stats.delivered}</span> delivered · <span className="num">{stats.failed}</span> failed · <span className="num">{stats.waiting}</span> waiting</p>}
+              {stats && draft.status !== 'draft' && <p className="text-sm"><Pill tone={STATUS_TONE[draft.status] ?? 'neutral'}>{draft.status}</Pill> <span className="num">{stats.delivered}</span> delivered · <span className="num">{stats.failed}</span> failed · <span className="num">{stats.waiting}</span> waiting{stats.skipped ? <> · <span className="num">{stats.skipped}</span> skipped (no longer eligible)</> : null}</p>}
               <div className="flex flex-wrap items-center gap-2">
                 <form action={sendBroadcastTest}><input type="hidden" name="id" value={draft.id} /><button className="btn-ghost btn-sm">Send test to me</button></form>
                 {(draft.status === 'draft' || draft.status === 'queued') && <form action={cancelBroadcastAction}><input type="hidden" name="id" value={draft.id} /><button className="btn-ghost btn-sm text-bad">{draft.status === 'draft' ? 'Discard' : 'Stop sending'}</button></form>}

@@ -2,14 +2,28 @@ import { q, one } from './db';
 import { fmt } from './money';
 import { brand, appUrl, getSetting } from './settings';
 import { sendEmail, type EmailAttachment } from './email';
+import { audit, type SessionUser } from './auth';
 
 // Nightly backup: every creator's contact details, status and earnings in one snapshot, emailed to the owner
 // (CSV + JSON attachments, JSON also between text markers so a scheduled task can parse it from Gmail) and
-// stored in `backups` (last 60 kept). Revenue = posted_ledger only, day / month boundaries in report_tz().
+// stored in `backups` (last 60 nightly + last 20 manual kept). Revenue = every ledger row up to the snapshot instant,
+// posted or not (an end-of-day report must show the day's earnings even under next-day posting); day / month
+// boundaries in report_tz().
 
 export const BACKUP_START = '---BACKUP-JSON---';
 export const BACKUP_END = '---END---';
 export const BACKUPS_KEPT = 60;
+export const MANUAL_BACKUPS_KEPT = 20;
+/** Send attempts per recipient per nightly backup before the job stops retrying. */
+export const BACKUP_SEND_ATTEMPTS = 3;
+
+/**
+ * Phone on file: the partner's profile, else their own linked application, else an email-verified unlinked
+ * application with their email. Unverified applications never count: anyone can submit /apply with any email.
+ */
+export const PHONE_SQL = `coalesce(nullif(p.profile->>'phone',''), (select a.phone from applications a
+  where a.phone <> '' and (a.partner_id = p.id or (a.partner_id is null and lower(a.email) = lower(p.email) and a.answers ? 'email_verified_at'))
+  order by (a.partner_id = p.id) desc nulls last, a.created_at desc limit 1), '')`;
 
 // ---------- Payout timing (net 30) ----------
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -70,7 +84,8 @@ const platformLabel = (s: string) => ({ x: 'X', tiktok: 'TikTok', youtube: 'YouT
 
 /**
  * One row per non-demo partner (removed partners included: they can still be owed money), plus network totals.
- * `now` fixes the reporting instant so day / month windows are reproducible.
+ * `now` fixes the reporting instant: day / month windows are taken from it and only rows (revenue and clicks) that
+ * happened before it are counted, posted or not, so the 22:00 snapshot includes the day's earnings so far.
  */
 export async function buildCreatorLedger(now = new Date()): Promise<CreatorLedger> {
   const tz = (await getSetting<string>('report_timezone')) || 'America/Los_Angeles';
@@ -83,7 +98,7 @@ export async function buildCreatorLedger(now = new Date()): Promise<CreatorLedge
   };
   const live = `l.status <> 'reversed'`;
   const rows = await q(`select p.id, p.display_name, p.email, p.status, p.tier, p.cut_bps, p.created_at, p.last_click_at, p.onboarding, p.socials, p.profile, p.sms_opt_in,
-      coalesce(nullif(p.profile->>'phone',''), (select nullif(a.phone,'') from applications a where a.partner_id=p.id or lower(a.email)=lower(p.email) order by (a.partner_id=p.id) desc, a.created_at desc limit 1), '') phone,
+      ${PHONE_SQL} phone,
       coalesce(nullif(p.profile->>'legal_name',''), (select nullif(a.name,'') from applications a where a.partner_id=p.id order by a.created_at desc limit 1), '') legal_name,
       e.*, c.*
     from partners p
@@ -99,12 +114,12 @@ export async function buildCreatorLedger(now = new Date()): Promise<CreatorLedge
         coalesce(sum(l.net_cents) filter (where l.status='approved' and l.payout_id is null),0)::int owed,
         count(*) filter (where l.kind='commission' and ${live} and l.occurred_at >= ${W.month} and l.occurred_at < ${W.tomorrow})::int conv_mtd,
         count(*) filter (where l.kind='commission' and ${live})::int conv_lifetime
-      from posted_ledger l where l.partner_id=p.id) e on true
+      from ledger l where l.partner_id=p.id and l.occurred_at < $1::timestamptz) e on true
     left join lateral (select
         count(*) filter (where k.ts >= ${W.day} and k.ts < ${W.tomorrow})::int clicks_today,
         count(*) filter (where k.ts >= ${W.month} and k.ts < ${W.tomorrow})::int clicks_mtd,
         count(*)::int clicks_lifetime
-      from clicks k where k.partner_id=p.id and not k.is_bot) c on true
+      from clicks k where k.partner_id=p.id and not k.is_bot and k.ts < $1::timestamptz) c on true
     where not p.is_demo
     order by e.net_lifetime desc nulls last, p.display_name`, [now.toISOString()]);
   const next = nextPayoutDate(now, tz);
@@ -132,9 +147,9 @@ export async function buildCreatorLedger(now = new Date()): Promise<CreatorLedge
       coalesce(sum(net_cents) filter (where status <> 'reversed' and occurred_at >= ${W.month} and occurred_at < ${W.tomorrow}),0)::int partner,
       coalesce(sum(platform_cents) filter (where status <> 'reversed' and occurred_at >= ${W.month} and occurred_at < ${W.tomorrow}),0)::int profit,
       (select coalesce(sum(gross_cents) filter (where occurred_at >= ${W.month} and occurred_at < ${W.tomorrow}),0)::int from conversions
-        where partner_id is null and not is_demo and status <> 'reversed' and occurred_at < posted_cutoff()) house_mtd,
-      (select coalesce(sum(gross_cents),0)::int from conversions where partner_id is null and not is_demo and status <> 'reversed' and occurred_at < posted_cutoff()) house_lifetime
-    from posted_ledger where not is_demo`, [now.toISOString()]);
+        where partner_id is null and not is_demo and status <> 'reversed' and occurred_at < $1::timestamptz) house_mtd,
+      (select coalesce(sum(gross_cents),0)::int from conversions where partner_id is null and not is_demo and status <> 'reversed' and occurred_at < $1::timestamptz) house_lifetime
+    from ledger where not is_demo and occurred_at < $1::timestamptz`, [now.toISOString()]);
   const totals = Object.fromEntries(SUM_KEYS.map((k) => [k, creators.reduce((s, c) => s + c[k], 0)])) as Record<typeof SUM_KEYS[number], number>;
   const houseMtd = Number(net?.house_mtd ?? 0);
   return {
@@ -227,10 +242,14 @@ export function extractBackupJson(text: string): CreatorLedger | null {
 }
 
 // ---------- Store + send ----------
-export async function storeBackup(l: CreatorLedger): Promise<string> {
-  const row = (await q<{ id: string }>(`insert into backups(taken_at, data) values ($1,$2) returning id`, [l.taken_at, JSON.stringify(l)]))[0];
-  await q(`delete from backups where id not in (select id from backups order by taken_at desc, id desc limit ${BACKUPS_KEPT})`);
-  return row.id;
+/** Store a snapshot. Nightly backups pass their period: storing the same period twice returns the first row. */
+export async function storeBackup(l: CreatorLedger, period: string | null = null): Promise<string> {
+  const row = (await q<{ id: string }>(`insert into backups(taken_at, data, period) values ($1,$2,$3) on conflict (period) where period is not null do nothing returning id`,
+    [l.taken_at, JSON.stringify(l), period]))[0] ?? await one<{ id: string }>(`select id from backups where period=$1`, [period]);
+  // Nightly and manual backups are pruned separately, so repeated manual runs never push out the nightly history.
+  await q(`delete from backups where period is not null and id not in (select id from backups where period is not null order by taken_at desc, id desc limit ${BACKUPS_KEPT})`);
+  await q(`delete from backups where period is null and id not in (select id from backups where period is null order by taken_at desc, id desc limit ${MANUAL_BACKUPS_KEPT})`);
+  return row!.id;
 }
 
 async function backupRecipients(): Promise<string[]> {
@@ -239,18 +258,64 @@ async function backupRecipients(): Promise<string[]> {
   return list.map((o) => o.email);
 }
 
-/** Build, store and email the backup. Used by the 22:00 job and the admin "Send backup now" button. */
-export async function runBackup(now = new Date()): Promise<{ backup_id: string; creators: number; emailed: number }> {
-  const l = await buildCreatorLedger(now);
-  const id = await storeBackup(l);
-  const b = await brand();
-  const to = await backupRecipients();
-  const summary = totalsLines(l).map(([k, v]) => `${k}: ${v}`).join('\n');
-  const text = backupText(b.name, l);
-  const takenAt = now.toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short', timeZone: l.report_tz });
-  for (const email of to) {
-    await sendEmail('nightly_backup', email, { date: l.date, taken_at: takenAt, summary, tz: l.report_tz, admin_url: `${appUrl()}/admin/backup` }, id,
-      { attachments: backupFiles(l), text, appendix: `${BACKUP_START}\n${JSON.stringify(l)}\n${BACKUP_END}` });
+export interface BackupResult {
+  backup_id: string; creators: number; recipients: number;
+  /** Recipients the email provider accepted the backup for. */
+  emailed: number;
+  undelivered: { to: string; status: string; error: string | null }[];
+  /** False when no owner received the backup by email (it is still stored). */
+  ok: boolean; problem?: string;
+}
+
+/** Thrown when a send failed but a retry may succeed: the scheduler releases the claim and tries again next minute. */
+export class BackupRetryError extends Error {}
+
+/**
+ * Build, store and email the backup. Used by the 22:00 job (with `period`) and the admin "Send backup now" button.
+ * Nightly runs are idempotent per period: a retry reuses the stored snapshot and only emails recipients that have not
+ * been sent it yet (at most BACKUP_SEND_ATTEMPTS tries each). Every run, success or failure, is written to the audit log.
+ */
+export async function runBackup(now = new Date(), opts: { period?: string; actor?: SessionUser | null } = {}): Promise<BackupResult> {
+  const period = opts.period ?? null;
+  const action = period ? 'backup.nightly' : 'backup.send_now';
+  let backupId = '';
+  try {
+    const existing = period ? await one<{ id: string; data: CreatorLedger }>(`select id, data from backups where period=$1`, [period]) : null;
+    const l = existing?.data ?? await buildCreatorLedger(now);
+    backupId = existing?.id ?? await storeBackup(l, period);
+    const b = await brand();
+    const to = await backupRecipients();
+    const summary = totalsLines(l).map(([k, v]) => `${k}: ${v}`).join('\n');
+    const text = backupText(b.name, l);
+    const takenAt = new Date(l.taken_at).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short', timeZone: l.report_tz });
+    // The emails log keeps the summary only: the full snapshot lives in `backups` (with its retention), not in every email row.
+    const storedText = `${b.name} nightly backup — ${l.date}\n\n${summary}\n\nFull snapshot: Admin → Backup (backup ${backupId}).\n`;
+    const undelivered: BackupResult['undelivered'] = [];
+    let emailed = 0, retry = false;
+    for (const email of to) {
+      const prior = period ? await q<{ status: string; error: string | null }>(`select status, error from emails where template='nightly_backup' and related_id=$1 and lower(to_email)=lower($2) order by created_at`, [backupId, email]) : [];
+      const done = prior.find((e) => e.status === 'sent') ?? prior.find((e) => e.status !== 'failed');
+      let status: string, error: string | null;
+      if (done) ({ status, error } = done); // sent, logged, or interrupted mid-send ('queued'): never send twice
+      else if (prior.length >= BACKUP_SEND_ATTEMPTS) ({ status, error } = prior[prior.length - 1]);
+      else {
+        const emailId = await sendEmail('nightly_backup', email, { date: l.date, taken_at: takenAt, summary, tz: l.report_tz, admin_url: `${appUrl()}/admin/backup` }, backupId,
+          { attachments: backupFiles(l), text, appendix: `${BACKUP_START}\n${JSON.stringify(l)}\n${BACKUP_END}`, redactStored: { text: storedText } });
+        const e = await one<{ status: string; error: string | null }>(`select status, error from emails where id=$1`, [emailId]);
+        status = e?.status ?? 'failed'; error = e?.error ?? null;
+        if (status === 'failed' && period && prior.length + 1 < BACKUP_SEND_ATTEMPTS) retry = true;
+      }
+      if (status === 'sent') emailed++;
+      else undelivered.push({ to: email, status, error: status === 'logged' ? 'email is not configured (RESEND_API_KEY missing): logged, not sent' : error });
+    }
+    const problem = !to.length ? 'no owner or admin account to email the backup to'
+      : undelivered.length ? `backup stored but not emailed to ${undelivered.map((u) => `${u.to} (${u.status})`).join(', ')}` : undefined;
+    const out: BackupResult = { backup_id: backupId, creators: l.creators.length, recipients: to.length, emailed, undelivered, ok: !problem, ...(problem ? { problem } : {}) };
+    await audit(opts.actor ?? null, action, backupId, { period, ...out, retry });
+    if (retry) throw new BackupRetryError(`${problem}; retrying`);
+    return out;
+  } catch (e: any) {
+    if (!(e instanceof BackupRetryError)) await audit(opts.actor ?? null, action, backupId, { period, ok: false, error: String(e?.message ?? e).slice(0, 500) }).catch(() => {});
+    throw e;
   }
-  return { backup_id: id, creators: l.creators.length, emailed: to.length };
 }
