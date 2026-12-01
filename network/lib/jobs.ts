@@ -106,7 +106,8 @@ export async function runDaily(): Promise<Record<string, unknown>> {
   if (new Date().getUTCDate() === 1) {
     const month = new Date(Date.now() - 86400000).toLocaleString('en-US', { month: 'long', year: 'numeric' });
     const rows = await q(`select p.id, p.email, p.display_name,
-        coalesce(sum(l.net_cents) filter (where l.occurred_at >= date_trunc('month', now() - interval '1 day') and l.occurred_at < date_trunc('month', now()) and l.status <> 'reversed'),0) net,
+        coalesce(sum(l.net_cents) filter (where l.occurred_at >= (date_trunc('month', (now() at time zone report_tz()) - interval '1 day') at time zone report_tz())
+          and l.occurred_at < (date_trunc('month', now() at time zone report_tz()) at time zone report_tz()) and l.status <> 'reversed'),0) net,
         coalesce(sum(l.net_cents) filter (where l.status='pending'),0) pending,
         coalesce(sum(l.net_cents) filter (where l.status='approved' and l.payout_id is null),0) approved,
         coalesce(sum(l.net_cents) filter (where l.status='paid'),0) paid

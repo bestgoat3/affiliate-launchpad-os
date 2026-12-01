@@ -2,19 +2,29 @@ import { q, one } from './db';
 
 export type Range = { key: string; label: string; from: string; to: string; prevFrom: string; prevTo: string };
 
+/** Local wall-clock (timestamp without tz) in the report timezone -> timestamptz. */
+const atTz = (local: string) => `((${local}) at time zone report_tz())`;
+const localNow = `(now() at time zone report_tz())`;
+
+/**
+ * Date ranges as SQL timestamptz expressions. Every boundary is midnight in settings.report_timezone
+ * (America/Los_Angeles by default), never UTC, so "today" / a custom day equals the network's daily report.
+ * Interval arithmetic happens on local wall-clock time, so DST days are 23/25 hours as they should be.
+ */
 export function rangeFor(key: string, from?: string, to?: string): Range {
   const R: Record<string, [string, string]> = {
-    today: [`date_trunc('day', now())`, `interval '1 day'`], week: [`date_trunc('week', now())`, `interval '1 week'`],
-    month: [`date_trunc('month', now())`, `interval '1 month'`], quarter: [`date_trunc('quarter', now())`, `interval '3 months'`],
-    year: [`date_trunc('year', now())`, `interval '1 year'`],
+    today: [`date_trunc('day', ${localNow})`, `interval '1 day'`], week: [`date_trunc('week', ${localNow})`, `interval '1 week'`],
+    month: [`date_trunc('month', ${localNow})`, `interval '1 month'`], quarter: [`date_trunc('quarter', ${localNow})`, `interval '3 months'`],
+    year: [`date_trunc('year', ${localNow})`, `interval '1 year'`],
   };
-  if (key === 'custom' && from && to && /^\d{4}-\d{2}-\d{2}$/.test(from) && /^\d{4}-\d{2}-\d{2}$/.test(to)) {
-    return { key, label: `${from} to ${to}`, from: `'${from}'::timestamptz`, to: `('${to}'::date + 1)::timestamptz`,
-      prevFrom: `('${from}'::date - ('${to}'::date - '${from}'::date + 1))::timestamptz`, prevTo: `'${from}'::timestamptz` };
+  if (key === 'custom' && from && to && /^\d{4}-\d{2}-\d{2}$/.test(from) && /^\d{4}-\d{2}-\d{2}$/.test(to) && !Number.isNaN(Date.parse(from)) && !Number.isNaN(Date.parse(to))) {
+    const day = (d: string) => atTz(`(${d})::timestamp`);
+    return { key, label: `${from} to ${to}`, from: day(`'${from}'::date`), to: day(`'${to}'::date + 1`),
+      prevFrom: day(`'${from}'::date - ('${to}'::date - '${from}'::date + 1)`), prevTo: day(`'${from}'::date`) };
   }
   if (key === 'all') return { key, label: 'All time', from: `'2000-01-01'::timestamptz`, to: `now() + interval '1 day'`, prevFrom: `'2000-01-01'::timestamptz`, prevTo: `'2000-01-01'::timestamptz` };
   const [start, len] = R[key] ?? R.month;
-  return { key: R[key] ? key : 'month', label: key, from: start, to: `now() + interval '1 day'`, prevFrom: `${start} - ${len}`, prevTo: `now() - ${len}` };
+  return { key: R[key] ? key : 'month', label: key, from: atTz(start), to: `now() + interval '1 day'`, prevFrom: atTz(`${start} - ${len}`), prevTo: atTz(`${localNow} - ${len}`) };
 }
 
 export async function totals(r: Range, demo: boolean) {

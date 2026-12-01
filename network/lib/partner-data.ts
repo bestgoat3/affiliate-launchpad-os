@@ -5,29 +5,34 @@ import { fmt } from './money';
 // Every query in this file runs as the app_partner role: RLS limits rows to this partner and
 // column grants make gross / cut / platform amounts unreadable.
 
-export const PERIODS = { today: `date_trunc('day', now())`, week: `date_trunc('week', now())`, month: `date_trunc('month', now())`, quarter: `date_trunc('quarter', now())`, year: `date_trunc('year', now())` } as const;
+// Period starts are midnight in the report timezone (settings.report_timezone via report_tz()), never UTC.
+const startOf = (unit: 'day' | 'week' | 'month' | 'quarter' | 'year') => `(date_trunc('${unit}', now() at time zone report_tz()) at time zone report_tz())`;
+export const PERIODS = { today: startOf('day'), week: startOf('week'), month: startOf('month'), quarter: startOf('quarter'), year: startOf('year') } as const;
 export type Period = keyof typeof PERIODS;
+/** Last 30 local days as dates, and a row's local date. */
+const DAYS_30 = `generate_series((now() at time zone report_tz())::date - 29, (now() at time zone report_tz())::date, interval '1 day')`;
+const localDate = (col: string) => `(${col} at time zone report_tz())::date`;
 
 export async function partnerOverview(partnerId: string) {
   return asPartner(partnerId, async (t) => {
     const earn = (await t.query(`select
         ${Object.entries(PERIODS).map(([k, v]) => `coalesce(sum(net_cents) filter (where occurred_at >= ${v} and status <> 'reversed'),0)::int as ${k}`).join(',')},
         coalesce(sum(net_cents) filter (where status='pending'),0)::int pending,
-        coalesce(sum(net_cents) filter (where status='approved' and kind <> 'reversal'),0)::int approved,
+        coalesce(sum(net_cents) filter (where status='approved' and payout_id is null),0)::int approved,
         coalesce(sum(net_cents) filter (where status='paid'),0)::int paid,
         coalesce(sum(net_cents) filter (where status <> 'reversed'),0)::int lifetime,
         coalesce(sum(net_cents) filter (where status='reversed' and kind='commission'),0)::int reversed
       from ledger`))[0];
     const traffic = (await t.query(`select count(*)::int clicks, count(*) filter (where is_unique)::int uniques,
         (select count(*)::int from ledger where kind='commission' and status <> 'reversed') conversions
-      from clicks where not is_bot and ts >= date_trunc('month', now())`))[0];
-    const monthConv = (await t.query(`select count(*)::int n, coalesce(sum(net_cents),0)::int net from ledger where kind='commission' and status <> 'reversed' and occurred_at >= date_trunc('month', now())`))[0];
+      from clicks where not is_bot and ts >= ${PERIODS.month}`))[0];
+    const monthConv = (await t.query(`select count(*)::int n, coalesce(sum(net_cents),0)::int net from ledger where kind='commission' and status <> 'reversed' and occurred_at >= ${PERIODS.month}`))[0];
     const daily = await t.query(`select to_char(d, 'Mon DD') label, coalesce(sum(l.net_cents) filter (where l.status <> 'reversed'),0)::int value
-      from generate_series(date_trunc('day', now()) - interval '29 days', date_trunc('day', now()), interval '1 day') d
-      left join ledger l on date_trunc('day', l.occurred_at) = d group by d order by d`);
+      from ${DAYS_30} d
+      left join ledger l on ${localDate('l.occurred_at')} = d::date group by d order by d`);
     const dailyClicks = await t.query(`select to_char(d, 'Mon DD') label, count(c.id)::int value
-      from generate_series(date_trunc('day', now()) - interval '29 days', date_trunc('day', now()), interval '1 day') d
-      left join clicks c on date_trunc('day', c.ts) = d and not c.is_bot group by d order by d`);
+      from ${DAYS_30} d
+      left join clicks c on ${localDate('c.ts')} = d::date and not c.is_bot group by d order by d`);
     const me = (await t.query(`select id, slug, display_name, tier, goal_monthly_cents, leaderboard_opt_in, first_conversion_at from partners`))[0];
     const notifications = await t.query(`select id, title, body, created_at, read_at from notifications order by created_at desc limit 8`);
     const leaderboard = await t.query(`select * from partner_leaderboard()`);
@@ -37,10 +42,12 @@ export async function partnerOverview(partnerId: string) {
 }
 
 async function streakDays(t: Q): Promise<number> {
-  const rows = await t.query(`select distinct date_trunc('day', ts)::date d from clicks where not is_bot and ts > now() - interval '120 days' order by d desc`);
+  // Days are local days in the report timezone; dates come back as 'YYYY-MM-DD' text and are walked as UTC dates.
+  const rows = await t.query(`select distinct ${localDate('ts')}::text d from clicks where not is_bot and ts > now() - interval '120 days'`);
+  const today = (await t.query(`select (now() at time zone report_tz())::date::text d`))[0].d as string;
   let n = 0;
-  const day = new Date(); day.setUTCHours(0, 0, 0, 0);
-  const set = new Set(rows.map((r) => new Date(r.d).toISOString().slice(0, 10)));
+  const day = new Date(`${today}T00:00:00Z`);
+  const set = new Set(rows.map((r) => String(r.d)));
   if (!set.has(day.toISOString().slice(0, 10))) day.setUTCDate(day.getUTCDate() - 1); // today not over yet
   while (set.has(day.toISOString().slice(0, 10))) { n++; day.setUTCDate(day.getUTCDate() - 1); }
   return n;
@@ -49,10 +56,10 @@ async function streakDays(t: Q): Promise<number> {
 export type Dim = 'offer' | 'link' | 'source' | 'device' | 'country' | 'hour' | 'os';
 const DIM_SQL: Record<Dim, string> = {
   offer: `coalesce(o.name, '—')`, link: `coalesce(lk.label, 'Main link')`, source: `coalesce(c.utm->>'source', 'direct')`,
-  device: `coalesce(c.device, 'unknown')`, country: `coalesce(c.country, '??')`, hour: `lpad(extract(hour from c.ts)::text, 2, '0') || ':00'`, os: `coalesce(c.os, 'Other')`,
+  device: `coalesce(c.device, 'unknown')`, country: `coalesce(c.country, '??')`, hour: `lpad(extract(hour from c.ts at time zone report_tz())::text, 2, '0') || ':00'`, os: `coalesce(c.os, 'Other')`,
 };
 
-export async function breakdown(partnerId: string, dim: Dim, since = `date_trunc('month', now())`) {
+export async function breakdown(partnerId: string, dim: Dim, since: string = PERIODS.month) {
   return asPartner(partnerId, (t) => t.query(`
     with cl as (
       select c.id, ${DIM_SQL[dim]} k, c.is_unique from clicks c
@@ -74,7 +81,7 @@ export async function partnerLinks(partnerId: string) {
   return asPartner(partnerId, (t) => t.query(`
     select lk.id, lk.label, lk.sub_slug, lk.code, lk.created_at, o.slug offer_slug, o.name offer_name, o.id offer_id,
       (select count(*)::int from clicks c where c.link_id = lk.id and not c.is_bot) clicks,
-      (select count(*)::int from clicks c where c.link_id = lk.id and not c.is_bot and c.ts >= date_trunc('day', now()) - interval '6 days') clicks_7d
+      (select count(*)::int from clicks c where c.link_id = lk.id and not c.is_bot and c.ts >= ((date_trunc('day', now() at time zone report_tz()) - interval '6 days') at time zone report_tz())) clicks_7d
     from links lk join partner_offer_catalog() o on o.id = lk.offer_id order by o.sort, lk.sub_slug nulls first`));
 }
 
