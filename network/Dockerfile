@@ -19,6 +19,7 @@ COPY --from=build --chown=app:app /srv/noblevant/node_modules ./node_modules
 COPY --from=build --chown=app:app /srv/noblevant/.next ./.next
 COPY --from=build --chown=app:app /srv/noblevant/public ./public
 COPY --from=build --chown=app:app /srv/noblevant/db ./db
+COPY --from=build --chown=app:app /srv/noblevant/config/catalog.json ./config/catalog.json
 COPY --from=build --chown=app:app /srv/noblevant/package.json /srv/noblevant/next.config.mjs ./
 USER app
 EXPOSE 3000

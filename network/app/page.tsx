@@ -1,243 +1,422 @@
 import Link from 'next/link';
-import { Aurora, Logo, Pill, SectionTitle } from '@/components/ui';
-import Simulator from '@/components/Simulator';
+import { Mark } from '@/components/ui';
 import ExampleDashboard from '@/components/ExampleDashboard';
-import { landingData } from '@/lib/public';
-import { fmt } from '@/lib/money';
 import { LegalFooter } from '@/components/LegalFooter';
+import { SourceIcon } from '@/components/SourceIcon';
+import { BrandLogo } from '@/components/landing/BrandLogo';
+import CategoryExplorer from '@/components/landing/CategoryExplorer';
+import EstimateSimulator from '@/components/landing/EstimateSimulator';
+import { Reveal, CountUp } from '@/components/landing/Motion';
+import LiveTicker from '@/components/landing/LiveTicker';
+import { GlassOrbit } from '@/components/illustrations/GlassOrbit';
+import { I } from '@/components/landing/Icons';
+import { landingData } from '@/lib/public';
+import { landingCatalog, EPC_CATEGORIES, netEpcRange } from '@/lib/landing-catalog';
+import { fmt } from '@/lib/money';
 
 export const dynamic = 'force-dynamic';
 
+const LANDING_DESC = 'Vetted finance offers from brands like American Express, Chase, SoFi and ZenBusiness. Your own tracked links, live clicks, and your exact payout shown up front.';
+const OG_IMG = { url: '/og.png', width: 1200, height: 630, alt: 'Get paid like a partner, not a promo code.' };
+export const metadata = {
+  description: LANDING_DESC,
+  openGraph: { description: LANDING_DESC, type: 'website', images: [OG_IMG] },
+  twitter: { card: 'summary_large_image', description: LANDING_DESC, images: ['/og.png'] },
+};
+
 const FAQ: [string, string][] = [
-  ['How much can I earn?', "It depends on your audience, your content and the offer. We don't guarantee any income. Inside, each offer shows exactly what you earn per approved action, and the simulator above gives a rough estimate. Treat it as a guess, not a promise."],
-  ['How much of the payout do I keep?', 'You keep 70% of what the advertiser pays for each approved action. We keep 30% to run tracking, advertiser partnerships, compliance review and support. The number you see on each offer is already your share.'],
-  ['When do I get paid?', 'Once the advertiser approves a conversion, it moves to approved and is paid on the next payout date. Your dashboard shows the status of every conversion, so you never have to guess.'],
-  ['Why would a conversion be declined or reversed?', "Common reasons: the person didn't finish signing up, didn't qualify, or was a duplicate. Every reversal shows in your dashboard, and you can ask us to review it."],
-  ['Do I need a big following?', 'No. We care more about whether your audience fits the offer than follower count. Small, trusted audiences often do well with finance offers.'],
-  ['What offers can I promote?', 'Finance offers such as business registration, LLC formation, business checking, high-yield savings, personal loans and debt relief. You choose what fits your audience.'],
-  ['Do I have to disclose that I earn money?', 'Yes. FTC rules require a clear disclosure like "I may earn a commission if you sign up through my link." Every offer comes with ready-to-use wording.'],
-  ["What can't I say about these offers?", "Don't promise approval, rates you haven't confirmed, or debt and credit results. Don't call anything free money or risk-free. Each offer has a short guide."],
-  ['Why is there an application and a call?', 'We keep the network small and high-trust. The call is 15 minutes to make sure the offers fit your audience and that you get set up to win.'],
-  ['Who do I contact if something looks wrong?', 'A real person on the partnerships team. Message us from your dashboard and we aim to reply within one business day.'],
+  ['How much can I earn?', "It depends on your audience, your content and the offers you choose. We don't guarantee income. Every offer inside shows exactly what you earn per approved action, and the estimator above gives a realistic range based on the network's real earnings per click."],
+  ['What exactly do I get paid for?', 'An approved action, defined per offer: a completed business registration, an approved card, a funded account, a qualified lead. Each offer card spells out what counts before you post.'],
+  ['When do I get paid?', 'Revenue posts to your dashboard the next morning, matched line by line to the advertiser network. Once a conversion is approved it is paid on the next payout date. You see the status of every conversion.'],
+  ['Why would a conversion be declined or reversed?', "The person didn't finish, didn't qualify, or was a duplicate. Every reversal shows in your dashboard with its status, and you can ask us to review it."],
+  ['Do I need a big following?', 'No. Fit matters more than size. Small, trusted audiences in business, money and side-hustle content often outperform large general ones.'],
+  ['Do I have to disclose that I earn money?', 'Yes. FTC rules require a clear disclosure such as "I may earn a commission if you sign up through my link." Every offer comes with approved wording you can copy.'],
+  ["What can't I say about these offers?", "Don't promise approval, rates you haven't confirmed, or debt and credit results. Don't call anything free money or risk-free. Each offer has a short do and don't guide."],
+  ['Why an application and a call?', 'The network is invite-only to keep offer quality and advertiser trust high. The call is 15 minutes to match you to the right offers and get you set up.'],
+  ['Who do I contact if something looks wrong?', 'A real person on the partnerships team. Message us from your dashboard; we aim to reply within one business day.'],
+];
+
+const STEPS = [
+  { n: '01', icon: I.apply, t: 'Apply in three minutes', b: 'Tell us about your audience and content. Book a 15-minute call with the partnerships team, right from the form.' },
+  { n: '02', icon: I.link, t: 'Get your links and kit', b: 'Your own tracked link for every offer, a personal creator page, QR codes, hooks, scripts and approved disclosures.' },
+  { n: '03', icon: I.payout, t: 'Post, track, get paid', b: 'Clicks show up live. Revenue posts the next morning, matched to the advertiser network. Approved earnings pay out on schedule.' },
+];
+
+const COMPARE: [string, boolean, boolean][] = [
+  ['Payout shown before you post', true, false],
+  ['One application for every offer', true, false],
+  ['Live clicks by platform (TikTok, Instagram, YouTube…)', true, false],
+  ['Revenue matched to the network every morning', true, false],
+  ['Status and reason on every conversion', true, false],
+  ['Your own branded creator page', true, false],
+  ['A named human, not a ticket queue', true, false],
 ];
 
 export default async function Landing() {
-  const { brand, offers, cohort, tiers, cutPct } = await landingData();
-  const featured = offers.filter((o) => o.featured);
-  const locked = offers.length - featured.length;
-  const simOffers = offers.filter((o) => o.netCents != null).map((o) => ({ slug: o.slug, name: o.name, netCents: o.netCents!, cvr: o.cvr }));
+  const { brand, cohort, tiers, cutPct } = await landingData();
+  const cutBps = Math.round(cutPct * 100);
+  const cat = landingCatalog(cutBps);
   const spotsLeft = Math.max(0, cohort.cap - cohort.filled);
+  const featured = cat.featured;
+  const moreInside = Math.max(0, cat.totals.offers - featured.length);
+  const wall = cat.logoWall.slice(0, 28);
+  const rowA = wall.filter((_, i) => i % 2 === 0);
+  const rowB = wall.filter((_, i) => i % 2 === 1);
+  const simCats = EPC_CATEGORIES.map((c) => ({ key: c.key, name: c.name, example: c.example, netEpc: netEpcRange(cutBps, c.gross) }));
+  const brandsLine = ['American Express', 'Chase', 'SoFi', 'ZenBusiness', 'LegalZoom'].join(', ');
 
   return (
-    <div className="grain relative">
-      <Aurora />
-      <header className="sticky top-0 z-40 border-b border-white/40 bg-pearl/70 backdrop-blur-xl">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-          <Logo name={brand.name} />
-          <nav className="flex items-center gap-2">
-            <Link href="/login" className="btn-ghost btn-sm hidden sm:inline-flex">Partner login</Link>
-            <Link href="/apply" className="btn-primary btn-sm">Apply now</Link>
+    <div className="grain relative overflow-x-clip">
+      <Backdrop />
+
+      {/* Nav */}
+      <header className="sticky top-0 z-50 px-3 pt-3 sm:px-6">
+        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between rounded-full border border-white/80 bg-white/65 pl-4 pr-2 shadow-[0_1px_0_rgba(255,255,255,.9)_inset,0_10px_30px_-18px_rgba(14,11,26,.35)] backdrop-blur-xl">
+          <Link href="/" className="inline-flex items-center gap-2.5 font-semibold tracking-tight"><Mark name={brand.name} size={30} /><span className="text-[16px]">{brand.name}</span></Link>
+          <nav className="hidden items-center gap-1 text-[14px] text-fg/70 md:flex" aria-label="Sections">
+            {[['#offers', 'Offers'], ['#earnings', 'Earnings'], ['#how', 'How it works'], ['#faq', 'FAQ']].map(([h, l]) => (
+              <a key={h} href={h} className="rounded-full px-3 py-1.5 transition hover:bg-white hover:text-fg">{l}</a>
+            ))}
           </nav>
+          <div className="flex items-center gap-1.5">
+            <Link href="/login" className="hidden rounded-full px-3.5 py-2 text-[14px] font-medium text-fg/75 hover:text-fg sm:inline-flex">Log in</Link>
+            <Link href="/apply" className="btn-primary btn-sm !min-h-[40px] !px-4">Apply now</Link>
+          </div>
         </div>
       </header>
 
       <main>
-        {/* 1. Hero */}
-        <section className="mx-auto grid max-w-6xl items-center gap-12 px-4 pb-20 pt-14 sm:px-6 lg:grid-cols-[1.1fr_1fr] lg:pt-24">
-          <div className="animate-rise">
-            <div className="label mb-5 flex items-center gap-2"><span className="h-1.5 w-1.5 rounded-full bg-uv" /> Private access · Founding cohort</div>
-            <h1 className="text-[44px] font-semibold leading-[0.98] tracking-[-0.03em] sm:text-[64px]">
-              Turn your audience into <span className="pop">real income</span> with finance offers that pay.
-            </h1>
-            <p className="mt-6 max-w-xl text-[18px] leading-relaxed text-muted">
-              One application. Vetted offers like business registration, business banking and high-yield savings. Your own tracked links,
-              your exact payout shown up front, and a dashboard that tells you what to post next.
-            </p>
-            <div className="mt-8 flex flex-wrap items-center gap-3">
-              <Link href="/apply" className="btn-primary">Apply now</Link>
-              <a href="#simulator" className="btn-ghost">Run the numbers</a>
+        {/* Hero */}
+        <section className="relative mx-auto max-w-6xl px-4 pb-16 pt-14 sm:px-6 sm:pt-20 lg:pb-24">
+          <div className="grid grid-cols-1 items-center gap-14 lg:grid-cols-[1.08fr_1fr]">
+            <div>
+              <Reveal>
+                <span className="eyebrow"><span className="pulse-dot h-1.5 w-1.5 rounded-full bg-uv" />Invite-only · Founding cohort{spotsLeft > 0 ? ` · ${spotsLeft} of ${cohort.cap} spots left` : ' · Waitlist open'}</span>
+              </Reveal>
+              <Reveal delay={60}>
+                <h1 className="display mt-6 text-ink">Get paid like a <span className="pop pr-1">partner,</span> not a promo code.</h1>
+              </Reveal>
+              <Reveal delay={120}>
+                <p className="lede mt-6 max-w-[34rem] text-fg/70">
+                  {cat.totals.offers} vetted finance offers from brands like {brandsLine}. Your own tracked links, live clicks by platform,
+                  and earnings of up to <b className="font-semibold text-fg">{fmt(cat.totals.maxNetCents)}</b> per approved action.
+                </p>
+              </Reveal>
+              <Reveal delay={180}>
+                <div className="mt-8 flex flex-wrap items-center gap-3">
+                  <Link href="/apply" className="btn-primary group !min-h-[52px] !px-7 !text-[16px]">Apply now <I.arrow className="h-4 w-4 transition group-hover:translate-x-0.5" /></Link>
+                  <a href="#offers" className="btn-ghost !min-h-[52px] !px-6 !text-[16px]">See the offers</a>
+                </div>
+                <p className="mt-4 text-[13px] text-muted">Takes 3 minutes. No fees, ever.</p>
+              </Reveal>
             </div>
-            <p className="mt-3 text-sm text-muted">Takes 3 minutes · {spotsLeft > 0 ? 'Founding cohort spots are limited' : 'Waitlist open'}</p>
-            <p className="mt-6 text-sm text-muted">
-              {featured.find((o) => o.netCents) ? <>Business Registration pays partners <b className="num text-fg">{fmt(featured.find((o) => o.netCents)!.netCents!)}</b> per approved signup, after our cut. </> : null}
-              {spotsLeft > 0 ? `${spotsLeft} of ${cohort.cap} founding spots left.` : 'Founding cohort full. Join the waitlist.'}
-            </p>
+            <Reveal delay={150}><HeroVisual /></Reveal>
           </div>
-          <div className="animate-rise [animation-delay:.15s]">
-            <div className="glass relative p-5 sm:p-6">
-              <div className="flex items-center justify-between"><div className="label">Your dashboard</div><Pill tone="good">Live</Pill></div>
-              <div className="num mt-3 text-[40px] font-semibold">$4,165<span className="text-base text-muted">.00</span></div>
-              <div className="text-sm text-muted">Net earnings this month · sample</div>
-              <div className="mt-5 flex h-24 items-end gap-1.5" aria-hidden>
-                {[30, 42, 38, 55, 48, 62, 58, 74, 66, 82, 77, 95].map((h, i) => <div key={i} className="flex-1 rounded-t bg-gradient-to-t from-uv to-iris" style={{ height: `${h}%` }} />)}
-              </div>
-              <div className="mt-5 space-y-2.5">
-                {[['Business Registration', '+$490', 'Approved'], ['Business Checking', '+$45.50', 'Pending'], ['High-Yield Savings', '+$22.40', 'Pending']].map(([a, b, c]) => (
-                  <div key={a} className="flex items-center justify-between rounded-xl border border-line/5 bg-card/70 px-3.5 py-2.5 text-sm">
-                    <span>{a}</span><span className="flex items-center gap-2"><span className="num font-semibold">{b}</span><Pill tone={c === 'Approved' ? 'good' : 'warn'}>{c}</Pill></span>
+
+          {/* Proof row */}
+          <Reveal delay={100}>
+            <dl className="mt-16 grid grid-cols-2 overflow-hidden rounded-[22px] border border-white/80 bg-white/50 backdrop-blur-xl md:grid-cols-4">
+              {[
+                [<CountUp key="a" to={cat.totals.offers} />, 'Vetted offers'],
+                [<CountUp key="b" to={cat.totals.brands} />, 'Advertiser brands'],
+                [<CountUp key="c" to={cat.totals.maxNetCents / 100} prefix="$" />, 'Top payout per action'],
+                ['Next day', 'Revenue matched to the network'],
+              ].map(([v, l], i) => (
+                <div key={i} className={`px-5 py-6 sm:px-7 ${i % 2 ? 'border-l border-line/[.07]' : ''} ${i > 1 ? 'border-t border-line/[.07] md:border-t-0' : ''} ${i === 2 ? 'md:border-l' : ''}`}>
+                  <dd className="fig text-[32px] font-semibold sm:text-[40px]">{v}</dd>
+                  <dt className="mt-1 text-[13px] text-muted">{l}</dt>
+                </div>
+              ))}
+            </dl>
+          </Reveal>
+        </section>
+
+        {/* Logo wall */}
+        <section aria-label="Advertisers in the network" className="py-6">
+          <p className="mb-6 text-center text-[13px] font-medium text-muted">Promote brands your audience already knows</p>
+          <div className="mask-x space-y-3 overflow-hidden">
+            {[rowA, rowB].map((row, r) => (
+              <div key={r} className={`marquee ${r ? 'marquee-rev' : ''}`} style={{ ['--dur' as string]: `${70 + r * 12}s` }}>
+                {[...row, ...row].map((b, i) => (
+                  <div key={i} className="mx-1.5 flex items-center gap-3 rounded-full border border-white/80 bg-white/60 py-2 pl-2 pr-5 grayscale transition hover:grayscale-0" aria-hidden={i >= row.length}>
+                    <BrandLogo name={b.name} domain={b.domain} size={30} />
+                    <span className="whitespace-nowrap text-[14px] font-medium text-fg/75">{b.name}</span>
                   </div>
                 ))}
               </div>
-              <p className="mt-4 text-[11px] text-muted">Preview with illustrative figures.</p>
-            </div>
-          </div>
-        </section>
-
-        {/* 2. How it works */}
-        <section className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
-          <SectionTitle eyebrow="How it works" title="Three steps from" pop="post" after="to payout." />
-          <div className="mt-10 grid gap-4 md:grid-cols-3">
-            {[
-              ['01', 'Apply and book a short call', 'Tell us about your audience. A 15-minute call with the partnerships team confirms the fit.'],
-              ['02', 'Get your links and content kit', 'Every offer comes with your tracked link, QR code, hooks, scripts and approved disclosure wording.'],
-              ['03', 'Post, track, get paid', 'See every click and conversion, which link works best, and exactly what you are owed.'],
-            ].map(([n, t, b]) => (
-              <div key={n} className="card">
-                <div className="num text-sm text-uv">{n}</div>
-                <h3 className="mt-3 text-lg font-semibold">{t}</h3>
-                <p className="mt-2 text-[15px] leading-relaxed text-muted">{b}</p>
-              </div>
             ))}
           </div>
         </section>
 
-        {/* 3. Featured offers */}
-        <section className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
-          <SectionTitle eyebrow="Offers" title="Offers your audience" pop="already needs." sub={`Payouts shown are your share, after our ${cutPct}% cut. Offers without a confirmed payout show their rate inside.`} />
-          <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {featured.map((o) => (
-              <article key={o.slug} className="card flex flex-col">
-                <div className="flex items-center justify-between"><span className="label">{o.vertical}</span><Pill>{o.payout_type}</Pill></div>
-                <h3 className="mt-3 text-lg font-semibold">{o.name}</h3>
-                <div className="mt-3">
-                  {o.netCents != null
-                    ? <><span className="num text-[30px] font-semibold">{fmt(o.netCents)}</span><span className="ml-1 text-sm text-muted">you earn per approval</span></>
-                    : <span className="text-sm font-medium text-muted">Payout shown inside</span>}
+        {/* Top payouts */}
+        <section id="offers" className="mx-auto max-w-6xl scroll-mt-24 px-4 py-24 sm:px-6">
+          <SectionHead eyebrow="Top payouts" title="Real offers. Real" pop="payouts." sub="What you take home per approved action, shown up front. No guessing, no applying brand by brand." />
+          <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {featured.map((o, i) => (
+              <Reveal key={o.name + i} as="article" delay={(i % 3) * 70} className="lux lift flex flex-col p-6">
+                <div className="flex items-start justify-between gap-3">
+                  <BrandLogo name={o.name} domain={o.domain} size={48} />
+                  <span className="rounded-full border border-line/10 bg-white/70 px-2.5 py-1 text-[12px] font-medium text-fg/70">{o.vertical.replace(' Services', '')}</span>
                 </div>
-                <ul className="mt-4 space-y-1.5 text-sm text-muted">{o.points.slice(0, 3).map((p) => <li key={p} className="flex gap-2"><span className="text-uv">—</span>{p}</li>)}</ul>
-              </article>
-            ))}
-            {locked > 0 && (
-              <div className="card flex flex-col items-start justify-center bg-ink text-pearl">
-                <div className="label !text-pearl/60">Private</div>
-                <div className="mt-2 text-[30px] font-semibold">+ {locked} more offer{locked === 1 ? '' : 's'} inside</div>
-                <p className="mt-2 text-sm text-pearl/70">Unlocked after approval.</p>
-                <Link href="/apply" className="btn mt-5 bg-pearl text-ink hover:bg-white">Apply now</Link>
-              </div>
-            )}
-          </div>
-        </section>
-
-        {/* 4. Simulator */}
-        <section id="simulator" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-20 sm:px-6">
-          <SectionTitle eyebrow="Earnings simulator" title="Run your" pop="own numbers." sub="Move the sliders. All math uses your net payout after our cut, on offers with a confirmed payout." />
-          <div className="mt-10"><Simulator offers={simOffers} /></div>
-        </section>
-
-        {/* 5. Scenarios */}
-        <section className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
-          <SectionTitle eyebrow="Scenarios" title="What it can look like" pop="for you." />
-          <div className="mt-10 grid gap-4 md:grid-cols-3">
-            {(() => {
-              const net = simOffers[0]?.netCents ?? 0;
-              const rows: [string, string, number, number][] = [
-                ['10K views a week', 'About 1% of viewers click your link: ~430 clicks a month.', 430, 0.01],
-                ['100K followers', 'Bio link plus 3 stories a week: ~1,500 clicks a month.', 1500, 0.02],
-                ['Going live 3x a week', 'A pinned link during lives: ~600 high-intent clicks a month.', 600, 0.03],
-              ];
-              return rows.map(([t, d, clicks, cvr]) => (
-                <div key={t} className="card">
-                  <h3 className="text-lg font-semibold">{t}</h3>
-                  <p className="mt-2 text-sm text-muted">{d}</p>
-                  <div className="mt-4 text-sm">{clicks.toLocaleString()} clicks × {(cvr * 100).toFixed(0)}% conversion × {net ? fmt(net) : 'your payout'}</div>
-                  <div className="num mt-2 text-[26px] font-semibold">{net ? fmt(Math.round(clicks * cvr * net)) : '—'}<span className="text-sm text-muted">/mo</span></div>
+                <h3 className="mt-5 text-[19px] font-semibold tracking-tight">{o.name}</h3>
+                <p className="text-[13px] text-muted">{o.action}</p>
+                <div className="mt-6 flex items-end justify-between gap-3 border-t border-line/[.07] pt-5">
+                  <div>
+                    <div className="text-[12px] text-muted">You earn</div>
+                    <div className="fig text-[36px] font-semibold leading-none">{fmt(o.netCents!)}</div>
+                  </div>
+                  <div className="text-right text-[12px] text-muted">5 a month<br /><span className="num font-semibold text-fg">{fmt(o.netCents! * 5)}</span></div>
                 </div>
-              ));
-            })()}
-          </div>
-          <p className="mt-4 text-xs text-muted">Worked examples using one offer&apos;s net payout and assumed rates. Not a prediction or promise of earnings.</p>
-        </section>
-
-        {/* 6. Example dashboard */}
-        <section className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
-          <SectionTitle eyebrow="Inside" title="A dashboard that tells you" pop="what to post next." />
-          <div className="mt-10"><ExampleDashboard /></div>
-        </section>
-
-        {/* 7. Why us */}
-        <section className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
-          <SectionTitle eyebrow="Why us" title="Built for creators," pop="not spreadsheets." />
-          <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {[
-              ['Rates up front', 'You see what each offer pays you before you post. No applying blind, no guessing.'],
-              ['One simple split', 'You keep 70%. Every offer shows your share in dollars.'],
-              ['Status on every conversion', 'Pending, approved, paid or reversed, with the reason. No black box.'],
-              ['One signup, many offers', 'No applying to each brand one by one.'],
-              ['Content and compliance kit', 'Hooks, scripts and approved disclosure wording for every offer.'],
-              ['A real human', 'A named partnerships contact, not a ticket queue.'],
-            ].map(([t, b]) => (
-              <div key={t} className="card"><h3 className="font-semibold">{t}</h3><p className="mt-2 text-sm leading-relaxed text-muted">{b}</p></div>
+              </Reveal>
             ))}
+            <Reveal as="article" className="lux-ink flex flex-col justify-between p-7 sm:col-span-2 lg:col-span-3 lg:flex-row lg:items-center">
+              <div className="flex items-start gap-5">
+                <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl border border-white/10 bg-white/5"><I.lock className="h-5 w-5 text-iris" /></span>
+                <div>
+                  <div className="text-[11px] font-semibold uppercase tracking-label text-pearl/55">Private catalog</div>
+                  <div className="mt-2 text-[34px] font-semibold leading-none tracking-[-0.035em] sm:text-[44px]">+{moreInside} more offers inside</div>
+                  <p className="mt-3 max-w-xl text-[15px] text-pearl/65">Across {cat.totals.verticals} categories: credit cards, small business loans, credit repair, gold IRAs, banking, insurance and more. Unlocked after approval.</p>
+                </div>
+              </div>
+              <Link href="/apply" className="btn mt-6 shrink-0 bg-pearl !px-6 text-ink hover:bg-white lg:mt-0">Apply to unlock</Link>
+            </Reveal>
           </div>
         </section>
 
-        {/* 8. Tiers */}
-        <section className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
-          <SectionTitle eyebrow="Tiers" title="The more you grow," pop="the better it gets." />
-          <div className="mt-10 grid gap-3 md:grid-cols-5">
+        {/* Category explorer */}
+        <section className="mx-auto max-w-6xl px-4 pb-24 sm:px-6">
+          <SectionHead eyebrow="Explore" title="Every category your audience" pop="asks about." />
+          <Reveal className="mt-10"><CategoryExplorer verticals={cat.verticals.map((v) => ({ key: v.key, name: v.name.replace(' Services', ''), upToNetCents: v.upToNetCents, count: v.count, companies: v.companies }))} /></Reveal>
+        </section>
+
+        {/* How it works */}
+        <section id="how" className="relative scroll-mt-24 border-y border-line/[.06] bg-white/35 py-24 overflow-hidden">
+          <GlassOrbit className="pointer-events-none absolute -right-32 -top-24 hidden h-[520px] w-[520px] opacity-80 lg:block" />
+          <div className="relative mx-auto max-w-6xl px-4 sm:px-6">
+            <SectionHead eyebrow="How it works" title="From application to" pop="first payout." />
+            <ol className="mt-12 grid gap-4 md:grid-cols-3">
+              {STEPS.map((s, i) => (
+                <Reveal as="li" key={s.n} delay={i * 90} className="lux p-7">
+                  <div className="flex items-center justify-between">
+                    <span className="grid h-11 w-11 place-items-center rounded-2xl bg-ink text-pearl"><s.icon className="h-5 w-5" /></span>
+                    <span className="num text-[13px] text-fg/35">{s.n}</span>
+                  </div>
+                  <h3 className="mt-6 text-[20px] font-semibold tracking-tight">{s.t}</h3>
+                  <p className="mt-2 text-[15px] leading-relaxed text-muted">{s.b}</p>
+                </Reveal>
+              ))}
+            </ol>
+          </div>
+        </section>
+
+        {/* Estimator */}
+        <section id="earnings" className="mx-auto max-w-6xl scroll-mt-24 px-4 py-24 sm:px-6">
+          <SectionHead eyebrow="Earnings estimate" title="See what your clicks are" pop="worth." sub="Pick a category and your monthly link clicks. The math uses the network's real average earnings per click, as your take-home." />
+          <Reveal className="mt-12"><EstimateSimulator categories={simCats} /></Reveal>
+        </section>
+
+        {/* Creator tools */}
+        <section className="mx-auto max-w-6xl px-4 pb-24 sm:px-6">
+          <SectionHead eyebrow="Your toolkit" title="Built like a fintech," pop="made for creators." />
+          <div className="mt-12 grid gap-4 md:grid-cols-6">
+            <Reveal className="lux p-7 md:col-span-4">
+              <Tool icon={I.link} t="Tracked links on our domain" b="A clean link for every offer, plus unlimited sub-links per platform, story or ad set. Each one tracked on its own." />
+              <div className="mt-6 space-y-2">
+                {[['TikTok bio', 'go.noblevant.com/you/zenbusiness', 'tiktok'], ['IG story', 'go.noblevant.com/you/sofi/ig-story', 'instagram'], ['YouTube', 'go.noblevant.com/you/amex/yt', 'youtube']].map(([l, u, s]) => (
+                  <div key={l} className="flex items-center gap-3 rounded-xl border border-line/[.07] bg-white/70 px-3.5 py-2.5 text-[13px]">
+                    <SourceIcon source={s} size={16} className="text-fg/70" />
+                    <span className="w-20 shrink-0 font-medium">{l}</span>
+                    <span className="num truncate text-fg/55">{u}</span>
+                  </div>
+                ))}
+              </div>
+            </Reveal>
+            <Reveal delay={80} className="lux-ink p-7 md:col-span-2">
+              <span className="grid h-11 w-11 place-items-center rounded-2xl border border-white/10 bg-white/5"><I.pulse className="h-5 w-5 text-aqua" /></span>
+              <h3 className="mt-6 text-[20px] font-semibold tracking-tight">Clicks, live</h3>
+              <p className="mt-2 text-[15px] leading-relaxed text-pearl/65">Every click lands on your dashboard the moment it happens, with the platform it came from.</p>
+              <div className="mt-6 flex flex-wrap gap-2">
+                {['tiktok', 'instagram', 'youtube', 'x', 'facebook', 'snapchat', 'email', 'google'].map((s) => (
+                  <span key={s} className="grid h-9 w-9 place-items-center rounded-xl border border-white/10 bg-white/5"><SourceIcon source={s} size={16} className="text-pearl/85" /></span>
+                ))}
+              </div>
+            </Reveal>
+            <Reveal className="lux p-7 md:col-span-2">
+              <Tool icon={I.page} t="Your creator page" b="A polished page with your photo, handles and every offer, ready for your link-in-bio." />
+            </Reveal>
+            <Reveal delay={60} className="lux p-7 md:col-span-2">
+              <Tool icon={I.shield} t="Matched to the cent" b="Revenue posts the next morning and is reconciled against the advertiser network's own report." />
+            </Reveal>
+            <Reveal delay={120} className="lux p-7 md:col-span-2">
+              <Tool icon={I.chart} t="Insights that pay" b="Plain-English tips from your own data: which link, platform and offer earns the most." />
+            </Reveal>
+          </div>
+        </section>
+
+        {/* Example dashboard */}
+        <section className="mx-auto max-w-6xl px-4 pb-24 sm:px-6">
+          <SectionHead eyebrow="Inside the dashboard" title="Know exactly what to" pop="post next." />
+          <Reveal className="mt-10"><ExampleDashboard /></Reveal>
+          
+        </section>
+
+        {/* Compare */}
+        <section className="mx-auto max-w-4xl px-4 pb-24 sm:px-6">
+          <SectionHead eyebrow="Why creators switch" title="Not another" pop="affiliate network." center />
+          <Reveal className="lux mt-10 overflow-hidden">
+            <table className="w-full text-left text-[15px]">
+              <thead>
+                <tr className="border-b border-line/[.07] text-[12px] uppercase tracking-label text-muted">
+                  <th className="px-5 py-4 font-semibold sm:px-7">What you get</th>
+                  <th className="px-3 py-4 text-center font-semibold text-ink">{brand.name}</th>
+                  <th className="px-3 py-4 pr-5 text-center font-semibold sm:pr-7">Typical network</th>
+                </tr>
+              </thead>
+              <tbody>
+                {COMPARE.map(([t, us, them]) => (
+                  <tr key={t} className="border-b border-line/[.05] last:border-0">
+                    <td className="px-5 py-4 sm:px-7">{t}</td>
+                    <td className="px-3 py-4 text-center">{us ? <I.check className="mx-auto h-5 w-5 text-uv" /> : <I.minus className="mx-auto h-5 w-5 text-fg/25" />}</td>
+                    <td className="px-3 py-4 pr-5 text-center sm:pr-7">{them ? <I.check className="mx-auto h-5 w-5 text-fg/40" /> : <I.minus className="mx-auto h-5 w-5 text-fg/25" />}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </Reveal>
+        </section>
+
+        {/* Tiers */}
+        <section className="mx-auto max-w-6xl px-4 pb-24 sm:px-6">
+          <SectionHead eyebrow="Partner tiers" title="Grow your earnings," pop="unlock more." />
+          <div className="mt-12 grid gap-3 md:grid-cols-5">
             {tiers.map((t: any, i: number) => (
-              <div key={t.name} className={`card ${i === tiers.length - 1 ? 'bg-ink text-pearl [&_.label]:text-pearl/60' : ''}`}>
-                <div className="label">Tier {i + 1}</div>
-                <div className="mt-2 font-semibold">{t.name}</div>
-                <div className="num mt-1 text-sm opacity-70">{t.min_net_cents ? `${fmt(t.min_net_cents)}+ earned` : 'Start here'}</div>
-                <p className="mt-3 text-sm opacity-80">{t.perk}</p>
-              </div>
+              <Reveal key={t.name} delay={i * 60} className={`${i === tiers.length - 1 ? 'lux-ink' : 'lux'} flex flex-col p-6`}>
+                <span className={`num text-[12px] ${i === tiers.length - 1 ? 'text-pearl/50' : 'text-fg/40'}`}>0{i + 1}</span>
+                <div className="mt-5 text-[18px] font-semibold tracking-tight">{t.name}</div>
+                <div className={`num mt-1 text-[13px] ${i === tiers.length - 1 ? 'text-pearl/60' : 'text-muted'}`}>{t.min_net_cents ? `${fmt(t.min_net_cents)}+ earned` : 'Where everyone starts'}</div>
+                <p className={`mt-4 text-[14px] leading-relaxed ${i === tiers.length - 1 ? 'text-pearl/75' : 'text-fg/70'}`}>{publicPerk(t.perk)}</p>
+              </Reveal>
             ))}
           </div>
         </section>
 
-        {/* 9. FAQ */}
-        <section className="mx-auto max-w-3xl px-4 py-20 sm:px-6">
-          <SectionTitle eyebrow="FAQ" title="Straight" pop="answers." />
-          <div className="mt-10 space-y-3">
+        {/* FAQ */}
+        <section id="faq" className="mx-auto max-w-3xl scroll-mt-24 px-4 pb-24 sm:px-6">
+          <SectionHead eyebrow="FAQ" title="Straight" pop="answers." center />
+          <div className="mt-10 space-y-2.5">
             {FAQ.map(([q, a]) => (
-              <details key={q} className="glass group p-5">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-medium">{q}<span className="text-uv transition group-open:rotate-45">+</span></summary>
-                <p className="mt-3 leading-relaxed text-muted">{a}</p>
+              <details key={q} className="lux group px-6 py-5">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-6 text-[16px] font-medium">
+                  {q}
+                  <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-line/10 text-uv transition group-open:rotate-45">+</span>
+                </summary>
+                <p className="mt-3 text-[15px] leading-relaxed text-muted">{a}</p>
               </details>
             ))}
           </div>
         </section>
 
-        {/* 10. Apply */}
-        <section className="mx-auto max-w-6xl px-4 pb-28 pt-10 sm:px-6">
-          <div className="glass relative overflow-hidden p-8 sm:p-14">
-            <div className="label">Founding cohort: {cohort.cap} spots</div>
-            <h2 className="mt-3 max-w-2xl text-[34px] font-semibold leading-tight tracking-tight sm:text-[48px]">Apply in 4 minutes, then <span className="pop">book your call</span> with the partnerships team.</h2>
-            <p className="mt-4 max-w-xl text-muted">{spotsLeft > 0 ? `${spotsLeft} of ${cohort.cap} spots are still open.` : 'The founding cohort is full. Apply to join the waitlist.'}</p>
-            <div className="mt-6"><Progress2 filled={cohort.filled} cap={cohort.cap} /></div>
-            <Link href="/apply" className="btn-primary mt-8">Apply now</Link>
-          </div>
+        {/* Final CTA */}
+        <section className="mx-auto max-w-6xl px-4 pb-28 sm:px-6">
+          <Reveal className="lux-ink p-8 sm:p-14">
+            <GlassOrbit tone="dark" className="pointer-events-none absolute -right-40 -top-40 h-[560px] w-[560px] opacity-70" />
+            <div className="relative grid grid-cols-1 items-end gap-10 lg:grid-cols-[1.3fr_1fr]">
+              <div>
+                <div className="text-[11px] font-semibold uppercase tracking-label text-pearl/55">Founding cohort · {cohort.cap} creators</div>
+                <h2 className="h2x mt-4">Your audience is already asking. <span className="font-serif font-normal italic text-iris">Get paid for it.</span></h2>
+                <p className="mt-5 max-w-lg text-[16px] text-pearl/70">Apply in three minutes, book a 15-minute call, and get your links the same day you&apos;re approved.</p>
+              </div>
+              <div>
+                <div className="flex items-baseline justify-between text-[14px]"><span className="text-pearl/60">Spots filled</span><span className="num font-semibold">{cohort.filled} / {cohort.cap}</span></div>
+                <div className="mt-3 flex gap-1" aria-label={`${cohort.filled} of ${cohort.cap} spots filled`}>
+                  {Array.from({ length: Math.min(cohort.cap, 30) }).map((_, i) => <span key={i} className={`h-2 flex-1 rounded-full ${i < cohort.filled ? 'bg-iris' : 'bg-white/10'}`} />)}
+                </div>
+                <Link href="/apply" className="btn mt-7 w-full !min-h-[54px] bg-pearl text-[16px] text-ink hover:bg-white">{spotsLeft > 0 ? 'Apply now' : 'Join the waitlist'} <I.arrow className="h-4 w-4" /></Link>
+                <p className="mt-3 text-center text-[12px] text-pearl/50">No fees. No minimum following.</p>
+              </div>
+            </div>
+          </Reveal>
         </section>
       </main>
 
       <LegalFooter brandName={brand.name} />
 
-      {/* Sticky CTA (mobile) + floating booking icon */}
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-white/50 bg-pearl/85 p-3 backdrop-blur-xl sm:hidden">
-        <Link href="/apply" className="btn-primary w-full">Apply now · 3 min</Link>
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-white/60 bg-pearl/85 p-3 backdrop-blur-xl sm:hidden">
+        <Link href="/apply" className="btn-primary w-full !min-h-[50px]">Apply now · 3 min</Link>
       </div>
-      <Link href="/apply" aria-label="Book a call with the partnerships team" className="fixed bottom-6 right-6 z-40 hidden h-14 w-14 place-items-center rounded-full bg-ink text-pearl shadow-lift transition hover:scale-105 sm:grid">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden><rect x="3" y="5" width="18" height="16" rx="3" /><path d="M3 10h18M8 3v4M16 3v4" strokeLinecap="round" /></svg>
+      <Link href="/apply" aria-label="Apply and book a call with the partnerships team" className="fixed bottom-6 right-6 z-40 hidden h-14 w-14 place-items-center rounded-full bg-ink text-pearl shadow-lift transition hover:scale-105 sm:grid">
+        <I.calendar className="h-5 w-5" />
       </Link>
     </div>
   );
+
+  function HeroVisual() {
+    const tickerCos = featured.filter((c) => c.netCents).map((c) => ({ name: c.name, domain: c.domain, netCents: c.netCents! }));
+    return (
+      <div className="relative mx-auto max-w-[520px] lg:ml-auto">
+        <div className="lux p-6 sm:p-7">
+          <div className="flex items-center justify-between">
+            <span className="text-[13px] font-medium text-fg/70">Net earnings · this month</span>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-aqua/60 px-2.5 py-1 text-[12px] font-medium text-[#06463a]"><span className="pulse-dot h-1.5 w-1.5 rounded-full bg-[#0F7B5F]" />Live</span>
+          </div>
+          <div className="fig mt-3 text-[50px] font-semibold leading-none tracking-[-0.045em]"><CountUp to={8412.6} prefix="$" decimals={2} duration={1800} /></div>
+          <div className="mt-1 text-[13px] text-good">▲ 38% vs last month</div>
+          <svg viewBox="0 0 480 120" className="mt-5 h-[110px] w-full" aria-hidden>
+            <defs>
+              <linearGradient id="hv" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#5B2EFF" stopOpacity=".28" /><stop offset="1" stopColor="#5B2EFF" stopOpacity="0" /></linearGradient>
+            </defs>
+            <path d="M0 98 C40 92 60 96 90 84 S140 70 170 74 S220 58 250 52 S300 60 330 40 S390 30 420 22 S460 14 480 8 L480 120 L0 120 Z" fill="url(#hv)" />
+            <path className="draw" d="M0 98 C40 92 60 96 90 84 S140 70 170 74 S220 58 250 52 S300 60 330 40 S390 30 420 22 S460 14 480 8" fill="none" stroke="#5B2EFF" strokeWidth="2.2" strokeLinecap="round" />
+          </svg>
+          <div className="mt-4"><LiveTicker companies={tickerCos} /></div>
+          <p className="mt-4 text-[11px] text-muted">Illustrative preview, not a real partner&apos;s results.</p>
+        </div>
+        <div className="floaty absolute -left-4 top-[250px] hidden items-center gap-2.5 rounded-2xl border border-white/80 bg-white/90 px-3.5 py-2.5 shadow-[0_18px_40px_-18px_rgba(14,11,26,.35)] backdrop-blur-xl sm:flex lg:-left-14">
+          <span className="grid h-8 w-8 place-items-center rounded-xl bg-ink text-pearl"><SourceIcon source="tiktok" size={15} /></span>
+          <div className="text-[12px] leading-tight"><div className="font-semibold">New click from TikTok</div><div className="text-muted">bio link · just now</div></div>
+        </div>
+        <div className="floaty absolute -bottom-5 -right-2 hidden items-center gap-2.5 rounded-2xl border border-white/80 bg-white/85 px-3.5 py-2.5 shadow-[0_18px_40px_-18px_rgba(14,11,26,.35)] backdrop-blur-xl [animation-delay:-3s] sm:flex lg:-right-8">
+          <span className="grid h-8 w-8 place-items-center rounded-xl bg-uv text-white"><I.check className="h-4 w-4" /></span>
+          <div className="text-[12px] leading-tight"><div className="font-semibold">Revenue matched</div><div className="text-muted">to the network report</div></div>
+        </div>
+      </div>
+    );
+  }
 }
 
-function Progress2({ filled, cap }: { filled: number; cap: number }) {
+/** Public tier perks never mention cut percentages. */
+function publicPerk(perk: string): string {
+  if (!/cut|%/i.test(perk)) return perk;
+  if (/every offer/i.test(perk)) return 'Higher payouts on every offer, plus a direct line to the team.';
+  return 'Higher payouts on your top offer, plus priority support.';
+}
+
+function SectionHead({ eyebrow, title, pop, sub, center = false }: { eyebrow: string; title: string; pop: string; sub?: string; center?: boolean }) {
   return (
-    <div className="flex max-w-md gap-1.5" aria-label={`${filled} of ${cap} spots filled`}>
-      {Array.from({ length: Math.min(cap, 30) }).map((_, i) => <span key={i} className={`h-2 flex-1 rounded-full ${i < filled ? 'bg-uv' : 'bg-line/10'}`} />)}
+    <Reveal className={center ? 'text-center' : ''}>
+      <div className={`label flex items-center gap-3 ${center ? 'justify-center' : ''}`}><span className="h-px w-6 bg-uv/60" />{eyebrow}</div>
+      <h2 className={`h2x mt-4 max-w-3xl text-ink ${center ? 'mx-auto' : ''}`}>{title} <span className="pop">{pop}</span></h2>
+      {sub && <p className={`lede mt-4 max-w-2xl text-fg/65 ${center ? 'mx-auto' : ''}`}>{sub}</p>}
+    </Reveal>
+  );
+}
+
+function Tool({ icon: Icon, t, b }: { icon: (p: { className?: string }) => React.ReactNode; t: string; b: string }) {
+  return (
+    <>
+      <span className="grid h-11 w-11 place-items-center rounded-2xl bg-ink text-pearl"><Icon className="h-5 w-5" /></span>
+      <h3 className="mt-6 text-[20px] font-semibold tracking-tight">{t}</h3>
+      <p className="mt-2 text-[15px] leading-relaxed text-muted">{b}</p>
+    </>
+  );
+}
+
+/** Quiet, anchored light — not floating blobs. Hairline grid fades out under the hero. */
+function Backdrop() {
+  return (
+    <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[1600px]">
+      <div className="hair absolute inset-0 [mask-image:radial-gradient(70%_45%_at_50%_0%,#000_20%,transparent_75%)]" />
+      <div className="absolute inset-0 bg-[radial-gradient(60%_40%_at_85%_8%,rgba(201,184,255,.55),transparent_70%),radial-gradient(45%_35%_at_8%_18%,rgba(255,210,176,.45),transparent_70%),radial-gradient(50%_30%_at_50%_60%,rgba(184,240,230,.30),transparent_70%)]" />
     </div>
   );
 }

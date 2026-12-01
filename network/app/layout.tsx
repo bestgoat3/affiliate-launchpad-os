@@ -11,11 +11,16 @@ export const dynamic = 'force-dynamic';
 
 export async function generateMetadata(): Promise<Metadata> {
   const b = await brand().catch(() => ({ name: 'Noblevant' }) as { name: string });
+  const title = `${b.name}: the private creator network for finance offers`;
+  // Site-wide default stays neutral (creator pages inherit it and must never mention payouts). The landing page sets its own.
+  const description = 'A private creator network for vetted finance offers, with tracked links and live reporting.';
   return {
-    title: { default: `${b.name}: the private creator network for finance offers`, template: `%s · ${b.name}` },
-    description: 'Promote vetted finance offers with your own tracked links, see your exact net payout, and get paid on a clear schedule.',
-    icons: { icon: '/brand-mark.svg' },
-    openGraph: { title: `${b.name}: the private creator network for finance offers`, siteName: b.name, type: 'website' },
+    metadataBase: new URL((process.env.APP_URL ?? 'http://localhost:3100').replace(/\/$/, '')),
+    title: { default: title, template: `%s · ${b.name}` },
+    description,
+    icons: { icon: [{ url: '/icon.svg', type: 'image/svg+xml' }, { url: '/icon-512.png', sizes: '512x512', type: 'image/png' }], apple: '/apple-touch-icon.png' },
+    openGraph: { title, description, siteName: b.name, type: 'website', images: [{ url: '/og.png', width: 1200, height: 630, alt: `${b.name}: get paid like a partner, not a promo code` }] },
+    twitter: { card: 'summary_large_image', title, description, images: ['/og.png'] },
   };
 }
 export const viewport: Viewport = { themeColor: '#F7F5F2', width: 'device-width', initialScale: 1 };

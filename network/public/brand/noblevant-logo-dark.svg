@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 64" role="img" aria-label="Noblevant">
+  <rect width="64" height="64" rx="18" fill="#F7F5F2"/>
+  <path d="M18 46V18h6.2l15.2 19.6V18H46v28h-6.2L24.6 26.4V46H18Z" fill="#0E0B1A"/>
+  <circle cx="49" cy="14.5" r="3.6" fill="#5B2EFF"/>
+  <text x="82" y="43" font-family="Geist, 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="30" font-weight="600" letter-spacing="-0.6" fill="#F7F5F2">Noblevant</text>
+</svg>
