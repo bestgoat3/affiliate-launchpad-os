@@ -29,20 +29,28 @@ function readRaw(): RawVertical[] {
 
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
 
-export function landingCatalog(cutBps: number): LandingCatalog {
-  if (cache && cache.cut === cutBps && Date.now() - cache.at < 5 * 60_000) return cache.data;
+type Row = { vertical: string; name: string; domain: string; action: string; netCents: number | null; netPct: number | null };
+
+/** Rows from config/catalog.json, converted to NET at the given cut. */
+function jsonRows(cutBps: number): Row[] {
+  const out: Row[] = [];
+  for (const v of readRaw()) for (const c of v.companies ?? []) {
+    out.push({ vertical: v.vertical, name: c.company, domain: c.domain, action: c.action,
+      netCents: typeof c.payout === 'number' && c.payout > 0 ? netFor(Math.round(c.payout * 100), cutBps) : null,
+      netPct: typeof c.pct === 'number' ? Math.round(c.pct * (10000 - cutBps) / 100) / 100 : null });
+  }
+  return out;
+}
+
+function assemble(rows: Row[]): LandingCatalog {
   const byName = new Map<string, CatalogVertical>();
-  for (const v of readRaw()) {
-    const key = slug(v.vertical);
-    const cur = byName.get(key) ?? { key, name: v.vertical, short: SHORT[v.vertical] ?? v.vertical, upToNetCents: 0, count: 0, companies: [] };
-    for (const c of v.companies ?? []) {
-      const netCents = typeof c.payout === 'number' && c.payout > 0 ? netFor(Math.round(c.payout * 100), cutBps) : null;
-      const netPct = typeof c.pct === 'number' ? Math.round(c.pct * (10000 - cutBps) / 100) / 100 : null;
-      if (netCents == null && netPct == null) continue; // $0 / unpriced rows are not shown publicly
-      cur.companies.push({ name: c.company, domain: c.domain, action: c.action, netCents, netPct, vertical: v.vertical });
-      cur.count++;
-      if (netCents && netCents > cur.upToNetCents) cur.upToNetCents = netCents;
-    }
+  for (const r of rows) {
+    if (!r.netCents && r.netPct == null) continue; // $0 / unpriced rows are not shown publicly
+    const key = slug(r.vertical);
+    const cur = byName.get(key) ?? { key, name: r.vertical, short: SHORT[r.vertical] ?? r.vertical, upToNetCents: 0, count: 0, companies: [] };
+    cur.companies.push({ name: r.name, domain: r.domain, action: r.action, netCents: r.netCents, netPct: r.netPct, vertical: r.vertical });
+    cur.count++;
+    if (r.netCents && r.netCents > cur.upToNetCents) cur.upToNetCents = r.netCents;
     byName.set(key, cur);
   }
   const verticals = [...byName.values()].filter((v) => v.count > 0)
@@ -66,8 +74,26 @@ export function landingCatalog(cutBps: number): LandingCatalog {
     totals: { offers: all.length, verticals: verticals.length, brands: wallSeen.size, maxNetCents: Math.max(0, ...all.map((c) => c.netCents ?? 0)) },
     verticals, featured, logoWall,
   };
+  return data;
+}
+
+/** Sync fallback: catalog from config/catalog.json. */
+export function landingCatalog(cutBps: number): LandingCatalog {
+  if (cache && cache.cut === cutBps && Date.now() - cache.at < 5 * 60_000) return cache.data;
+  const data = assemble(jsonRows(cutBps));
   cache = { at: Date.now(), cut: cutBps, data };
   return data;
+}
+
+/** Preferred: the admin-managed catalog in the database (publicCatalog, already NET); falls back to the JSON file. */
+export async function landingCatalogLive(cutBps: number): Promise<LandingCatalog> {
+  try {
+    const { publicCatalog } = await import('./public');
+    const pc = await publicCatalog();
+    const rows: Row[] = pc.verticals.flatMap((v) => v.companies.map((c) => ({ vertical: v.vertical || v.name, name: c.company, domain: c.domain, action: c.action, netCents: c.netCents, netPct: c.netPct })));
+    if (rows.length) return assemble(rows);
+  } catch { /* fall through */ }
+  return landingCatalog(cutBps);
 }
 
 /** "Amex Blue Cash Preferred" -> "American Express"-style brand names for the logo wall. */

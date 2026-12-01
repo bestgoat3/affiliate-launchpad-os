@@ -11,7 +11,7 @@ import LiveTicker from '@/components/landing/LiveTicker';
 import { GlassOrbit } from '@/components/illustrations/GlassOrbit';
 import { I } from '@/components/landing/Icons';
 import { landingData } from '@/lib/public';
-import { landingCatalog, EPC_CATEGORIES, netEpcRange } from '@/lib/landing-catalog';
+import { landingCatalogLive, EPC_CATEGORIES, netEpcRange } from '@/lib/landing-catalog';
 import { fmt } from '@/lib/money';
 
 export const dynamic = 'force-dynamic';
@@ -55,7 +55,7 @@ const COMPARE: [string, boolean, boolean][] = [
 export default async function Landing() {
   const { brand, cohort, tiers, cutPct } = await landingData();
   const cutBps = Math.round(cutPct * 100);
-  const cat = landingCatalog(cutBps);
+  const cat = await landingCatalogLive(cutBps);
   const spotsLeft = Math.max(0, cohort.cap - cohort.filled);
   const featured = cat.featured;
   const moreInside = Math.max(0, cat.totals.offers - featured.length);

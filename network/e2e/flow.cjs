@@ -118,7 +118,10 @@ function totp(secret) {
   step('guided creator profile (prefilled from application, autosave, photo fallback)');
   await page.fill('[name=password]', 'creatorpass123'); await page.fill('[name=password2]', 'creatorpass123'); await page.click('button:has-text("Create my account")');
   await page.waitForURL(/onboarding/); step('account set up from invite -> onboarding');
-  const blocked = await page.goto(B + '/app/links'); if (!page.url().includes('onboarding')) throw new Error('links not locked during onboarding'); step('links locked until onboarding done');
+  // /app has a loading.tsx, so the onboarding lock redirect is delivered in the stream (client-side); wait for it.
+  await page.goto(B + '/app/links'); await page.waitForURL(/onboarding/, { timeout: 15000 }).catch(() => { throw new Error('links not locked during onboarding: ' + page.url()); });
+  if (await page.locator('text=/go\\.noblevant|Copy link/').count()) throw new Error('links content rendered before onboarding');
+  step('links locked until onboarding done');
   await page.fill('[name=signature]', 'Erin Test'); await page.check('[name=agree]'); await submit('button:has-text("Sign agreement")');
   // Profile is already done when the creator came through the guided invite profile.
   if (await page.locator('button:has-text("Save profile")').count()) await submit('button:has-text("Save profile")');
@@ -138,14 +141,15 @@ function totp(secret) {
   await page.waitForSelector('text=Requested', { timeout: 15000 });
   step('marketplace shows companies + estimates; Request access changes state');
   await page.goto(B + '/app/links'); await page.fill('[name=label]', 'TikTok bio'); await page.click('button:has-text("Create link")'); await page.waitForURL(/added=1/);
-  if (!(await page.textContent('body')).includes('TikTok bio')) throw new Error('sub-link missing'); step('partner pages + sub-link with QR');
+  await page.waitForSelector('text=TikTok bio', { timeout: 15000 }).catch(async () => { throw new Error('sub-link missing: ' + page.url() + ' :: ' + (await page.textContent('body')).replace(/\s+/g, ' ').slice(0, 900)); }); step('partner pages + sub-link with QR');
   const body = await page.textContent('body');
   if (/gross|platform fee of|cut_bps/i.test(await page.content()) && /\$700/.test(body)) throw new Error('gross leaked to partner');
   const adm = await page.goto(B + '/admin'); if (!page.url().includes('/app')) throw new Error('partner reached admin'); step('partner cannot open admin');
 
   // 4b. Creator profile page: socials, views, CTA clicks through the tracked link, source attribution
   await page.goto(B + '/app/links');
-  const profileUrl = (await page.locator('section[aria-label="Your profile page"] code').innerText()).trim();
+  const profileUrl = (await page.locator('code', { hasText: '/c/' }).first().innerText()).trim();
+  if (await page.locator('summary:has-text("Edit socials")').count()) await page.locator('summary:has-text("Edit socials")').first().click();
   const slug = profileUrl.split('/c/')[1];
   await page.selectOption('[name=social_platform_0]', 'instagram'); await page.fill('[name=social_handle_0]', '@erin.money');
   await submit('button:has-text("Save socials")');
@@ -176,8 +180,8 @@ function totp(secret) {
   await new Promise((r) => setTimeout(r, 800)); // click rows are written right after the redirect
   await page.goto(B + '/app/stats?tab=source');
   const ts = await page.locator('[data-testid=traffic-sources]').innerText();
-  const tiktokRow = ts.split('\n').find((l) => l.startsWith('TikTok')) ?? '';
-  if (!tiktokRow || Number((tiktokRow.match(/TikTok\s+(\d+)/) ?? [])[1]) < CTAS) throw new Error('TikTok clicks not attributed: ' + ts.slice(0, 300));
+  const tiktokClicks = Number((await page.locator('[data-testid=traffic-sources] tr', { hasText: 'TikTok' }).first().locator('td').nth(1).innerText().catch(() => '0')).replace(/[^0-9]/g, ''));
+  if (tiktokClicks < CTAS) throw new Error('TikTok clicks not attributed: ' + ts.slice(0, 300));
   step('clicks attributed to TikTok in the traffic sources table');
 
   // 5. Mobile landing

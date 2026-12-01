@@ -22,7 +22,7 @@ export function BrandLogo({ name, domain, size = 40, className = '' }: { name: s
         // eslint-disable-next-line @next/next/no-img-element
         <img
           ref={img}
-          src={`https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=128`}
+          src={`/api/logo/${encodeURIComponent(domain.toLowerCase().replace(/^www\./, ""))}`}
           alt=""
           width={size}
           height={size}
