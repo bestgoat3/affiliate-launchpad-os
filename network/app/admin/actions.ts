@@ -116,6 +116,8 @@ export async function updatePartner(fd: FormData) {
     clearLinkCache();
   } else if (op === 'notes') {
     await q(`update partners set notes=$2, compliance_status=$3 where id=$1`, [id, s(fd, 'notes', 5000), s(fd, 'compliance_status', 40) || 'ok']);
+  } else if (op === 'sms') {
+    await q(`update partners set sms_opt_in=$2 where id=$1`, [id, fd.get('sms_opt_in') === 'on']);
   } else if (op === 'tier') {
     await q(`update partners set tier=$2 where id=$1`, [id, s(fd, 'tier', 40)]);
   } else if (op === 'access') {

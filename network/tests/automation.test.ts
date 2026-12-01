@@ -10,9 +10,11 @@ import { abmStaleAlert } from '../lib/jobs';
 describe('in-process scheduler', () => {
   it('hourly at :05 and daily from 07:00 Los Angeles', () => {
     // 2026-12-01 15:04Z = 07:04 PST -> daily due, hourly not yet (minute < 5)
-    expect(duePeriods(new Date('2026-12-01T15:04:00Z'))).toEqual([{ kind: 'daily', period: '2026-12-01' }]);
-    expect(duePeriods(new Date('2026-12-01T15:05:00Z'))).toEqual([{ kind: 'hourly', period: '2026-12-01T07' }, { kind: 'daily', period: '2026-12-01' }]);
-    expect(duePeriods(new Date('2026-12-01T14:30:00Z'))).toEqual([{ kind: 'hourly', period: '2026-12-01T06' }]);
+    // (The nightly backup period is always present: see tests/backup-broadcast.test.ts.)
+    const jobs = (d: string) => duePeriods(new Date(d)).filter((x) => x.kind !== 'nightly');
+    expect(jobs('2026-12-01T15:04:00Z')).toEqual([{ kind: 'daily', period: '2026-12-01' }]);
+    expect(jobs('2026-12-01T15:05:00Z')).toEqual([{ kind: 'hourly', period: '2026-12-01T07' }, { kind: 'daily', period: '2026-12-01' }]);
+    expect(jobs('2026-12-01T14:30:00Z')).toEqual([{ kind: 'hourly', period: '2026-12-01T06' }]);
     expect(laParts(new Date('2026-07-01T14:05:00Z'))).toMatchObject({ date: '2026-07-01', hour: 7 }); // PDT
   });
 

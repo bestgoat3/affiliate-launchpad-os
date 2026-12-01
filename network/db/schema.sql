@@ -727,7 +727,7 @@ create index if not exists audit_log_at on audit_log(at desc);
 create index if not exists fraud_flags_open on fraud_flags(status) where status = 'open';
 create index if not exists page_events_partner_ts on page_events(partner_id, ts);
 
--- ============ Advertiser insights: shareable media kits + weekly network snapshots ============
+-- ============ Advertiser insights: shareable media kits + weekly network snapshots =====
 create table if not exists media_kits (
   id uuid primary key default gen_random_uuid(),
   token_hash text not null unique,     -- sha256 of the share token; the token itself is shown once
@@ -766,3 +766,68 @@ do $$ begin
 exception when duplicate_object then null; end $$;
 create unique index if not exists bookings_one_live_coaching on bookings(partner_id) where status = 'booked' and kind = 'coaching';
 create index if not exists bookings_partner on bookings(partner_id) where partner_id is not null;
+=======
+-- ============ Nightly backup + partner broadcasts (admin only; app_partner has no grants on these) ============
+alter table emails add column if not exists text_body text;
+create table if not exists backups (
+  id uuid primary key default gen_random_uuid(),
+  taken_at timestamptz not null default now(),
+  data jsonb not null
+);
+create index if not exists backups_taken on backups(taken_at desc);
+alter table backups enable row level security;
+revoke all on backups from app_partner;
+
+-- SMS consent: only partners who opted in can receive SMS broadcasts. Not granted to app_partner.
+alter table partners add column if not exists sms_opt_in boolean not null default false;
+
+create table if not exists broadcasts (
+  id uuid primary key default gen_random_uuid(),
+  channel text not null default 'email' check (channel in ('email','sms')),
+  subject text not null default '',
+  body text not null,
+  segment jsonb not null default '{}',
+  status text not null default 'draft' check (status in ('draft','queued','done','cancelled')),
+  total integer not null default 0,
+  created_by uuid,
+  created_at timestamptz not null default now(),
+  queued_at timestamptz,
+  finished_at timestamptz
+);
+-- One row per recipient: the unique key makes a broadcast idempotent per partner (re-queueing never double-sends).
+create table if not exists broadcast_recipients (
+  id bigserial primary key,
+  broadcast_id uuid not null references broadcasts(id) on delete cascade,
+  partner_id uuid not null references partners(id) on delete cascade,
+  to_addr text not null,
+  status text not null default 'queued' check (status in ('queued','sending','sent','failed')),
+  email_id uuid,
+  error text,
+  claimed_at timestamptz,
+  sent_at timestamptz,
+  unique (broadcast_id, partner_id)
+);
+create index if not exists broadcast_recipients_queue on broadcast_recipients(id) where status = 'queued';
+create index if not exists broadcast_recipients_sent on broadcast_recipients(sent_at);
+alter table broadcasts enable row level security;
+alter table broadcast_recipients enable row level security;
+revoke all on broadcasts from app_partner;
+revoke all on broadcast_recipients from app_partner;
+
+-- Backup + broadcast hardening.
+-- Nightly backups carry their period (report-timezone date) so a retry reuses the stored snapshot instead of
+-- storing (and pruning) another one; manual backups have no period and are retained separately.
+alter table backups add column if not exists period text;
+create unique index if not exists backups_period on backups(period) where period is not null;
+-- Recipients whose partner became ineligible (removed, demo, SMS opt-out) after queueing are 'skipped', never sent.
+do $$ begin
+  if not exists (select 1 from pg_constraint where conname = 'broadcast_recipients_status_check'
+      and pg_get_constraintdef(oid) like '%skipped%') then
+    alter table broadcast_recipients drop constraint if exists broadcast_recipients_status_check;
+    alter table broadcast_recipients add constraint broadcast_recipients_status_check check (status in ('queued','sending','sent','failed','skipped'));
+  end if;
+end $$;
+-- A claim without finished_at whose run died (deploy, OOM) can be taken over once it is stale. Claims that
+-- existed before this column was added are treated as finished (the default fills them once, then is dropped).
+alter table job_claims add column if not exists finished_at timestamptz default now();
+alter table job_claims alter column finished_at drop default;

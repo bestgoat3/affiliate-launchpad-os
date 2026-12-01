@@ -52,7 +52,7 @@ function details(lines: string[]): string {
  * Branded, mobile-first HTML email. Body is plain text: blank-line paragraphs, "[button: Label | url]"
  * (first button primary, later ones secondary), numbered steps, and "Label: value" detail blocks.
  */
-export function renderEmail(brandName: string, body: string, opts: { preheader?: string; footerEmail?: string } = {}): string {
+export function renderEmail(brandName: string, body: string, opts: { preheader?: string; footerEmail?: string; footerNote?: string; appendix?: string } = {}): string {
   const paras = body.split(/\n{2,}/).map((p) => p.trim()).filter(Boolean);
   let firstButton = true;
   const blocks = paras.map((para, idx) => {
@@ -90,11 +90,12 @@ export function renderEmail(brandName: string, body: string, opts: { preheader?:
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
 <tr><td style="height:4px;line-height:4px;font-size:0;background:${C.uv};background-image:linear-gradient(90deg,${C.uv},${C.iris});border-radius:18px 18px 0 0">&nbsp;</td></tr>
 <tr><td class="em-pad" style="padding:30px 36px 14px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${blocks}
-<tr><td class="em-body" style="padding:4px 0 10px;font-family:${FONT};font-size:15px;line-height:1.6;color:${C.body}">The ${esc(brandName)} partnerships team</td></tr></table></td></tr>
+<tr><td class="em-body" style="padding:4px 0 10px;font-family:${FONT};font-size:15px;line-height:1.6;color:${C.body}">The ${esc(brandName)} partnerships team</td></tr>${opts.appendix ? `
+<tr><td style="padding:8px 0 10px"><pre style="margin:0;white-space:pre-wrap;word-break:break-all;font-family:Menlo,Consolas,monospace;font-size:10px;line-height:1.4;color:${C.muted}">${esc(opts.appendix)}</pre></td></tr>` : ''}</table></td></tr>
 </table></td></tr>
 <tr><td class="em-muted" style="padding:20px 10px 0;font-family:${FONT};font-size:12px;line-height:1.6;color:${C.muted};text-align:center">
 ${esc(brandName)} &middot; Creator partnerships${opts.footerEmail ? ` &middot; <a href="mailto:${esc(opts.footerEmail)}" style="color:${C.muted};text-decoration:underline">${esc(opts.footerEmail)}</a>` : ''}<br>
-You&rsquo;re receiving this because you applied to or partner with ${esc(brandName)}. Earnings depend on your audience and are never guaranteed.<br>&copy; ${year} ${esc(brandName)}</td></tr>
+${opts.footerNote ? esc(opts.footerNote) : `You&rsquo;re receiving this because you applied to or partner with ${esc(brandName)}.`} Earnings depend on your audience and are never guaranteed.<br>&copy; ${year} ${esc(brandName)}</td></tr>
 </table></td></tr></table></body></html>`;
 }
 
@@ -104,22 +105,40 @@ You&rsquo;re receiving this because you applied to or partner with ${esc(brandNa
  */
 export interface EmailAttachment { filename: string; content: string; contentType: string }
 
-export async function sendEmail(template: string, to: string, vars: Record<string, string> = {}, relatedId?: string, opts: { attachments?: EmailAttachment[] } = {}): Promise<string> {
+export interface SendOpts {
+  attachments?: EmailAttachment[]; text?: string; footerNote?: string; appendix?: string;
+  /**
+   * Sensitive payloads (the nightly backup): the full message is sent, but the emails log keeps only the html
+   * without the appendix, attachment names without their content, and this text instead of `text`.
+   */
+  redactStored?: { text?: string };
+}
+
+export async function sendEmail(template: string, to: string, vars: Record<string, string> = {}, relatedId?: string, opts: SendOpts = {}): Promise<string> {
   const t = await one<{ subject: string; body: string }>(`select subject, body from email_templates where key=$1`, [template]);
   if (!t) throw new Error(`Unknown email template ${template}`);
+  return sendRendered(template, to, t.subject, t.body, vars, relatedId, opts);
+}
+
+/** Send an email from a subject + body written in the template syntax (used by templates and broadcasts). */
+export async function sendRendered(template: string, to: string, subjectTpl: string, bodyTpl: string, vars: Record<string, string> = {}, relatedId?: string, opts: SendOpts = {}): Promise<string> {
   const b = await brand();
   const all = { brand: b.name, app_url: appUrl() + '/app', booking_url: appUrl() + '/apply', ...vars };
-  const subject = fill(t.subject, all);
-  const html = renderEmail(b.name, fill(t.body, all), { footerEmail: b.support_email });
+  const subject = fill(subjectTpl, all);
+  const html = renderEmail(b.name, fill(bodyTpl, all), { footerEmail: b.support_email, footerNote: opts.footerNote, appendix: opts.appendix });
   const attachments = opts.attachments ?? [];
-  const row = (await q<{ id: string }>(`insert into emails(to_email, template, subject, html, status, related_id, attachments) values ($1,$2,$3,$4,'queued',$5,$6) returning id`,
-    [to, template, subject, html, relatedId ?? null, JSON.stringify(attachments.map((a) => ({ filename: a.filename, content_type: a.contentType, content: a.content })))]))[0];
+  const red = opts.redactStored;
+  const storedHtml = red ? renderEmail(b.name, fill(bodyTpl, all), { footerEmail: b.support_email, footerNote: opts.footerNote }) : html;
+  const storedAtt = attachments.map((a) => ({ filename: a.filename, content_type: a.contentType, ...(red ? { redacted: true } : { content: a.content }) }));
+  const row = (await q<{ id: string }>(`insert into emails(to_email, template, subject, html, status, related_id, attachments, text_body) values ($1,$2,$3,$4,'queued',$5,$6,$7) returning id`,
+    [to, template, subject, storedHtml, relatedId ?? null, JSON.stringify(storedAtt), (red ? red.text : opts.text) ?? null]))[0];
   if (process.env.RESEND_API_KEY) {
     try {
       const r = await fetch('https://api.resend.com/emails', {
         method: 'POST',
         headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ from: process.env.EMAIL_FROM ?? `${b.name} Partnerships <partners@${b.domain}>`, reply_to: process.env.EMAIL_REPLY_TO ?? b.support_email, to, subject, html,
+          ...(opts.text ? { text: opts.text } : {}),
           // Calendar invites: Gmail / Google Calendar read a text/calendar; method=REQUEST attachment and add the event.
           ...(attachments.length ? { attachments: attachments.map((a) => ({ filename: a.filename, content: Buffer.from(a.content, 'utf8').toString('base64'), content_type: a.contentType })) } : {}) }),
       });

@@ -128,6 +128,7 @@ export async function acceptInvite(token: string, opts: { email: string; passwor
         JSON.stringify(socials), JSON.stringify(profileRest), JSON.stringify({ ...onboarding, last_activity_at: new Date().toISOString(), step: 'agreement' })]))[0];
     // Photo: uploaded during the invite steps -> moves to the partner; otherwise the Instagram picture.
     const moved = (await t.query(`update avatars set key=$2, updated_at=now() where key=$1 returning key`, [`invite:${inv.id}`, `partner:${partner.id}`])).length > 0;
+    if (prof.sms_opt_in === true) await t.query(`update partners set sms_opt_in=true where id=$1`, [partner.id]);
     const avatar = moved ? `/api/avatar/${partner.id}` : fallbackAvatar(socials);
     if (avatar) await t.query(`update partners set avatar_url=$2 where id=$1`, [partner.id, avatar]);
     await t.query(`update invites set progress = progress || jsonb_build_object('step','account_created','step_name','Account created'), last_activity_at=now() where id=$1`, [inv.id]);

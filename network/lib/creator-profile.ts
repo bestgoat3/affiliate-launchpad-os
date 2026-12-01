@@ -25,6 +25,7 @@ export interface CreatorProfile {
   niche?: string; audience_age?: string[]; audience_location?: string; interests?: string; content_styles?: string[];
   experience?: string; networks_used?: string; offer_categories?: string[]; hours_per_week?: number | null; goal_90d?: string;
   photo?: 'uploaded' | 'skipped';
+  sms_opt_in?: boolean;
 }
 
 export const STEPS = [
@@ -63,7 +64,7 @@ export function readStep(step: StepId, fd: FormData, verticals: string[]): Creat
     case 'about': {
       const country = clean(fd.get('country'), 60) || 'United States';
       return { legal_name: clean(fd.get('legal_name'), 120), display_name: clean(fd.get('display_name'), 60), phone: clean(fd.get('phone'), 30).replace(/[^\d+()\-\s]/g, ''),
-        country, state: country === 'United States' ? clean(fd.get('state'), 2).toUpperCase() : '' };
+        country, state: country === 'United States' ? clean(fd.get('state'), 2).toUpperCase() : '', sms_opt_in: fd.get('sms_opt_in') === 'on' };
     }
     case 'socials': {
       const socials: Social[] = [];

@@ -98,7 +98,11 @@ export const DEFAULT_TEMPLATES: Record<string, { subject: string; body: string }
   },
   // Read by the weekly pitch-deck research task from Gmail: keep the subject prefix and the JSON markers stable.
   weekly_network_report: { subject: '{{brand}} weekly network report — week of {{week}}', body: `{{report}}\n\n[button: Open insights | {{insights_url}}]` },
-  owner_alert: { subject: '{{title}}', body: `{{message}}\n\n[button: Open admin | {{app_url}}/admin]` },
+  nightly_backup: {
+    subject: '{{brand}} nightly backup — {{date}}',
+    body: `Nightly backup for {{date}}\n\nEverything on every creator as of {{taken_at}}: earnings, balances, clicks and contact details. The full data is attached (creators.csv, totals.csv, backup.json) and repeated as JSON at the bottom of this email.\n\n{{summary}}\n\n[button: Open backups | {{admin_url}}]\n\nRevenue counts posted earnings only, matched to the network's daily report ({{tz}} days).`,
+  },
+  owner_alert: { subject: '{{title}}',body: `{{message}}\n\n[button: Open admin | {{app_url}}/admin]` },
   verify_email: { subject: 'Confirm your email', body: `Confirm your email to continue your {{brand}} application.\n\n[button: Confirm email | {{url}}]` },
   password_reset: { subject: 'Reset your password', body: `Use this link to set a new password. It expires in 1 hour.\n\n[button: Reset password | {{url}}]` },
 };

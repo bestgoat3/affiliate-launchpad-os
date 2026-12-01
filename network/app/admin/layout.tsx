@@ -25,10 +25,12 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       { href: '/admin/offers', label: 'Offers', icon: 'offers' },
       { href: '/admin/requests', label: 'Offer requests', icon: 'bolt', badge: reqs ?? 0 },
       { href: '/admin/comparison', label: 'Comparison pages', icon: 'offers' },
+      { href: '/admin/broadcast', label: 'Broadcast', icon: 'broadcast' },
     ] },
     { title: 'Money', items: [
       { href: '/admin/payouts', label: 'Payouts', icon: 'payouts' },
       { href: '/admin/sync', label: 'Sync health', icon: 'sync', badge: c?.flags ?? 0 },
+      { href: '/admin/backup', label: 'Backup', icon: 'backup' },
     ] },
     { title: 'System', items: [
       { href: '/admin/emails', label: 'Emails', icon: 'emails' },
