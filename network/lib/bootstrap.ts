@@ -142,7 +142,7 @@ const EXTRA: Extra[] = [
   ['payroll-software', 'Payroll Software (ADP)', 'Payroll Software', 'Business', 'CPL', 10000, null, null, false, 'A qualified payroll software demo request.'],
 ];
 
-// Verticals that exist only in Karl's payout sheets (config/catalog.json), not yet as ABM campaigns we seeded.
+// Verticals that exist only in Karl's payout sheets (not yet approved for on the network: network_status 'request') (config/catalog.json), not yet as ABM campaigns we seeded.
 const SHEET_OFFERS: Record<string, { name: string; vertical: string; payout_type: string; event: string; points: string[] }> = {
   'make-money': { name: 'Make Money Apps', vertical: 'Side Income', payout_type: 'CPI', event: 'An app install or first qualifying action.', points: ['Earn rewards for games, cash back and simple tasks', 'Free to download', 'Works on iPhone and Android'] },
   'paid-surveys': { name: 'Paid Surveys', vertical: 'Side Income', payout_type: 'CPA', event: 'A completed signup on a survey platform.', points: ['Free to join', 'Get paid for sharing your opinion', 'Cash out with gift cards or PayPal'] },
@@ -171,8 +171,8 @@ export async function seedCatalog(d: Q, catalog: CatalogFile = loadCatalog()): P
       const url = offerUrl(v.offer_slug);
       await d.query(
         `insert into offers (slug, name, vertical, payout_type, gross_payout_cents, payout_is_estimate, destination_url, conversion_event,
-           key_points, disclosure, est_cvr, featured, sort, rules, visible)
-         values ($1,$2,$3,$4,$5,false,$6,$7,$8,$9,0.03,false,$10,$11,$12) on conflict (slug) do nothing`,
+           key_points, disclosure, est_cvr, featured, sort, rules, visible, network_status)
+         values ($1,$2,$3,$4,$5,false,$6,$7,$8,$9,0.03,false,$10,$11,$12,'request') on conflict (slug) do nothing`,
         [v.offer_slug, meta.name, meta.vertical, meta.payout_type, maxGross, url, meta.event, JSON.stringify(meta.points), STD_DISCLOSURE, sort++,
           'Disclose the partnership in every post (#ad or "paid partner"). No income or approval guarantees. No paying people to sign up.', url !== ''],
       );

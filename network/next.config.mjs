@@ -12,7 +12,7 @@ const securityHeaders = [
       "default-src 'self'",
       "script-src 'self' 'unsafe-inline'",
       "style-src 'self' 'unsafe-inline'",
-      "img-src 'self' data: blob: https://unavatar.io",
+      "img-src 'self' data: blob: https://unavatar.io https://www.google.com https://*.gstatic.com",
       "font-src 'self' data:",
       "connect-src 'self'",
       "frame-src 'self'",
