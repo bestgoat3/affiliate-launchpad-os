@@ -49,7 +49,7 @@ function Slider({ label, value, min, max, step, onChange, fmt, small }: { label:
         <label htmlFor={id} className={small ? 'text-sm' : 'font-medium'}>{label}</label>
         <span className="num text-sm font-semibold">{fmt(value)}</span>
       </div>
-      <input id={id} type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} className="w-full accent-[#5B2EFF]" />
+      <input id={id} type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} className="h-11 w-full cursor-pointer accent-[#5B2EFF]" />
     </div>
   );
 }

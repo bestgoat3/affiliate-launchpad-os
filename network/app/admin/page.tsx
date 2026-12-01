@@ -18,14 +18,21 @@ const RANGES = [['today', 'Today'], ['week', 'Week'], ['month', 'Month'], ['quar
 
 /** Last 30 days per day in the report timezone: posted revenue/profit/conversions + live clicks. */
 async function daily(demo: boolean): Promise<DayPoint[]> {
-  const rows = await q(`with d as (
-      select generate_series((now() at time zone report_tz())::date - 29, (now() at time zone report_tz())::date, interval '1 day')::date as day)
-    select to_char(d.day, 'YYYY-MM-DD') as day,
-      coalesce((select count(*) from clicks c where not c.is_bot and c.is_demo=$1 and (c.ts at time zone report_tz())::date = d.day),0)::int clicks,
-      coalesce((select sum(l.gross_cents) from posted_ledger l where l.is_demo=$1 and l.status <> 'reversed' and (l.occurred_at at time zone report_tz())::date = d.day),0)::int gross,
-      coalesce((select sum(l.platform_cents) from posted_ledger l where l.is_demo=$1 and l.status <> 'reversed' and (l.occurred_at at time zone report_tz())::date = d.day),0)::int profit,
-      coalesce((select count(*) from posted_ledger l where l.is_demo=$1 and l.kind='commission' and l.status <> 'reversed' and (l.occurred_at at time zone report_tz())::date = d.day),0)::int conversions
-    from d order by d.day`, [demo]);
+  // One pass per table over a sargable 30-day window (index on ts / occurred_at), grouped by local day.
+  // The previous version ran 4 correlated subqueries per day and called report_tz() per row (~0.8s).
+  const rows = await q(`with tz as (select report_tz() as z),
+      b as (select ((now() at time zone (select z from tz))::date - 29) as d0, (now() at time zone (select z from tz))::date as d1),
+      w as (select (b.d0::timestamp at time zone (select z from tz)) as t0 from b),
+      d as (select generate_series(b.d0, b.d1, interval '1 day')::date as day from b),
+      c as (select (ts at time zone (select z from tz))::date as day, count(*)::int n
+            from clicks where not is_bot and is_demo=$1 and ts >= (select t0 from w) group by 1),
+      l as (select (occurred_at at time zone (select z from tz))::date as day,
+              sum(gross_cents)::bigint gross, sum(platform_cents)::bigint profit,
+              count(*) filter (where kind='commission')::int conv
+            from posted_ledger where is_demo=$1 and status <> 'reversed' and occurred_at >= (select t0 from w) group by 1)
+    select to_char(d.day, 'YYYY-MM-DD') as day, coalesce(c.n,0)::int clicks, coalesce(l.gross,0)::int gross,
+      coalesce(l.profit,0)::int profit, coalesce(l.conv,0)::int conversions
+    from d left join c on c.day=d.day left join l on l.day=d.day order by d.day`, [demo]);
   return rows.map((r: any) => ({ day: r.day, gross: r.gross, profit: r.profit, clicks: r.clicks, conversions: r.conversions }));
 }
 

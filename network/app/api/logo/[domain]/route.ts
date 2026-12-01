@@ -27,8 +27,9 @@ export async function GET(_req: NextRequest, ctx: { params: Promise<{ domain: st
     inFlight.add(d);
     void refreshLogo(d).catch(() => undefined).finally(() => inFlight.delete(d));
   }
-  // Not cached yet: serve Google's 256px icon for now; the cached high-res logo takes over on later loads.
-  return NextResponse.redirect(`https://www.google.com/s2/favicons?domain=${encodeURIComponent(d)}&sz=256`, { status: 302, headers: { 'cache-control': 'no-store' } });
+  // Not cached yet: no third-party hotlink. The logo components show their monogram on 404, and the
+  // cached high-res logo (fetched above in the background) takes over on later loads.
+  return new NextResponse(null, { status: 404, headers: { 'cache-control': 'no-store' } });
 }
 
 function decodeURIComponentSafe(s: string): string { try { return decodeURIComponent(s); } catch { return ''; } }

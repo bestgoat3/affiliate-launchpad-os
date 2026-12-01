@@ -17,6 +17,17 @@ interface Driver extends Q {
 
 const g = globalThis as unknown as { __db?: Promise<Driver> };
 
+// DB_SLOW_MS=<n> logs any top-level query slower than n ms (performance tuning; off by default).
+const SLOW_MS = Number(process.env.DB_SLOW_MS ?? 0);
+async function timed<T>(sql: string, run: () => Promise<T>): Promise<T> {
+  if (!SLOW_MS) return run();
+  const t0 = performance.now();
+  try { return await run(); } finally {
+    const ms = performance.now() - t0;
+    if (ms >= SLOW_MS) console.log(`[db slow] ${ms.toFixed(0)}ms ${sql.replace(/\s+/g, ' ').slice(0, 220)}`);
+  }
+}
+
 async function makePglite(): Promise<Driver> {
   const { PGlite } = await import('@electric-sql/pglite');
   const dir = process.env.PGLITE_DIR ?? path.join(process.cwd(), 'data', 'pglite');
@@ -35,7 +46,7 @@ async function makePglite(): Promise<Driver> {
     return run;
   };
   return {
-    query: (sql, params = []) => serial(async () => (await db.query(sql, params as any[])).rows as any[]),
+    query: (sql, params = []) => serial(() => timed(sql, async () => (await db.query(sql, params as any[])).rows as any[])),
     exec: (sql) => serial(async () => { await db.exec(sql); }),
     close: async () => { await chain; await db.close(); },
     tx: (fn) => serial(() => db.transaction(async (t) => fn({ query: async (s, p = []) => (await t.query(s, p as any[])).rows as any[] }))),
@@ -47,7 +58,7 @@ async function makePg(): Promise<Driver> {
   const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 10,
     ssl: /localhost|127\.0\.0\.1/.test(process.env.DATABASE_URL!) ? undefined : { rejectUnauthorized: false } });
   return {
-    query: async (sql, params = []) => (await pool.query(sql, params as any[])).rows,
+    query: (sql, params = []) => timed(sql, async () => (await pool.query(sql, params as any[])).rows),
     exec: async (sql) => { await pool.query(sql); },
     close: () => pool.end(),
     tx: async (fn) => {

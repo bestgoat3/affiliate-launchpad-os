@@ -14,7 +14,7 @@ export function FlowFrame({ brandName, right, children, aside, width = 'md' }: {
       <header className="sticky top-0 z-30 border-b border-line/[0.06] bg-pearl/70 backdrop-blur-xl supports-[backdrop-filter]:bg-pearl/55">
         <div className={`mx-auto flex h-16 ${max} items-center justify-between px-4 sm:px-6`}>
           <Logo name={brandName} />
-          <div className="text-sm">{right}</div>
+          <div className="text-sm [&>a]:inline-flex [&>a]:min-h-[44px] [&>a]:items-center [&>a]:px-1">{right}</div>
         </div>
       </header>
       <main className={`mx-auto ${max} px-4 pb-24 pt-8 sm:px-6 sm:pt-12`}>

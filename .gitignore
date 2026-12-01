@@ -43,3 +43,4 @@ network/e2e/emails/
 
 # Agent worktrees
 .claude/worktrees/
+network/.next-*/

@@ -337,7 +337,7 @@ export default async function Landing() {
               </div>
               <div>
                 <div className="flex items-baseline justify-between text-[14px]"><span className="text-pearl/60">Spots filled</span><span className="num font-semibold">{cohort.filled} / {cohort.cap}</span></div>
-                <div className="mt-3 flex gap-1" aria-label={`${cohort.filled} of ${cohort.cap} spots filled`}>
+                <div className="mt-3 flex gap-1" role="progressbar" aria-valuemin={0} aria-valuemax={cohort.cap} aria-valuenow={cohort.filled} aria-label={`${cohort.filled} of ${cohort.cap} spots filled`}>
                   {Array.from({ length: Math.min(cohort.cap, 30) }).map((_, i) => <span key={i} className={`h-2 flex-1 rounded-full ${i < cohort.filled ? 'bg-iris' : 'bg-white/10'}`} />)}
                 </div>
                 <Link href="/apply" className="btn mt-7 w-full !min-h-[54px] bg-pearl text-[16px] text-ink hover:bg-white">{spotsLeft > 0 ? 'Apply now' : 'Join the waitlist'} <I.arrow className="h-4 w-4" /></Link>
