@@ -103,16 +103,19 @@ export async function ingestConversion(input: IngestInput): Promise<IngestResult
     if (!dedupeKey) return { conversionId: null, created: false, statusChanged: false, reason: 'no click_id or transaction id' } as IngestResult;
 
     const status = inbound(input.status);
-    const existing = (await t.query(`select * from conversions where dedupe_key=$1 for update`, [dedupeKey]))[0];
-    if (existing) {
+    const onExisting = async (existing: any): Promise<IngestResult> => {
       if (existing.status === status || (existing.status === 'paid' && status === 'approved')) return { conversionId: existing.id, created: false, statusChanged: false };
       await applyStatus(t, existing, status, input.raw);
       return { conversionId: existing.id, created: false, statusChanged: true };
-    }
+    };
+    const existing = (await t.query(`select * from conversions where dedupe_key=$1 for update`, [dedupeKey]))[0];
+    if (existing) return onExisting(existing);
 
     let gross = input.grossCents ?? null;
     if (gross == null && a.offerId) gross = (await t.query(`select gross_payout_cents from offers where id=$1`, [a.offerId]))[0]?.gross_payout_cents ?? 0;
-    const made = (await createConversion(t, { ...input, status }, a, dedupeKey, gross ?? 0))!;
+    const made = await createConversion(t, { ...input, status }, a, dedupeKey, gross ?? 0, true);
+    // Lost an insert race to a concurrent identical postback: treat it as a repeat.
+    if (!made) return onExisting((await t.query(`select * from conversions where dedupe_key=$1 for update`, [dedupeKey]))[0]);
     return { conversionId: made.conv.id, created: true, statusChanged: false, ...(made.unattributed ? { unattributed: true } : {}) } as IngestResult;
   });
   await notifyIfPosted(res);
