@@ -512,3 +512,49 @@ create table if not exists bookings (
 create unique index if not exists bookings_one_per_slot on bookings(starts_at) where status = 'booked';
 create unique index if not exists bookings_one_live_per_app on bookings(application_id) where status = 'booked';
 alter table emails add column if not exists attachments jsonb not null default '[]';
+
+-- ============ Offer catalog: the companies behind each AdsByMoney campaign ============
+-- Payouts are GROSS (what the network pays the publisher). Partners only ever see net, via functions below.
+create table if not exists offer_companies (
+  id uuid primary key default gen_random_uuid(),
+  offer_id uuid not null references offers(id) on delete cascade,
+  company text not null,
+  domain text not null default '',
+  action text not null default '',
+  gross_payout_cents integer check (gross_payout_cents is null or gross_payout_cents >= 0),
+  revshare_pct numeric check (revshare_pct is null or (revshare_pct >= 0 and revshare_pct <= 100)),
+  sort integer not null default 100,
+  visible boolean not null default true,
+  featured boolean not null default false,
+  source text not null default 'sheet',      -- 'sheet' rows are refreshed from config/catalog.json until an admin edits them
+  edited_at timestamptz,
+  created_at timestamptz not null default now(),
+  unique (offer_id, company, action)
+);
+create index if not exists offer_companies_offer on offer_companies(offer_id, sort);
+alter table offer_companies enable row level security;   -- no policy and no grant: app_partner can never read it
+revoke all on offer_companies from app_partner;
+
+-- Partner view of every company: net payout after that partner's cut (per-offer override aware).
+-- Includes offers without a tracking link yet (has_link=false -> "Link coming soon").
+drop function if exists partner_offer_companies();
+create function partner_offer_companies()
+returns table (offer_id uuid, offer_slug text, offer_name text, vertical text, has_link boolean,
+  company text, domain text, action text, net_payout_cents integer, net_revshare_pct numeric, featured boolean, sort integer)
+language sql stable security definer set search_path = public as $$
+  select o.id, o.slug, o.name, o.vertical, (o.visible and o.destination_url <> ''),
+    c.company, c.domain, c.action,
+    case when c.gross_payout_cents is null then null
+      else (c.gross_payout_cents - round(c.gross_payout_cents * coalesce(r.cut_bps, p.cut_bps) / 10000.0))::integer end,
+    case when c.revshare_pct is null then null
+      else round(c.revshare_pct * (10000 - coalesce(r.cut_bps, p.cut_bps)) / 10000.0, 2) end,
+    c.featured, c.sort
+  from offer_companies c
+  join offers o on o.id = c.offer_id
+  join partners p on p.id = app_partner_id()
+  left join partner_offer_rates r on r.partner_id = p.id and r.offer_id = o.id
+  where c.visible and (p.offer_access is null or p.offer_access ? o.id::text)
+  order by o.sort, o.name, c.sort, c.company
+$$;
+revoke all on function partner_offer_companies() from public;
+grant execute on function partner_offer_companies() to app_partner;

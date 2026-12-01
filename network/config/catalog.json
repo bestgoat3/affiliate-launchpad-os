@@ -1,0 +1,749 @@
+{
+ "_note": "Advertiser payouts to the publisher (gross, before the platform cut). Source: Karl's AdsByMoney payout sheets, Dec 2026. 'pct' = revenue share percent. Logos by domain.",
+ "verticals": [
+  {
+   "vertical": "Gold IRAs",
+   "offer_slug": "gold-ira",
+   "companies": [
+    {
+     "company": "American Hartford Gold",
+     "domain": "americanhartfordgold.com",
+     "action": "Lead",
+     "payout": 665.0
+    },
+    {
+     "company": "Priority Gold",
+     "domain": "prioritygold.com",
+     "action": "Lead",
+     "payout": 245.0
+    },
+    {
+     "company": "American Gold & Silver Group",
+     "domain": "amgsg.com",
+     "action": "Lead",
+     "payout": 210.0
+    },
+    {
+     "company": "Newport Gold Group",
+     "domain": "newportgoldgroup.com",
+     "action": "Lead",
+     "payout": 280.0
+    }
+   ]
+  },
+  {
+   "vertical": "Make Money",
+   "offer_slug": "make-money",
+   "companies": [
+    {
+     "company": "Solitaire Cash",
+     "domain": "solitairecash.com",
+     "action": "CPI",
+     "payout": 14.0
+    },
+    {
+     "company": "Upside",
+     "domain": "upside.com",
+     "action": "CPL",
+     "payout": 3.5
+    },
+    {
+     "company": "Upside",
+     "domain": "upside.com",
+     "action": "CPA",
+     "payout": 17.5
+    },
+    {
+     "company": "KashKick",
+     "domain": "kashkick.com",
+     "action": "CPI",
+     "payout": 9.1
+    },
+    {
+     "company": "Smash",
+     "domain": "smashgames.com",
+     "action": "CPI 1",
+     "payout": 16.38
+    },
+    {
+     "company": "Smash",
+     "domain": "smashgames.com",
+     "action": "CPI 2",
+     "payout": 11.34
+    }
+   ]
+  },
+  {
+   "vertical": "Paid Surveys",
+   "offer_slug": "paid-surveys",
+   "companies": [
+    {
+     "company": "Swagbucks",
+     "domain": "swagbucks.com",
+     "action": "CPA",
+     "payout": 2.63
+    },
+    {
+     "company": "KashKick",
+     "domain": "kashkick.com",
+     "action": "CPA",
+     "payout": 9.1
+    },
+    {
+     "company": "InboxDollars",
+     "domain": "inboxdollars.com",
+     "action": "CPA",
+     "payout": 2.63
+    },
+    {
+     "company": "Survey Junkie",
+     "domain": "surveyjunkie.com",
+     "action": "CPA",
+     "payout": 1.4
+    }
+   ]
+  },
+  {
+   "vertical": "Credit Repair",
+   "offer_slug": "credit-repair",
+   "companies": [
+    {
+     "company": "Credit Saint",
+     "domain": "creditsaint.com",
+     "action": "CPA",
+     "payout": 175.0
+    },
+    {
+     "company": "Lexington Law",
+     "domain": "lexingtonlaw.com",
+     "action": "CPA",
+     "payout": 276.5
+    },
+    {
+     "company": "Sky Blue",
+     "domain": "skybluecredit.com",
+     "action": "CPA",
+     "payout": 231.0
+    },
+    {
+     "company": "The Credit People",
+     "domain": "thecreditpeople.com",
+     "action": "CPA",
+     "payout": 199.5
+    },
+    {
+     "company": "The Credit Pros",
+     "domain": "thecreditpros.com",
+     "action": "CPA",
+     "payout": 189.0
+    }
+   ]
+  },
+  {
+   "vertical": "Personal Loans",
+   "offer_slug": "personal-loan",
+   "companies": [
+    {
+     "company": "Credible",
+     "domain": "credible.com",
+     "action": "CPA",
+     "payout": 32.9
+    },
+    {
+     "company": "Rocket Loans",
+     "domain": "rocketloans.com",
+     "action": "Revshare",
+     "pct": 1.93
+    },
+    {
+     "company": "Avant",
+     "domain": "avant.com",
+     "action": "Lead",
+     "payout": 32.9
+    },
+    {
+     "company": "5K Funds",
+     "domain": "5kfunds.com",
+     "action": "Revshare",
+     "pct": 63
+    },
+    {
+     "company": "My Lending Wallet",
+     "domain": "mylendingwallet.com",
+     "action": "Revshare",
+     "pct": 63
+    },
+    {
+     "company": "Simple Money",
+     "domain": "simplemoneyoptions.com",
+     "action": "Revshare",
+     "pct": 63
+    },
+    {
+     "company": "Happy Money",
+     "domain": "happymoney.com",
+     "action": "Lead",
+     "payout": 32.9
+    },
+    {
+     "company": "Upstart",
+     "domain": "upstart.com",
+     "action": "Revshare",
+     "pct": 1.05
+    }
+   ]
+  },
+  {
+   "vertical": "Small Business Loans",
+   "offer_slug": "small-business-loans",
+   "companies": [
+    {
+     "company": "Big Think Capital",
+     "domain": "bigthinkcapital.com",
+     "action": "Qualified Lead",
+     "payout": 105.0
+    },
+    {
+     "company": "LendZi",
+     "domain": "lendzi.com",
+     "action": "Qualified Lead",
+     "payout": 105.0
+    },
+    {
+     "company": "Biz2Credit",
+     "domain": "biz2credit.com",
+     "action": "Qualified Lead",
+     "payout": 315.0
+    },
+    {
+     "company": "Revenued",
+     "domain": "revenued.com",
+     "action": "Qualified Lead",
+     "payout": 105.0
+    },
+    {
+     "company": "BusinessLoans.com",
+     "domain": "businessloans.com",
+     "action": "Account Open/Sale (tiered, max shown)",
+     "payout": 70.0
+    },
+    {
+     "company": "Advance Point",
+     "domain": "advancepointcapital.com",
+     "action": "Lead",
+     "payout": 105.0
+    },
+    {
+     "company": "Fora",
+     "domain": "forafinancial.com",
+     "action": "Qualified Lead",
+     "payout": 140.0
+    },
+    {
+     "company": "Credibly",
+     "domain": "credibly.com",
+     "action": "Qualified Lead",
+     "payout": 105.0
+    },
+    {
+     "company": "OnDeck",
+     "domain": "ondeck.com",
+     "action": "Account Open/Sale",
+     "payout": 1750.0
+    }
+   ]
+  },
+  {
+   "vertical": "Business Registration Services",
+   "offer_slug": "business-registration",
+   "companies": [
+    {
+     "company": "LegalZoom",
+     "domain": "legalzoom.com",
+     "action": "Cost Per Sale",
+     "payout": 210.0
+    },
+    {
+     "company": "Northwest Registered Agent",
+     "domain": "northwestregisteredagent.com",
+     "action": "Sale (tier 1)",
+     "payout": 210.0
+    },
+    {
+     "company": "Northwest Registered Agent",
+     "domain": "northwestregisteredagent.com",
+     "action": "Sale (tier 2)",
+     "payout": 105.0
+    },
+    {
+     "company": "Northwest Registered Agent",
+     "domain": "northwestregisteredagent.com",
+     "action": "Sale (tier 3)",
+     "payout": 70.0
+    },
+    {
+     "company": "Northwest Registered Agent",
+     "domain": "northwestregisteredagent.com",
+     "action": "Sale (tier 4)",
+     "payout": 35.0
+    },
+    {
+     "company": "Northwest Registered Agent",
+     "domain": "northwestregisteredagent.com",
+     "action": "Sale (tier 5)",
+     "payout": 17.5
+    },
+    {
+     "company": "Tailor Brands",
+     "domain": "tailorbrands.com",
+     "action": "Cost Per Sale",
+     "payout": 630.0
+    }
+   ]
+  },
+  {
+   "vertical": "Business Registration Services",
+   "offer_slug": "zenbusiness",
+   "companies": [
+    {
+     "company": "ZenBusiness",
+     "domain": "zenbusiness.com",
+     "action": "CPA (LLC only)",
+     "payout": 700.0
+    }
+   ]
+  },
+  {
+   "vertical": "Business Insurance",
+   "offer_slug": "business-insurance",
+   "companies": [
+    {
+     "company": "The Hartford",
+     "domain": "thehartford.com",
+     "action": "CPC",
+     "payout": 17.5
+    },
+    {
+     "company": "Simply Business",
+     "domain": "simplybusiness.com",
+     "action": "CPQ",
+     "payout": 42.0
+    },
+    {
+     "company": "Ergo Next",
+     "domain": "nextinsurance.com",
+     "action": "CPQ",
+     "payout": 105.0
+    }
+   ]
+  },
+  {
+   "vertical": "Savings Accounts",
+   "offer_slug": "high-yield-savings",
+   "companies": [
+    {
+     "company": "SoFi",
+     "domain": "sofi.com",
+     "action": "Account Open",
+     "payout": 160.0
+    },
+    {
+     "company": "Valley Direct",
+     "domain": "valleydirect.com",
+     "action": "Account Open",
+     "payout": 175.0
+    },
+    {
+     "company": "CIT Bank",
+     "domain": "cit.com",
+     "action": "Account Open",
+     "payout": 87.5
+    },
+    {
+     "company": "Chime",
+     "domain": "chime.com",
+     "action": "Account Open",
+     "payout": 35.0
+    }
+   ]
+  },
+  {
+   "vertical": "Bad Credit Loans",
+   "offer_slug": "bad-credit-loan",
+   "companies": [
+    {
+     "company": "Smart Advances",
+     "domain": "smartadvances.com",
+     "action": "CPL",
+     "payout": 0.0
+    },
+    {
+     "company": "Credible Loans",
+     "domain": "credible.com",
+     "action": "CPL",
+     "payout": 32.9
+    },
+    {
+     "company": "AmOne",
+     "domain": "amone.com",
+     "action": "CPL (revshare)",
+     "pct": 66.5
+    },
+    {
+     "company": "AmOne",
+     "domain": "amone.com",
+     "action": "CPL tier 1",
+     "payout": 1.4
+    },
+    {
+     "company": "AmOne",
+     "domain": "amone.com",
+     "action": "CPL tier 2",
+     "payout": 2.9
+    },
+    {
+     "company": "AmOne",
+     "domain": "amone.com",
+     "action": "CPL tier 3",
+     "payout": 7.0
+    },
+    {
+     "company": "AmOne",
+     "domain": "amone.com",
+     "action": "CPL tier 4",
+     "payout": 8.4
+    },
+    {
+     "company": "AmOne",
+     "domain": "amone.com",
+     "action": "CPL tier 5",
+     "payout": 10.5
+    },
+    {
+     "company": "AmOne",
+     "domain": "amone.com",
+     "action": "CPL tier 6",
+     "payout": 14.0
+    },
+    {
+     "company": "AmOne",
+     "domain": "amone.com",
+     "action": "CPL tier 7",
+     "payout": 17.5
+    },
+    {
+     "company": "1st Premier Lending",
+     "domain": "1stpremierlending.com",
+     "action": "CPL",
+     "payout": 42.0
+    },
+    {
+     "company": "5K Funds",
+     "domain": "5kfunds.com",
+     "action": "RevShare",
+     "pct": 63
+    },
+    {
+     "company": "Simple Money",
+     "domain": "simplemoneyoptions.com",
+     "action": "RevShare",
+     "pct": 63
+    },
+    {
+     "company": "Smartly",
+     "domain": "smartly.com",
+     "action": "CPC",
+     "payout": 0.45
+    },
+    {
+     "company": "My Lending Wallet",
+     "domain": "mylendingwallet.com",
+     "action": "RevShare",
+     "pct": 63
+    }
+   ]
+  },
+  {
+   "vertical": "Credit Cards",
+   "offer_slug": "credit-cards",
+   "companies": [
+    {
+     "company": "American Express Platinum",
+     "domain": "americanexpress.com",
+     "action": "Approved card",
+     "payout": 539
+    },
+    {
+     "company": "American Express Gold",
+     "domain": "americanexpress.com",
+     "action": "Approved card",
+     "payout": 441
+    },
+    {
+     "company": "Amex Blue Cash Preferred",
+     "domain": "americanexpress.com",
+     "action": "Approved card",
+     "payout": 196
+    },
+    {
+     "company": "Amex Delta SkyMiles Gold",
+     "domain": "americanexpress.com",
+     "action": "Approved card",
+     "payout": 172
+    },
+    {
+     "company": "Amex Blue Cash",
+     "domain": "americanexpress.com",
+     "action": "Approved card",
+     "payout": 98
+    },
+    {
+     "company": "Amex Hilton Honors",
+     "domain": "americanexpress.com",
+     "action": "Approved card",
+     "payout": 49
+    },
+    {
+     "company": "Chase Sapphire Preferred",
+     "domain": "chase.com",
+     "action": "Approved card",
+     "payout": 135
+    },
+    {
+     "company": "Chase Freedom Unlimited",
+     "domain": "chase.com",
+     "action": "Approved card",
+     "payout": 74
+    },
+    {
+     "company": "Chase Sapphire Reserve",
+     "domain": "chase.com",
+     "action": "Approved card",
+     "payout": 49
+    },
+    {
+     "company": "Chase Freedom Rise",
+     "domain": "chase.com",
+     "action": "Approved card",
+     "payout": 47
+    },
+    {
+     "company": "Citi Strata Elite",
+     "domain": "citi.com",
+     "action": "Approved card",
+     "payout": 172
+    },
+    {
+     "company": "Citi Double Cash",
+     "domain": "citi.com",
+     "action": "Approved card",
+     "payout": 98
+    },
+    {
+     "company": "Citi Strata",
+     "domain": "citi.com",
+     "action": "Approved card",
+     "payout": 98
+    },
+    {
+     "company": "Citi Diamond Preferred",
+     "domain": "citi.com",
+     "action": "Approved card",
+     "payout": 74
+    },
+    {
+     "company": "Wells Fargo Reflect",
+     "domain": "wellsfargo.com",
+     "action": "Approved card",
+     "payout": 113
+    },
+    {
+     "company": "Wells Fargo Active Cash",
+     "domain": "wellsfargo.com",
+     "action": "Approved card",
+     "payout": 110
+    },
+    {
+     "company": "Wells Fargo Autograph",
+     "domain": "wellsfargo.com",
+     "action": "Approved card",
+     "payout": 110
+    },
+    {
+     "company": "BofA Travel Rewards",
+     "domain": "bankofamerica.com",
+     "action": "Approved card",
+     "payout": 98
+    },
+    {
+     "company": "BofA Cash Rewards",
+     "domain": "bankofamerica.com",
+     "action": "Approved card",
+     "payout": 49
+    },
+    {
+     "company": "BofA Credit Card",
+     "domain": "bankofamerica.com",
+     "action": "Approved card",
+     "payout": 49
+    },
+    {
+     "company": "BofA Premium Rewards",
+     "domain": "bankofamerica.com",
+     "action": "Approved card",
+     "payout": 49
+    },
+    {
+     "company": "BofA Unlimited Cash Rewards",
+     "domain": "bankofamerica.com",
+     "action": "Approved card",
+     "payout": 49
+    },
+    {
+     "company": "TD Bank Cash Card",
+     "domain": "td.com",
+     "action": "Approved card",
+     "payout": 147
+    },
+    {
+     "company": "Apple Card",
+     "domain": "apple.com",
+     "action": "Approved card",
+     "payout": 66
+    },
+    {
+     "company": "Capital One Quicksilver One",
+     "domain": "capitalone.com",
+     "action": "Approved card",
+     "payout": 33
+    },
+    {
+     "company": "Capital One SavorOne",
+     "domain": "capitalone.com",
+     "action": "Approved card",
+     "payout": 33
+    },
+    {
+     "company": "Capital One Quicksilver Secured",
+     "domain": "capitalone.com",
+     "action": "Approved card",
+     "payout": 20
+    },
+    {
+     "company": "Capital One Secured",
+     "domain": "capitalone.com",
+     "action": "Approved card",
+     "payout": 20
+    },
+    {
+     "company": "OneMain Financial BrightWay",
+     "domain": "omf.com",
+     "action": "Approved card",
+     "payout": 42
+    },
+    {
+     "company": "Indigo",
+     "domain": "indigocard.com",
+     "action": "Approved card",
+     "payout": 37
+    },
+    {
+     "company": "Milestone",
+     "domain": "milestonecard.com",
+     "action": "Approved card",
+     "payout": 37
+    },
+    {
+     "company": "First Latitude Elite Secured",
+     "domain": "firstlatitude.com",
+     "action": "Approved card",
+     "payout": 37
+    },
+    {
+     "company": "FirstProgress Platinum Prestige",
+     "domain": "firstprogress.com",
+     "action": "Approved card",
+     "payout": 37
+    },
+    {
+     "company": "Ollo Everyday Rewards",
+     "domain": "ollocard.com",
+     "action": "Approved card",
+     "payout": 28
+    },
+    {
+     "company": "Aspire Cash Back Reward",
+     "domain": "aspirecreditcard.com",
+     "action": "Approved card",
+     "payout": 22
+    },
+    {
+     "company": "Reflex",
+     "domain": "reflexcard.com",
+     "action": "Approved card",
+     "payout": 22
+    },
+    {
+     "company": "Fit",
+     "domain": "fitmastercard.com",
+     "action": "Approved card",
+     "payout": 22
+    },
+    {
+     "company": "Surge",
+     "domain": "surgecardinfo.com",
+     "action": "Approved card",
+     "payout": 22
+    },
+    {
+     "company": "First Premier Mastercard",
+     "domain": "firstpremier.com",
+     "action": "Approved card",
+     "payout": 22
+    },
+    {
+     "company": "Fortiva",
+     "domain": "fortivacreditcard.com",
+     "action": "Approved card",
+     "payout": 22
+    },
+    {
+     "company": "Credit One Unsecured Platinum Visa",
+     "domain": "creditonebank.com",
+     "action": "Approved card",
+     "payout": 15
+    },
+    {
+     "company": "First Digital",
+     "domain": "firstdigitalcard.com",
+     "action": "Approved card",
+     "payout": 13
+    },
+    {
+     "company": "BankMissouri Total Unsecured",
+     "domain": "totalcardvisa.com",
+     "action": "Approved card",
+     "payout": 12
+    },
+    {
+     "company": "First Access Visa",
+     "domain": "firstaccesscard.com",
+     "action": "Approved card",
+     "payout": 12
+    },
+    {
+     "company": "Revvi",
+     "domain": "revvicard.com",
+     "action": "Approved card",
+     "payout": 12
+    },
+    {
+     "company": "Total Select Cash Back Rewards",
+     "domain": "totalcardvisa.com",
+     "action": "Approved card",
+     "payout": 12
+    }
+   ]
+  }
+ ]
+}
