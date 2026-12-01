@@ -65,7 +65,7 @@ export async function runHourly(): Promise<Record<string, number>> {
           await mark(tpl); out.welcome++; break;
         }
       }
-      // Inactivity: nudge at 7 and 14 days with no clicks, flag to Karl at 21.
+      // Inactivity: nudge at 7 and 14 days with no clicks, flag to the owner at 21.
       const since = p.last_click_at ?? ob.completed_at;
       const idle = (Date.now() - new Date(since).getTime()) / 86400000;
       for (const d of [21, 14, 7]) {

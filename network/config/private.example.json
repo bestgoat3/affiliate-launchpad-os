@@ -8,5 +8,9 @@
     "zenbusiness": "",
     "personal-loan": "",
     "bad-credit-loan": ""
-  }
+  },
+  "owner_name_tokens": [
+    "firstname",
+    "lastname"
+  ]
 }

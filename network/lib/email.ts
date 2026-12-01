@@ -23,7 +23,7 @@ export function renderEmail(brandName: string, body: string): string {
 <tr><td style="padding:28px 28px 8px"><table role="presentation" cellpadding="0" cellspacing="0"><tr>
 <td style="background:#0E0B1A;color:#F7F5F2;width:36px;height:36px;border-radius:10px;text-align:center;font-weight:700;font-size:18px">${esc(brandName[0] ?? 'M')}</td>
 <td style="padding-left:10px;font-weight:600;font-size:17px;color:#0E0B1A">${esc(brandName)}</td></tr></table></td></tr>
-<tr><td style="padding:16px 28px 8px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${blocks}</table></td></tr>
+<tr><td style="padding:16px 28px 8px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${blocks}<tr><td style="padding:0 0 16px;font-size:16px;line-height:1.6;color:#0E0B1A">— The ${esc(brandName)} team</td></tr></table></td></tr>
 <tr><td style="padding:0 28px 28px;font-size:12px;line-height:1.5;color:#6B6680">You are receiving this because you applied to or partner with ${esc(brandName)}. Earnings are never guaranteed.</td></tr>
 </table></td></tr></table></body></html>`;
 }
@@ -46,7 +46,7 @@ export async function sendEmail(template: string, to: string, vars: Record<strin
       const r = await fetch('https://api.resend.com/emails', {
         method: 'POST',
         headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ from: process.env.EMAIL_FROM ?? `${b.name} <${b.support_email}>`, to, subject, html }),
+        body: JSON.stringify({ from: process.env.EMAIL_FROM ?? `${b.name} Partnerships <partners@${b.domain}>`, reply_to: b.support_email, to, subject, html }),
       });
       const j: any = await r.json().catch(() => ({}));
       await q(`update emails set status=$2, provider_id=$3, error=$4 where id=$1`, [row.id, r.ok ? 'sent' : 'failed', j.id ?? null, r.ok ? null : JSON.stringify(j).slice(0, 500)]);

@@ -75,9 +75,9 @@ export async function ingestConversion(input: IngestInput): Promise<IngestResult
 async function writeCommission(t: Q, conv: any, partnerId: string, offerId: string | null, gross: number, occurred: Date, isDemo: boolean) {
   const s = split(gross, await cutFor(t, partnerId, offerId));
   await t.query(
-    `insert into ledger (conversion_id, partner_id, offer_id, kind, gross_cents, cut_bps, platform_cents, net_cents, status, occurred_at, is_demo)
-     values ($1,$2,$3,'commission',$4,$5,$6,$7,$8,$9,$10)`,
-    [conv.id, partnerId, offerId, s.gross_cents, s.cut_bps, s.platform_cents, s.net_cents, conv.status === 'reversed' ? 'reversed' : conv.status, occurred, isDemo],
+    `insert into ledger (conversion_id, partner_id, offer_id, kind, gross_cents, cut_bps, platform_cents, net_cents, status, occurred_at, is_demo, click_id)
+     values ($1,$2,$3,'commission',$4,$5,$6,$7,$8,$9,$10,$11)`,
+    [conv.id, partnerId, offerId, s.gross_cents, s.cut_bps, s.platform_cents, s.net_cents, conv.status === 'reversed' ? 'reversed' : conv.status, occurred, isDemo, conv.click_id ?? null],
   );
   if (conv.status === 'reversed') await insertReversal(t, conv.id, false);
   await t.query(`update partners set first_conversion_at = coalesce(first_conversion_at, $2) where id=$1`, [partnerId, occurred]);
@@ -89,9 +89,9 @@ async function insertReversal(t: Q, conversionId: string, wasPaid: boolean) {
   const r = reversalOf({ gross_cents: c.gross_cents, cut_bps: c.cut_bps, platform_cents: c.platform_cents, net_cents: c.net_cents });
   // Unpaid: both rows marked reversed (they cancel). Paid: clawback row stays 'approved' so it nets off the next payout.
   await t.query(
-    `insert into ledger (conversion_id, partner_id, offer_id, kind, gross_cents, cut_bps, platform_cents, net_cents, status, occurred_at, is_demo)
-     values ($1,$2,$3,'reversal',$4,$5,$6,$7,$8,now(),$9) on conflict (conversion_id, kind) where kind in ('commission','reversal') do nothing`,
-    [conversionId, c.partner_id, c.offer_id, r.gross_cents, r.cut_bps, r.platform_cents, r.net_cents, wasPaid ? 'approved' : 'reversed', c.is_demo],
+    `insert into ledger (conversion_id, partner_id, offer_id, kind, gross_cents, cut_bps, platform_cents, net_cents, status, occurred_at, is_demo, click_id)
+     values ($1,$2,$3,'reversal',$4,$5,$6,$7,$8,now(),$9,$10) on conflict (conversion_id, kind) where kind in ('commission','reversal') do nothing`,
+    [conversionId, c.partner_id, c.offer_id, r.gross_cents, r.cut_bps, r.platform_cents, r.net_cents, wasPaid ? 'approved' : 'reversed', c.is_demo, c.click_id],
   );
 }
 
@@ -165,8 +165,8 @@ export async function upsertNetworkAmount(input: { source: 'postback' | 'csv'; t
       const paidNet = (await t.query(`select coalesce(sum(gross_cents),0)::int g from ledger where conversion_id=$1`, [conv.id]))[0].g;
       const d = split(input.amountCents - Number(paidNet), c.cut_bps);
       if (d.gross_cents !== 0) {
-        await t.query(`insert into ledger (conversion_id, partner_id, offer_id, kind, gross_cents, cut_bps, platform_cents, net_cents, status, occurred_at, is_demo)
-          values ($1,$2,$3,'adjustment',$4,$5,$6,$7,'approved',now(),$8)`, [conv.id, c.partner_id, c.offer_id, d.gross_cents, d.cut_bps, d.platform_cents, d.net_cents, c.is_demo]);
+        await t.query(`insert into ledger (conversion_id, partner_id, offer_id, kind, gross_cents, cut_bps, platform_cents, net_cents, status, occurred_at, is_demo, click_id)
+          values ($1,$2,$3,'adjustment',$4,$5,$6,$7,'approved',now(),$8,$9)`, [conv.id, c.partner_id, c.offer_id, d.gross_cents, d.cut_bps, d.platform_cents, d.net_cents, c.is_demo, c.click_id]);
       }
       return 'adjusted';
     }

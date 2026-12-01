@@ -12,7 +12,8 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: { default: `${b.name}: the private creator network for finance offers`, template: `%s · ${b.name}` },
     description: 'Promote vetted finance offers with your own tracked links, see your exact net payout, and get paid on a clear schedule.',
-    icons: { icon: '/brand/mark.svg' },
+    icons: { icon: '/brand-mark.svg' },
+    openGraph: { title: `${b.name}: the private creator network for finance offers`, siteName: b.name, type: 'website' },
   };
 }
 export const viewport: Viewport = { themeColor: '#F7F5F2', width: 'device-width', initialScale: 1 };

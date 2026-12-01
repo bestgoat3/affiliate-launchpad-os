@@ -11,13 +11,12 @@ export function Aurora({ dense = false }: { dense?: boolean }) {
   );
 }
 
+/** Monogram tile built only from the brand name's first letter. */
 export function Mark({ name, size = 32 }: { name: string; size?: number }) {
   return (
-    <span aria-hidden className="inline-grid shrink-0 place-items-center rounded-[28%] bg-ink text-pearl shadow-glass" style={{ width: size, height: size }}>
-      <svg viewBox="0 0 32 32" width={size * 0.62} height={size * 0.62}>
-        <path d="M6 24V8.5l10 9 10-9V24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-        <circle cx="16" cy="8" r="2.2" fill="#C9B8FF" />
-      </svg>
+    <span aria-hidden className="relative inline-grid shrink-0 place-items-center rounded-[28%] bg-ink font-semibold text-pearl shadow-glass" style={{ width: size, height: size, fontSize: size * 0.5 }}>
+      {(name.trim()[0] ?? '·').toUpperCase()}
+      <span className="absolute right-[22%] top-[20%] h-[12%] w-[12%] rounded-full bg-iris" />
     </span>
   );
 }

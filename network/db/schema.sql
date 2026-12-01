@@ -152,6 +152,7 @@ create table if not exists ledger (
   conversion_id uuid not null references conversions(id) on delete cascade,
   partner_id uuid not null references partners(id) on delete cascade,
   offer_id uuid references offers(id) on delete set null,
+  click_id uuid,                    -- copied from the conversion so partners can attribute earnings to their links
   kind text not null check (kind in ('commission','reversal','adjustment')),
   gross_cents integer not null,
   cut_bps integer not null,
@@ -166,6 +167,7 @@ create table if not exists ledger (
 );
 create unique index if not exists ledger_one_per_kind on ledger(conversion_id, kind) where kind in ('commission','reversal');
 create index if not exists ledger_partner on ledger(partner_id, occurred_at);
+create index if not exists ledger_click on ledger(click_id);
 
 create table if not exists payouts (
   id uuid primary key default gen_random_uuid(),
@@ -356,7 +358,7 @@ grant select (id, slug, display_name, status, tier, leaderboard_opt_in, onboardi
 grant select, insert, delete on links to app_partner;
 grant select (id, link_id, partner_id, offer_id, ts, device, os, browser, country, region, referrer, utm, is_unique, is_bot) on clicks to app_partner;
 grant select on page_events to app_partner;
-grant select (id, conversion_id, partner_id, offer_id, kind, net_cents, status, occurred_at, created_at) on ledger to app_partner;
+grant select (id, conversion_id, partner_id, offer_id, click_id, kind, net_cents, status, occurred_at, created_at) on ledger to app_partner;
 grant select on payouts to app_partner;
 grant select, update (read_at) on notifications to app_partner;
 grant select on challenges to app_partner;

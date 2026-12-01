@@ -3,9 +3,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { DEFAULT_TEMPLATES } from './email-templates';
 
-// Karl's real tracking links and booking URL live outside git: config/private.json
+// The owner's real tracking links and booking URL live outside git: config/private.json
 // (or env: BOOKING_URL, OFFER_URL_<SLUG_UPPER>). See config/private.example.json.
-function privateConfig(): { booking_url?: string; offer_urls?: Record<string, string> } {
+function privateConfig(): { booking_url?: string; offer_urls?: Record<string, string>; owner_name_tokens?: string[] } {
   try { return JSON.parse(fs.readFileSync(path.join(process.cwd(), 'config', 'private.json'), 'utf8')); } catch { return {}; }
 }
 function offerUrl(slug: string): string {
@@ -15,12 +15,18 @@ function offerUrl(slug: string): string {
 interface Exec extends Q { exec(sql: string): Promise<void> }
 
 export const DEFAULT_SETTINGS: Record<string, unknown> = {
-  // Brand: Karl picks from research/naming.md. Change this one value and it updates everywhere.
+  // Brand: the owner picks from research/naming.md. Change this one value and it updates everywhere.
   brand: { name: 'Merivant', domain: 'merivant.com', link_host: 'go.merivant.com', support_email: 'partners@merivant.com', pending_choice: true },
+  // Public operator identity. The owner is never named publicly; the owner supplies the real LLC later.
+  legal_entity: '',                 // empty = "{brand.name} Partners"
+  legal_address: '',
+  // Words that must never appear in a destination URL (e.g. the owner's name in AdsByMoney /lp/ pages).
+  // Real values live in gitignored config/private.json ("owner_name_tokens").
+  owner_name_tokens: [],
   default_cut_bps: 3000,
   cohort_cap: 10,
   booking_url: '',
-  // Sub-ID mapping for AdsByMoney tracking links (confirmed from Karl's dashboard: 3 slots s1/s2/s3,
+  // Sub-ID mapping for AdsByMoney tracking links (confirmed from the owner's dashboard: 3 slots s1/s2/s3,
   // reported as S1/S2/S3). Placeholders: {click_id} {partner_id} {partner_slug} {offer_slug} {sub_slug}
   subid_template: 's1={click_id}&s2={partner_slug}&s3={sub_slug}',
   subid_confirmed: true,
@@ -43,7 +49,7 @@ export const DEFAULT_SETTINGS: Record<string, unknown> = {
   reconciliation_tolerance_cents: 0,
 };
 
-// Offers from Karl's AdsByMoney links (Drive: "All Affiliate Links").
+// Offers from the owner's AdsByMoney links.
 // Only Business Registration's payout is confirmed ($700, from an AdsByMoney report). Others are estimates.
 export const DEFAULT_OFFERS = [
   {
@@ -106,7 +112,7 @@ export const DEFAULT_OFFERS = [
 
 
 // Remaining AdsByMoney campaigns (research/adsbymoney.md). Payouts are placeholders marked as estimates;
-// these stay hidden until Karl pastes the campaign's tracking link in Admin -> Offers.
+// these stay hidden until the owner pastes the campaign's tracking link in Admin -> Offers.
 type Extra = [slug: string, name: string, campaign: string, vertical: string, type: string, grossEst: number, epcLo: number | null, epcHi: number | null, featured: boolean, event: string];
 const EXTRA: Extra[] = [
   ['tax-relief', 'Tax Relief', 'Tax Relief', 'Debt', 'CPL', 30000, 1400, 1800, true, 'A qualified tax relief consultation lead.'],
@@ -133,7 +139,7 @@ const EXTRA: Extra[] = [
 const STD_DISCLOSURE = 'I may earn a commission if you sign up through my link. Terms and eligibility apply; not financial advice.';
 
 export async function ensureDefaults(d: Exec): Promise<void> {
-  const defaults = { ...DEFAULT_SETTINGS, booking_url: process.env.BOOKING_URL ?? privateConfig().booking_url ?? '' };
+  const defaults = { ...DEFAULT_SETTINGS, booking_url: process.env.BOOKING_URL ?? privateConfig().booking_url ?? '', owner_name_tokens: privateConfig().owner_name_tokens ?? [] };
   // Migrate the pre-research placeholder template to the confirmed AdsByMoney format.
   await d.query(`update settings set value=$1 where key='subid_template' and value = '"sub1={click_id}&sub2={partner_slug}&sub3={sub_slug}"'::jsonb`,
     [JSON.stringify(DEFAULT_SETTINGS.subid_template)]);
