@@ -31,7 +31,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<Re
             <button className="btn-dark w-full">Log in</button>
           </form>
         </div>
-        <p className="mt-6 text-center text-sm text-muted">Not a partner yet? <Link href="/apply" className="text-uv underline">See if you qualify</Link></p>
+        <p className="mt-6 text-center text-sm text-muted">Not a partner yet? <Link href="/apply" className="text-uv underline">Apply now</Link></p>
       </div>
     </div>
   );

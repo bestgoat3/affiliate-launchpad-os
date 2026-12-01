@@ -36,7 +36,7 @@ export default async function Landing() {
           <Logo name={brand.name} />
           <nav className="flex items-center gap-2">
             <Link href="/login" className="btn-ghost btn-sm hidden sm:inline-flex">Partner login</Link>
-            <Link href="/apply" className="btn-primary btn-sm">See if you qualify</Link>
+            <Link href="/apply" className="btn-primary btn-sm">Apply now</Link>
           </nav>
         </div>
       </header>
@@ -54,9 +54,10 @@ export default async function Landing() {
               your exact payout shown up front, and a dashboard that tells you what to post next.
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-3">
-              <Link href="/apply" className="btn-primary">See if you qualify</Link>
+              <Link href="/apply" className="btn-primary">Apply now</Link>
               <a href="#simulator" className="btn-ghost">Run the numbers</a>
             </div>
+            <p className="mt-3 text-sm text-muted">Takes 3 minutes · {spotsLeft > 0 ? 'Founding cohort spots are limited' : 'Waitlist open'}</p>
             <p className="mt-6 text-sm text-muted">
               {featured.find((o) => o.netCents) ? <>Business Registration pays partners <b className="num text-fg">{fmt(featured.find((o) => o.netCents)!.netCents!)}</b> per approved signup, after our cut. </> : null}
               {spotsLeft > 0 ? `${spotsLeft} of ${cohort.cap} founding spots left.` : 'Founding cohort full. Join the waitlist.'}
@@ -121,7 +122,7 @@ export default async function Landing() {
                 <div className="label !text-pearl/60">Private</div>
                 <div className="mt-2 text-[30px] font-semibold">+ {locked} more offer{locked === 1 ? '' : 's'} inside</div>
                 <p className="mt-2 text-sm text-pearl/70">Unlocked after approval.</p>
-                <Link href="/apply" className="btn mt-5 bg-pearl text-ink hover:bg-white">See if you qualify</Link>
+                <Link href="/apply" className="btn mt-5 bg-pearl text-ink hover:bg-white">Apply now</Link>
               </div>
             )}
           </div>
@@ -215,7 +216,7 @@ export default async function Landing() {
             <h2 className="mt-3 max-w-2xl text-[34px] font-semibold leading-tight tracking-tight sm:text-[48px]">Apply in 4 minutes, then <span className="pop">book your call</span> with the partnerships team.</h2>
             <p className="mt-4 max-w-xl text-muted">{spotsLeft > 0 ? `${spotsLeft} of ${cohort.cap} spots are still open.` : 'The founding cohort is full. Apply to join the waitlist.'}</p>
             <div className="mt-6"><Progress2 filled={cohort.filled} cap={cohort.cap} /></div>
-            <Link href="/apply" className="btn-primary mt-8">See if you qualify</Link>
+            <Link href="/apply" className="btn-primary mt-8">Apply now</Link>
           </div>
         </section>
       </main>
@@ -224,7 +225,7 @@ export default async function Landing() {
 
       {/* Sticky CTA (mobile) + floating booking icon */}
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-white/50 bg-pearl/85 p-3 backdrop-blur-xl sm:hidden">
-        <Link href="/apply" className="btn-primary w-full">See if you qualify</Link>
+        <Link href="/apply" className="btn-primary w-full">Apply now · 3 min</Link>
       </div>
       <Link href="/apply" aria-label="Book a call with the partnerships team" className="fixed bottom-6 right-6 z-40 hidden h-14 w-14 place-items-center rounded-full bg-ink text-pearl shadow-lift transition hover:scale-105 sm:grid">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden><rect x="3" y="5" width="18" height="16" rx="3" /><path d="M3 10h18M8 3v4M16 3v4" strokeLinecap="round" /></svg>
