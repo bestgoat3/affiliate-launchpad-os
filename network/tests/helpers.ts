@@ -27,3 +27,6 @@ export async function makeClick(partnerId: string, offerId: string, ageSeconds =
   await q(`insert into clicks(id, partner_id, offer_id, ts, ip_hash) values ($1,$2,$3, now() - ($4 || ' seconds')::interval, 'h')`, [id, partnerId, offerId, String(ageSeconds)]);
   return id;
 }
+
+// Tests must not depend on the gitignored config/private.json: give every offer a dummy link.
+await q(`update offers set destination_url = 'https://secure.example.com/pr/test-' || slug, visible = true where destination_url = '' or destination_url like 'https://secure.money.com/%'`);

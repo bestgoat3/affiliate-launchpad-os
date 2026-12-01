@@ -47,7 +47,7 @@ export const DEFAULT_SETTINGS: Record<string, unknown> = {
 // Only Business Registration's payout is confirmed ($700, from an AdsByMoney report). Others are estimates.
 export const DEFAULT_OFFERS = [
   {
-    slug: 'business-registration', name: 'Business Registration', vertical: 'Business', payout_type: 'CPA',
+    slug: 'business-registration', campaign: 'Business Registration Services', epc: [400, 600], name: 'Business Registration', vertical: 'Business', payout_type: 'CPA',
     gross: 70000, estimate: false, url: '', featured: true, sort: 1, cvr: 0.25,
     event: 'A new business registration is completed through the link.',
     points: ['Register a business the right way in one sitting', 'Good fit for side hustlers turning pro', 'Pairs well with a business checking account'],
@@ -55,7 +55,7 @@ export const DEFAULT_OFFERS = [
     best: ['Short-form video', 'Lives', 'Email list', 'Stories'], banned: ['Incentivized traffic', 'Brand bidding'],
   },
   {
-    slug: 'high-yield-savings', name: 'High-Yield Savings Account', vertical: 'Banking', payout_type: 'CPA',
+    slug: 'high-yield-savings', campaign: 'High-Yield Savings Accounts', epc: [300, 600], name: 'High-Yield Savings Account', vertical: 'Banking', payout_type: 'CPA',
     gross: 10000, estimate: true, url: '', featured: true, sort: 2, cvr: 0.06,
     event: 'A new account is opened (funding rules set by the bank).',
     points: ['Earn far more than a regular savings account', 'No change to daily banking', 'Takes about 10 minutes to open'],
@@ -63,7 +63,7 @@ export const DEFAULT_OFFERS = [
     best: ['Short-form video', 'Stories', 'Email list'], banned: ['Incentivized traffic', 'Cash-for-signup offers'],
   },
   {
-    slug: 'business-checking', name: 'Business Checking Account', vertical: 'Banking', payout_type: 'CPA',
+    slug: 'business-checking', campaign: 'Business Checking Accounts', epc: [900, 1200], name: 'Business Checking Account', vertical: 'Banking', payout_type: 'CPA',
     gross: 20000, estimate: true, url: '', featured: true, sort: 3, cvr: 0.05,
     event: 'A new business checking account is opened.',
     points: ['Separate business and personal money', 'Builds a cleaner record for funding later', 'Opens online'],
@@ -71,7 +71,7 @@ export const DEFAULT_OFFERS = [
     best: ['Short-form video', 'Long-form video', 'Email list'], banned: ['Incentivized traffic'],
   },
   {
-    slug: 'debt-relief', name: 'Debt Relief', vertical: 'Debt', payout_type: 'CPL',
+    slug: 'debt-relief', campaign: 'Debt Relief', epc: [1100, 1400], name: 'Debt Relief', vertical: 'Debt', payout_type: 'CPL',
     gross: 25000, estimate: true, url: '', featured: true, sort: 4, cvr: 0.04,
     event: 'A qualified debt relief consultation lead is submitted.',
     points: ['Free consultation, no upfront fee', 'For people with $10K+ unsecured debt', 'See options before deciding'],
@@ -79,7 +79,7 @@ export const DEFAULT_OFFERS = [
     best: ['Long-form video', 'Lives', 'Email list'], banned: ['Debt-free guarantees', 'Incentivized traffic'],
   },
   {
-    slug: 'zenbusiness', name: 'ZenBusiness LLC Formation', vertical: 'Business', payout_type: 'CPA',
+    slug: 'zenbusiness', campaign: 'Business Registration Services', epc: [400, 600], name: 'ZenBusiness LLC Formation', vertical: 'Business', payout_type: 'CPA',
     gross: 10000, estimate: true, url: '', featured: true, sort: 5, cvr: 0.08,
     event: 'A paid LLC formation order is completed.',
     points: ['Form an LLC online in minutes', 'Registered agent and compliance options', 'Trusted by many small businesses'],
@@ -87,7 +87,7 @@ export const DEFAULT_OFFERS = [
     best: ['Short-form video', 'Stories', 'Long-form video'], banned: ['Brand bidding', 'Incentivized traffic'],
   },
   {
-    slug: 'personal-loan', name: 'Personal Loan', vertical: 'Lending', payout_type: 'CPL',
+    slug: 'personal-loan', campaign: 'Personal Loans', epc: [300, 600], name: 'Personal Loan', vertical: 'Lending', payout_type: 'CPL',
     gross: 12000, estimate: true, url: '', featured: false, sort: 6, cvr: 0.05,
     event: 'A qualified personal loan application is submitted.',
     points: ['Compare offers without hurting your score (soft check)', 'Use for consolidation or big expenses', 'Funds can arrive fast'],
@@ -95,13 +95,39 @@ export const DEFAULT_OFFERS = [
     best: ['Long-form video', 'Email list'], banned: ['Guaranteed approval claims', 'Incentivized traffic'],
   },
   {
-    slug: 'bad-credit-loan', name: 'Bad Credit Loan', vertical: 'Lending', payout_type: 'CPL',
+    slug: 'bad-credit-loan', campaign: 'Bad Credit Loans', epc: [200, 400], name: 'Bad Credit Loan', vertical: 'Lending', payout_type: 'CPL',
     gross: 6000, estimate: true, url: '', featured: false, sort: 7, cvr: 0.06,
     event: 'A qualified loan application is submitted.',
     points: ['Options for fair or poor credit', 'Compare lenders in one place', 'Check rates first'],
     hooks: ['Bad credit does not mean no options. Compare before you borrow.'],
     best: ['Long-form video', 'Email list'], banned: ['Guaranteed approval claims', 'Incentivized traffic'],
   },
+];
+
+
+// Remaining AdsByMoney campaigns (research/adsbymoney.md). Payouts are placeholders marked as estimates;
+// these stay hidden until Karl pastes the campaign's tracking link in Admin -> Offers.
+type Extra = [slug: string, name: string, campaign: string, vertical: string, type: string, grossEst: number, epcLo: number | null, epcHi: number | null, featured: boolean, event: string];
+const EXTRA: Extra[] = [
+  ['tax-relief', 'Tax Relief', 'Tax Relief', 'Debt', 'CPL', 30000, 1400, 1800, true, 'A qualified tax relief consultation lead.'],
+  ['gold-ira', 'Gold IRA', 'Gold IRAs', 'Investing', 'CPL', 20000, 600, 800, true, 'A qualified Gold IRA information request.'],
+  ['student-loans', 'Student Loan Refinancing', 'Student Loans', 'Lending', 'CPL', 15000, 1000, 1200, false, 'A qualified student loan application.'],
+  ['business-insurance', 'Business Insurance', 'Business Insurance', 'Insurance', 'CPL', 8000, 800, 1200, false, 'A business insurance quote request.'],
+  ['homeowners-insurance', 'Homeowners Insurance', 'Homeowners Insurance', 'Insurance', 'CPL', 6000, 800, 1200, false, 'A homeowners insurance quote request.'],
+  ['life-insurance', 'Life Insurance', 'Life Insurance', 'Insurance', 'CPL', 8000, 800, 1200, false, 'A life insurance quote request.'],
+  ['pet-insurance', 'Pet Insurance', 'Pet Insurance', 'Insurance', 'CPA', 5000, 800, 1200, false, 'A pet insurance policy or quote.'],
+  ['heloc', 'HELOC', 'HELOC', 'Lending', 'CPL', 12000, 800, 1200, false, 'A qualified home equity line of credit application.'],
+  ['ira', 'IRA', 'IRAs', 'Investing', 'CPA', 10000, 600, 700, false, 'A new IRA account opened.'],
+  ['stock-brokers', 'Online Stock Brokers', 'Online Stock Brokers', 'Investing', 'CPA', 10000, 500, 800, false, 'A new brokerage account opened.'],
+  ['mortgage-purchase', 'Mortgage Purchase', 'Mortgage Purchase', 'Lending', 'CPL', 10000, 500, 800, false, 'A qualified mortgage purchase lead.'],
+  ['travel-insurance', 'Travel Insurance', 'Travel Insurance', 'Insurance', 'CPA', 3000, 300, 600, false, 'A travel insurance policy purchased.'],
+  ['checking-accounts', 'Checking Accounts', 'Checking Accounts', 'Banking', 'CPA', 7500, 200, 400, false, 'A new checking account opened.'],
+  ['id-theft', 'ID Theft Protection', 'ID Theft', 'Protection', 'CPA', 3000, 200, 300, false, 'A new identity theft protection signup.'],
+  ['will-software', 'Last Will & Testament Software', 'Last Will & Testament Software', 'Legal', 'CPA', 3000, 200, 300, false, 'A will purchased online.'],
+  ['cds', 'CDs', 'CDs', 'Banking', 'CPA', 5000, 100, 200, false, 'A new CD account opened.'],
+  ['car-insurance', 'Car Insurance', 'Car Insurance', 'Insurance', 'CPL', 1500, 50, 2000, false, 'A car insurance quote request.'],
+  ['budgeting-apps', 'Budgeting Apps', 'Budgeting Apps', 'Banking', 'CPA', 2000, null, null, false, 'A budgeting app signup.'],
+  ['payroll-software', 'Payroll Software (ADP)', 'Payroll Software', 'Business', 'CPL', 10000, null, null, false, 'A qualified payroll software demo request.'],
 ];
 
 const STD_DISCLOSURE = 'I may earn a commission if you sign up through my link. Terms and eligibility apply; not financial advice.';
@@ -114,16 +140,33 @@ export async function ensureDefaults(d: Exec): Promise<void> {
   for (const [key, value] of Object.entries(defaults)) {
     await d.query(`insert into settings(key, value) values ($1, $2) on conflict (key) do nothing`, [key, JSON.stringify(value)]);
   }
-  for (const o of DEFAULT_OFFERS) {
+  const all = [
+    ...DEFAULT_OFFERS,
+    ...EXTRA.map(([slug, name, campaign, vertical, payout_type, gross, lo, hi, featured, event], i) => ({
+      slug, name, campaign, vertical, payout_type, gross, estimate: true, url: '', featured, sort: 10 + i, cvr: 0.03, event,
+      epc: lo == null ? null : [lo, hi], points: [] as string[], hooks: [] as string[], best: ['Long-form video', 'Email list'], banned: ['Incentivized traffic'],
+    })),
+  ];
+  for (const o of all as any[]) {
+    const url = offerUrl(o.slug) || o.url;
     await d.query(
       `insert into offers (slug, name, vertical, payout_type, gross_payout_cents, payout_is_estimate, destination_url,
-        conversion_event, key_points, hooks, best_traffic, banned_traffic, disclosure, est_cvr, featured, sort, rules)
-       values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17) on conflict (slug) do nothing`,
-      [o.slug, o.name, o.vertical, o.payout_type, o.gross, o.estimate, offerUrl(o.slug) || o.url, o.event, JSON.stringify(o.points),
+        conversion_event, key_points, hooks, best_traffic, banned_traffic, disclosure, est_cvr, featured, sort, rules,
+        network_campaign, epc_low_cents, epc_high_cents, visible)
+       values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21)
+       on conflict (slug) do update set
+         network_campaign = coalesce(offers.network_campaign, excluded.network_campaign),
+         epc_low_cents = coalesce(offers.epc_low_cents, excluded.epc_low_cents),
+         epc_high_cents = coalesce(offers.epc_high_cents, excluded.epc_high_cents),
+         destination_url = case when offers.destination_url = '' then excluded.destination_url else offers.destination_url end`,
+      [o.slug, o.name, o.vertical, o.payout_type, o.gross, o.estimate, url, o.event, JSON.stringify(o.points),
         JSON.stringify(o.hooks), JSON.stringify(o.best), JSON.stringify(o.banned), STD_DISCLOSURE, o.cvr, o.featured, o.sort,
-        'Disclose the partnership in every post (#ad or "paid partner"). No income or approval guarantees. No paying people to sign up.'],
+        'Disclose the partnership in every post (#ad or "paid partner"). No income or approval guarantees. No paying people to sign up.',
+        o.campaign, o.epc?.[0] ?? null, o.epc?.[1] ?? null, url !== ''],
     );
   }
+  // Never show (or redirect) an offer without a tracking link.
+  await d.query(`update offers set visible=false where destination_url = ''`);
   for (const [key, t] of Object.entries(DEFAULT_TEMPLATES)) {
     await d.query(`insert into email_templates(key, subject, body) values ($1,$2,$3) on conflict (key) do nothing`, [key, t.subject, t.body]);
   }
