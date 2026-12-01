@@ -2,7 +2,8 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { q, one } from '@/lib/db';
 import { getSetting } from '@/lib/settings';
-import { PageHead, Pill, Stat, Field, Empty, pct, epc } from '@/components/ui';
+import { Pill, Field, pct, epc } from '@/components/ui';
+import { AdminHead, Kpi, EmptyState, TableWrap, Avatar, Banner } from '@/components/admin/kit';
 import CreatorProfileCard from '@/components/CreatorProfileCard';
 import AnswersPanel from '@/components/AnswersPanel';
 import { Tabs } from '@/components/Shell';
@@ -30,7 +31,7 @@ export default async function PartnerDetail({ params, searchParams }: { params: 
     const apps = await one(`select id from applications where partner_id=$1 or lower(email)=lower($2) limit 1`, [id, p.email]);
     return (
       <>
-      <PageHead title={p.display_name} sub={`${p.email} · /${p.slug} · joined ${new Date(p.created_at).toLocaleDateString('en-US')}${p.is_demo ? ' · demo' : ''}`} right={<div className="flex gap-2"><Pill tone={p.status === 'active' ? 'good' : 'warn'}>{p.status}</Pill>{apps && <Link className="btn-ghost btn-sm" href={`/admin/applications/${apps.id}`}>Application</Link>}</div>} />
+      <AdminHead title={p.display_name} sub={`${p.email} · /${p.slug} · joined ${new Date(p.created_at).toLocaleDateString('en-US')}${p.is_demo ? ' · demo' : ''}`} right={<div className="flex gap-2"><Pill tone={p.status === 'active' ? 'good' : 'warn'}>{p.status}</Pill>{apps && <Link className="btn-ghost btn-sm" href={`/admin/applications/${apps.id}`}>Application</Link>}</div>} />
       <Tabs items={[['overview', 'Overview'], ['answers', 'Profile & answers']]} current="answers" />
         <AnswersPanel sections={rec?.sections ?? []} exportQuery={`partner=${id}`} />
       </>
@@ -58,14 +59,14 @@ export default async function PartnerDetail({ params, searchParams }: { params: 
   const linkRows = await Promise.all(links.map(async (l: any) => ({ ...l, ...(await linkUrls(p.slug, l.offer_slug, l.sub_slug, l.code)) })));
   return (
     <>
-      <PageHead title={p.display_name} sub={`${p.email} · /${p.slug} · joined ${new Date(p.created_at).toLocaleDateString('en-US')}${p.is_demo ? ' · demo' : ''}`} right={<div className="flex gap-2"><Pill tone={p.status === 'active' ? 'good' : 'warn'}>{p.status}</Pill>{apps && <Link className="btn-ghost btn-sm" href={`/admin/applications/${apps.id}`}>Application</Link>}</div>} />
+      <AdminHead title={p.display_name} sub={`${p.email} · /${p.slug} · joined ${new Date(p.created_at).toLocaleDateString('en-US')}${p.is_demo ? ' · demo' : ''}`} right={<div className="flex gap-2"><Pill tone={p.status === 'active' ? 'good' : 'warn'}>{p.status}</Pill>{apps && <Link className="btn-ghost btn-sm" href={`/admin/applications/${apps.id}`}>Application</Link>}</div>} />
       <Tabs items={[['overview', 'Overview'], ['answers', 'Profile & answers']]} current="overview" />
-      {sp.saved && <p className="mb-4 rounded-xl bg-aqua/50 px-4 py-2 text-sm">Saved.</p>}
+      {sp.saved && <Banner tone="good">Saved.</Banner>}
       <CreatorProfileCard p={p} />
       <div className="mt-6" />
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-6">
-        <Stat label="Clicks" value={sum!.clicks} hint={`${sum!.uniques} unique`} /><Stat label="Conversions" value={sum!.conv} hint={`CVR ${pct(sum!.conv, sum!.clicks)}`} />
-        <Stat label="Gross" value={sum!.gross} money /><Stat label="Partner net" value={sum!.net} money /><Stat label="Your profit" value={sum!.profit} money /><Stat label="Owed now" value={sum!.owed} money />
+        <Kpi label="Clicks" value={sum!.clicks} hint={`${sum!.uniques} unique`} /><Kpi label="Conversions" value={sum!.conv} hint={`CVR ${pct(sum!.conv, sum!.clicks)}`} />
+        <Kpi label="Gross" value={sum!.gross} money /><Kpi label="Partner net" value={sum!.net} money /><Kpi label="Your profit" value={sum!.profit} money /><Kpi label="Owed now" value={sum!.owed} money />
       </section>
       <div className="mt-6"><TrafficSources rows={mergeSources(srcRows.map((r: any) => ({ key: r.k, clicks: r.clicks, uniques: r.uniques, conversions: r.conv, value: r.gross })))} valueLabel="Gross" title="Traffic sources · all time" /></div>
       <div className="mt-6 grid gap-4 lg:grid-cols-[1.5fr_1fr]">
@@ -73,7 +74,7 @@ export default async function PartnerDetail({ params, searchParams }: { params: 
           <div className="card overflow-x-auto">
             <div className="mb-3 flex flex-wrap gap-1">{Object.keys(DIM).map((d) => <Link key={d} href={`?dim=${d}`} className={`chip ${dim === d ? 'bg-ink text-pearl' : ''}`}>{d}</Link>)}</div>
             {bd.length ? <table className="table"><thead><tr><th>{dim}</th><th className="text-right">Clicks</th><th className="text-right">Conv.</th><th className="text-right">CVR</th><th className="text-right">EPC</th><th className="text-right">Gross</th><th className="text-right">Net</th></tr></thead>
-              <tbody>{bd.map((r: any) => <tr key={r.k}><td>{r.k}</td><td className="num text-right">{r.clicks}</td><td className="num text-right">{r.conv}</td><td className="num text-right">{pct(r.conv, r.clicks)}</td><td className="num text-right">{epc(r.gross, r.clicks)}</td><td className="num text-right">{fmt(r.gross)}</td><td className="num text-right">{fmt(r.net)}</td></tr>)}</tbody></table> : <Empty title="No clicks yet" />}
+              <tbody>{bd.map((r: any) => <tr key={r.k}><td>{r.k}</td><td className="num text-right">{r.clicks}</td><td className="num text-right">{r.conv}</td><td className="num text-right">{pct(r.conv, r.clicks)}</td><td className="num text-right">{epc(r.gross, r.clicks)}</td><td className="num text-right">{fmt(r.gross)}</td><td className="num text-right">{fmt(r.net)}</td></tr>)}</tbody></table> : <EmptyState title="No clicks yet" />}
           </div>
           <div className="card overflow-x-auto"><div className="label mb-2">Links</div>
             <table className="table"><tbody>{linkRows.map((l: any) => <tr key={l.id}><td>{l.offer_name}<div className="text-xs text-muted">{l.label}</div></td><td><code className="text-xs">{l.full}</code></td><td className="num text-right">{l.clicks}</td></tr>)}</tbody></table></div>
@@ -81,7 +82,7 @@ export default async function PartnerDetail({ params, searchParams }: { params: 
             {conv.length ? <table className="table"><thead><tr><th>Date</th><th>Offer</th><th>Source</th><th className="text-right">Gross</th><th className="text-right">Net</th><th>Status</th></tr></thead>
               <tbody>{conv.map((c: any) => <tr key={c.id}><td className="text-xs">{new Date(c.occurred_at).toLocaleDateString('en-US')}</td><td>{c.offer}</td><td className="text-xs">{c.source}</td><td className="num text-right">{fmt(c.gross_cents)}</td><td className="num text-right">{c.net_cents != null ? fmt(c.net_cents) : '—'}</td>
                 <td><form action={setConversionStatus} className="flex gap-1"><input type="hidden" name="id" value={c.id} /><input type="hidden" name="back" value={`/admin/partners/${id}`} />
-                  <select name="status" defaultValue={c.status} className="input !min-h-[30px] w-28 text-xs" disabled={c.status === 'paid'}>{['pending', 'approved', 'reversed', 'paid'].map((s) => <option key={s} disabled={s === 'paid'}>{s}</option>)}</select>{c.status !== 'paid' && <button className="btn-ghost btn-sm">Set</button>}</form></td></tr>)}</tbody></table> : <Empty title="No conversions yet" />}
+                  <select name="status" defaultValue={c.status} className="input !min-h-[30px] w-28 text-xs" disabled={c.status === 'paid'}>{['pending', 'approved', 'reversed', 'paid'].map((s) => <option key={s} disabled={s === 'paid'}>{s}</option>)}</select>{c.status !== 'paid' && <button className="btn-ghost btn-sm">Set</button>}</form></td></tr>)}</tbody></table> : <EmptyState title="No conversions yet" />}
           </div>
         </div>
         <div className="space-y-4">
