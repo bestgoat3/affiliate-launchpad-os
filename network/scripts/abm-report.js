@@ -8,7 +8,8 @@
   var page = 1;
   function done(obj) { window.__abmSync[D] = JSON.stringify(obj); }
   // AdsByMoney keeps the report date range in the login session and ignores dates on the data endpoint.
-  // Step 1: set the session range to exactly D via the dashboard's own filter (GET), and confirm it.
+  // The shell script first navigates this tab to the dashboard filtered to exactly D and confirms the
+  // rendered "Mon D, YYYY to Mon D, YYYY" label before running this file. (setRange kept for reference.)
   function setRange() {
     var u = '/admin/publisher_campaigns?utf8=%E2%9C%93&sort=earnings_desc&pubid=566&dimension=publisher_subid&start_date=' + D + '&end_date=' + D + '&date_range_index=';
     fetch(u, { credentials: 'same-origin' })
@@ -58,6 +59,6 @@
       })
       .catch(function (e) { done({ date: D, error: String(e && e.message || e) }); });
   }
-  setRange();
+  next();
   return 'started';
 })('__DATE__');
