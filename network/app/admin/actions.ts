@@ -280,3 +280,14 @@ export async function decideInfo(fd: FormData) { return withDecision('info')(fd)
 export async function decideCallDone(fd: FormData) { return withDecision('call_done')(fd); }
 export async function clearFlag(fd: FormData) { fd.set('status', 'cleared'); return resolveFlag(fd); }
 export async function confirmFlag(fd: FormData) { fd.set('status', 'confirmed'); return resolveFlag(fd); }
+
+export async function savePartnerSocials(fd: FormData) {
+  const admin = await requireAdmin();
+  const id = s(fd, 'id');
+  const { socialsFromForm } = await import('@/lib/socials');
+  const socials = socialsFromForm(fd);
+  const { cleanAvatarUrl } = await import('@/lib/creator-page');
+  await q(`update partners set socials=$2, avatar_url=$3 where id=$1`, [id, JSON.stringify(socials), cleanAvatarUrl(s(fd, 'avatar_url', 500))]);
+  await audit(admin, 'partner.socials', id, { count: socials.length });
+  revalidatePath(`/admin/partners/${id}`);
+}

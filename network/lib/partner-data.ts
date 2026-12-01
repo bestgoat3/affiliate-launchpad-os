@@ -48,7 +48,7 @@ async function streakDays(t: Q): Promise<number> {
 
 export type Dim = 'offer' | 'link' | 'source' | 'device' | 'country' | 'hour' | 'os';
 const DIM_SQL: Record<Dim, string> = {
-  offer: `coalesce(o.name, '—')`, link: `coalesce(lk.label, 'Main link')`, source: `coalesce(c.utm->>'source', 'direct')`,
+  offer: `coalesce(o.name, '—')`, link: `coalesce(lk.label, 'Main link')`, source: `coalesce(c.source, c.utm->>'source', 'direct')`,
   device: `coalesce(c.device, 'unknown')`, country: `coalesce(c.country, '??')`, hour: `lpad(extract(hour from c.ts)::text, 2, '0') || ':00'`, os: `coalesce(c.os, 'Other')`,
 };
 

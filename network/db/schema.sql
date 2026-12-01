@@ -408,3 +408,20 @@ grant execute on function partner_leaderboard() to app_partner;
 -- Admin two-factor: sessions start unverified for owner/admin until a TOTP code is entered.
 alter table sessions add column if not exists mfa_ok boolean not null default true;
 alter table users add column if not exists totp_pending text;
+
+-- Traffic source per click / page event (tiktok, instagram, youtube, ... see lib/sources.ts).
+alter table clicks add column if not exists source text;
+alter table clicks add column if not exists referrer_host text;
+alter table page_events add column if not exists source text;
+update clicks set source = coalesce(nullif(utm->>'source',''), 'direct') where source is null;
+create index if not exists clicks_partner_source on clicks(partner_id, source);
+grant select (source, referrer_host) on clicks to app_partner;
+
+-- Public social profiles shown on the creator profile page (/c/{slug}); see lib/socials.ts.
+alter table partners add column if not exists socials jsonb not null default '[]';
+alter table partners add column if not exists avatar_url text;
+grant select (socials, avatar_url) on partners to app_partner;
+
+-- Profile page views are not tied to one offer; `page` says which page produced the event.
+alter table page_events alter column offer_id drop not null;
+alter table page_events add column if not exists page text not null default 'bridge';

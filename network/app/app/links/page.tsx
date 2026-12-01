@@ -4,7 +4,11 @@ import { offerCatalog, partnerLinks } from '@/lib/partner-data';
 import { linkUrls } from '@/lib/links';
 import { PageHead, Field, Empty } from '@/components/ui';
 import CopyButton from '@/components/CopyButton';
-import { addSubLink, deleteSubLink } from '../actions';
+import { addSubLink, deleteSubLink, saveSocials } from '../actions';
+import SocialsFields from '@/components/SocialsFields';
+import { normalizeSocials } from '@/lib/socials';
+import { asPartner } from '@/lib/db';
+import { appUrl } from '@/lib/settings';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Links' };
@@ -18,9 +22,30 @@ export default async function Links({ searchParams }: { searchParams: Promise<Re
     const qr = await QRCode.toDataURL(u.short, { margin: 1, width: 240, color: { dark: '#0E0B1A', light: '#FFFFFF' } });
     return { ...l, ...u, qr };
   }));
+  const me = await asPartner(partner.id, async (t) => (await t.query(`select socials, avatar_url from partners`))[0]);
+  const profileUrl = `${appUrl()}/c/${partner.slug}`;
+  const profileQr = await QRCode.toDataURL(profileUrl, { margin: 1, width: 240, color: { dark: '#0E0B1A', light: '#FFFFFF' } });
   return (
     <>
       <PageHead title="Links" sub="One link per place you post. Each is tracked on its own, so you can see what actually works." />
+      <section className="card mb-6 grid gap-5 lg:grid-cols-[auto_1fr]" aria-label="Your profile page">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={profileQr} alt="QR code for your profile page" width={120} height={120} className="rounded-xl border border-line/10 bg-white" />
+        <div className="min-w-0">
+          <div className="label">Your profile page</div>
+          <p className="mt-1 text-sm text-muted">One link for your bio. It shows your name, your socials, and every offer you can promote, each with your tracked link.</p>
+          <code className="mt-2 block truncate text-sm">{profileUrl}</code>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <CopyButton text={profileUrl} label="Copy profile link" />
+            <a className="btn-ghost btn-sm" href={profileQr} download={`${partner.slug}-profile-qr.png`}>QR</a>
+            <a className="btn-ghost btn-sm" href={`/c/${partner.slug}`} target="_blank" rel="noopener noreferrer">Preview</a>
+          </div>
+          <form action={saveSocials} className="mt-5 space-y-3">
+            <SocialsFields socials={normalizeSocials(me?.socials ?? [])} rows={3} avatarUrl={me?.avatar_url ?? null} />
+            <button className="btn-dark btn-sm">Save socials</button>
+          </form>
+        </div>
+      </section>
       <form action={addSubLink} className="card mb-6 grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
         <Field label="Offer"><select name="offer_id" className="input">{cat.map((o: any) => <option key={o.id} value={o.id}>{o.name}</option>)}</select></Field>
         <Field label="Where will you post it?" hint='e.g. "TikTok bio", "IG story", "YouTube description", "Email"'><input name="label" className="input" required maxLength={60} /></Field>

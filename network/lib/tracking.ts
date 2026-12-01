@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import { q, one } from './db';
 import { getSetting } from './settings';
+import { classifySource, refHost } from './sources';
 
 export interface ResolvedLink {
   linkId: string | null;
@@ -87,25 +88,22 @@ export function hashIp(ip: string): string {
   return crypto.createHash('sha256').update((process.env.IP_HASH_SALT ?? 'dev-salt') + ':' + ip).digest('hex').slice(0, 32);
 }
 
-export function sourceFrom(referrer: string, utmSource: string | undefined, browser: string): string {
-  if (utmSource) return utmSource.toLowerCase();
-  if (browser === 'Instagram') return 'instagram';
-  if (browser === 'TikTok') return 'tiktok';
-  if (browser === 'Facebook') return 'facebook';
-  try {
-    const h = new URL(referrer).hostname.replace(/^www\./, '');
-    if (/tiktok/.test(h)) return 'tiktok';
-    if (/instagram/.test(h)) return 'instagram';
-    if (/youtu/.test(h)) return 'youtube';
-    if (/(^|\.)t\.co$|twitter|x\.com/.test(h)) return 'x';
-    if (/facebook|fb\./.test(h)) return 'facebook';
-    return h;
-  } catch { return 'direct'; }
+/** Back-compat wrapper; see lib/sources.ts for the full rules. */
+export function sourceFrom(referrer: string, utmSource: string | undefined, _browser: string, ua = '', src?: string | null): string {
+  return classifySource({ utmSource, src, ua, referrer, ownHosts: ownHosts() });
+}
+
+/** Our own hosts: a referrer from these is a hand-off from a bridge/profile page, not a traffic source. */
+export function ownHosts(): string[] {
+  const hosts: string[] = [];
+  for (const u of [process.env.APP_URL, process.env.LINK_BASE]) { const h = u ? refHost(u) : null; if (h) hosts.push(h.replace(/^go\./, '')); }
+  return hosts;
 }
 
 export interface ClickInput {
   link: ResolvedLink; clickId: string; ip: string; ua: string; referrer: string; country: string; region: string;
   utm: Record<string, string>;
+  src?: string | null; // source handed off by our own bridge/profile page (?src=)
 }
 
 /** Records the click and runs fraud checks. Called without await from the redirect. */
@@ -113,15 +111,16 @@ export async function logClick(c: ClickInput): Promise<void> {
   const ipHash = hashIp(c.ip);
   const ua = parseUA(c.ua);
   const bot = isBot(c.ua);
-  const utm = { ...c.utm, source: sourceFrom(c.referrer, c.utm.utm_source, ua.browser) };
+  const source = sourceFrom(c.referrer, c.utm.utm_source, ua.browser, c.ua, c.src);
+  const utm = { ...c.utm, source };
   const dup = await one<{ n: string }>(
     `select count(*) n from clicks where ip_hash=$1 and offer_id=$2 and ts > now() - interval '24 hours'`, [ipHash, c.link.offerId]);
   const recentFromIp = Number(dup?.n ?? 0);
   await q(
-    `insert into clicks (id, link_id, partner_id, offer_id, ip_hash, user_agent, device, os, browser, country, region, referrer, utm, is_unique, is_bot, is_demo)
-     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)`,
+    `insert into clicks (id, link_id, partner_id, offer_id, ip_hash, user_agent, device, os, browser, country, region, referrer, utm, is_unique, is_bot, is_demo, source, referrer_host)
+     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)`,
     [c.clickId, c.link.linkId, c.link.partnerId, c.link.offerId, ipHash, c.ua.slice(0, 400), ua.device, ua.os, ua.browser,
-      c.country || null, c.region || null, c.referrer.slice(0, 500) || null, JSON.stringify(utm), recentFromIp === 0, bot, c.link.isDemo]);
+      c.country || null, c.region || null, c.referrer.slice(0, 500) || null, JSON.stringify(utm), recentFromIp === 0, bot, c.link.isDemo, source, refHost(c.referrer)]);
   await q(`update partners set last_click_at = now(), first_click_at = coalesce(first_click_at, now()) where id=$1`, [c.link.partnerId]);
   if (bot) await flag('bot_click', c.link.partnerId, c.clickId, `Bot or script user agent: ${c.ua.slice(0, 120)}`);
   if (recentFromIp === 5) await flag('duplicate_ip', c.link.partnerId, c.clickId, `Same IP clicked this offer 6+ times in 24h.`);

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { requirePartner } from '@/lib/auth';
-import { partnerOverview, insights, tierInfo } from '@/lib/partner-data';
+import { partnerOverview, insights, tierInfo, breakdown } from '@/lib/partner-data';
+import TrafficSources, { mergeSources } from '@/components/TrafficSources';
 import { Stat, Bars, Progress, PageHead, Pill, Empty, pct, epc } from '@/components/ui';
 import { fmt } from '@/lib/money';
 import { setGoal, markNotificationsRead, toggleLeaderboard } from './actions';
@@ -11,7 +12,8 @@ export const metadata = { title: 'Overview' };
 export default async function Overview({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const sp = await searchParams;
   const { partner } = await requirePartner();
-  const [o, tips] = await Promise.all([partnerOverview(partner.id), insights(partner.id)]);
+  const [o, tips, src] = await Promise.all([partnerOverview(partner.id), insights(partner.id), breakdown(partner.id, 'source', `now() - interval '30 days'`)]);
+  const sources = mergeSources(src.map((r: any) => ({ key: r.key, clicks: r.clicks, uniques: r.uniques, conversions: r.conversions, value: r.net })));
   const tier = await tierInfo(o.earn.lifetime);
   const daysLeft = Math.max(1, new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0).getDate() - new Date().getDate() + 1);
   const goal = o.me.goal_monthly_cents ?? 0;
@@ -77,6 +79,8 @@ export default async function Overview({ searchParams }: { searchParams: Promise
           </div>
         </div>
       </section>
+
+      <section className="mt-6"><TrafficSources rows={sources} title="Traffic sources · last 30 days" /></section>
 
       <section className="mt-6 grid gap-4 lg:grid-cols-3">
         <div className="card lg:col-span-2">

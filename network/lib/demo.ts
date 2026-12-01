@@ -6,7 +6,7 @@ import { shortCode } from './tracking';
 
 // Demo data: clearly flagged with is_demo, never mixed into real totals, wiped in one click.
 const NAMES = ['Jordan Rivers', 'Maya Chen', 'Andre Wallace', 'Priya Patel', 'Luis Romero', 'Tasha Brooks', 'Ken Okafor', 'Sofia Marin'];
-const SOURCES = ['tiktok', 'instagram', 'youtube', 'email', 'facebook'];
+const SOURCES = ['tiktok', 'instagram', 'youtube', 'email', 'facebook', 'x', 'threads', 'link-in-bio', 'direct', 'snapchat', 'google'];
 const DEVICES: [string, string, string][] = [['mobile', 'iOS', 'Instagram'], ['mobile', 'Android', 'Chrome'], ['mobile', 'iOS', 'TikTok'], ['desktop', 'macOS', 'Safari'], ['desktop', 'Windows', 'Chrome']];
 const STATES = ['US', 'US', 'US', 'US', 'CA', 'GB'];
 
@@ -43,10 +43,11 @@ export async function seedDemo(): Promise<{ partners: number; clicks: number; co
         const [device, os, browser] = DEVICES[Math.floor(r() * DEVICES.length)];
         const link = links[Math.floor(r() * links.length)];
         const id = crypto.randomUUID();
-        await q(`insert into clicks(id, link_id, partner_id, offer_id, ts, ip_hash, device, os, browser, country, utm, is_unique, is_demo)
-          values ($1,$2,$3,$4, now() - ($5 || ' seconds')::interval, $6,$7,$8,$9,$10,$11,$12,true)`,
+        const src = link.sub === 'ig-story' ? 'instagram' : link.sub === 'tiktok-bio' ? 'tiktok' : SOURCES[Math.floor(r() * SOURCES.length)];
+        await q(`insert into clicks(id, link_id, partner_id, offer_id, ts, ip_hash, device, os, browser, country, utm, is_unique, is_demo, source)
+          values ($1,$2,$3,$4, now() - ($5 || ' seconds')::interval, $6,$7,$8,$9,$10,$11,$12,true,$13)`,
           [id, link.id, partnerId, o.id, String(ago), 'demo' + Math.floor(r() * 1e6), device, os, browser, STATES[Math.floor(r() * STATES.length)],
-            JSON.stringify({ source: link.sub === 'ig-story' ? 'instagram' : link.sub === 'tiktok-bio' ? 'tiktok' : SOURCES[Math.floor(r() * SOURCES.length)] }), r() > 0.15]);
+            JSON.stringify({ source: src }), r() > 0.15, src]);
         clicks++;
         if (r() < Math.min(0.05, Number(o.est_cvr)) * (link.sub === 'ig-story' ? 1.8 : 1)) {
           const statusRoll = r();

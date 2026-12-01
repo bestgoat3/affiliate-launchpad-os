@@ -1,3 +1,4 @@
+import { normalizeSocials } from './socials';
 import { q, one, tx } from './db';
 import { sha256, randomToken, hashPassword } from './auth';
 import { sendEmail, alertOwner } from './email';
@@ -113,6 +114,9 @@ export async function acceptInvite(token: string, opts: { email: string; passwor
     const partner = (await t.query(`insert into partners(user_id, slug, display_name, email, status, cut_bps, tier, offer_access) values ($1,$2,$3,lower($4),'onboarding',$5,$6,$7) returning id`,
       [user.id, slug, opts.displayName, inv.email, inv.cut_bps, inv.tier, inv.offer_access ? JSON.stringify(inv.offer_access) : null]))[0];
     if (inv.application_id) {
+      const appRow = (await t.query(`select answers from applications where id=$1`, [inv.application_id]))[0];
+      const socials = normalizeSocials(appRow?.answers?.socials ?? []);
+      if (socials.length) await t.query(`update partners set socials=$2 where id=$1`, [partner.id, JSON.stringify(socials)]);
       await t.query(`update applications set stage='account_setup', partner_id=$2, updated_at=now() where id=$1`, [inv.application_id, partner.id]);
       await t.query(`insert into application_events(application_id, stage) values ($1,'account_setup')`, [inv.application_id]);
     }

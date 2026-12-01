@@ -5,7 +5,11 @@ import { getSetting } from '@/lib/settings';
 import { PageHead, Pill, Stat, Field, Empty, pct, epc } from '@/components/ui';
 import { fmt } from '@/lib/money';
 import { linkUrls } from '@/lib/links';
-import { updatePartner, setConversionStatus } from '../../actions';
+import { updatePartner, setConversionStatus, savePartnerSocials } from '../../actions';
+import TrafficSources, { mergeSources } from '@/components/TrafficSources';
+import SocialsFields from '@/components/SocialsFields';
+import { normalizeSocials } from '@/lib/socials';
+import { appUrl } from '@/lib/settings';
 
 export const dynamic = 'force-dynamic';
 
@@ -16,8 +20,11 @@ export default async function PartnerDetail({ params, searchParams }: { params: 
   const p = await one(`select * from partners where id=$1`, [id]);
   if (!p) notFound();
   const dim = ['source', 'device', 'country', 'hour', 'link', 'offer', 'os'].includes(sp.dim) ? sp.dim : 'offer';
-  const DIM: Record<string, string> = { source: `coalesce(c.utm->>'source','direct')`, device: `coalesce(c.device,'?')`, country: `coalesce(c.country,'??')`, hour: `lpad(extract(hour from c.ts)::text,2,'0')||':00'`, link: `coalesce(lk.label,'Main link')`, offer: `o.name`, os: `coalesce(c.os,'?')` };
-  const [sum, bd, links, conv, offers, overrides, flags, apps] = await Promise.all([
+  const DIM: Record<string, string> = { source: `coalesce(c.source, c.utm->>'source','direct')`, device: `coalesce(c.device,'?')`, country: `coalesce(c.country,'??')`, hour: `lpad(extract(hour from c.ts)::text,2,'0')||':00'`, link: `coalesce(lk.label,'Main link')`, offer: `o.name`, os: `coalesce(c.os,'?')` };
+  const [srcRows, profileViews, sum, bd, links, conv, offers, overrides, flags, apps] = await Promise.all([
+    q(`select coalesce(c.source, c.utm->>'source','direct') k, count(c.id)::int clicks, count(c.id) filter (where c.is_unique)::int uniques, count(l.id)::int conv, coalesce(sum(l.gross_cents),0)::int gross
+      from clicks c left join ledger l on l.click_id=c.id and l.kind='commission' and l.status <> 'reversed' where c.partner_id=$1 and not c.is_bot group by 1`, [id]),
+    one(`select count(*) filter (where kind='view' and page='profile')::int views, count(*) filter (where kind='cta' and page='profile')::int ctas from page_events where partner_id=$1`, [id]),
     one(`select (select count(*)::int from clicks where partner_id=$1 and not is_bot) clicks, (select count(*)::int from clicks where partner_id=$1 and not is_bot and is_unique) uniques,
       count(*) filter (where kind='commission' and status <> 'reversed')::int conv, coalesce(sum(gross_cents) filter (where status <> 'reversed'),0)::int gross,
       coalesce(sum(net_cents) filter (where status <> 'reversed'),0)::int net, coalesce(sum(platform_cents) filter (where status <> 'reversed'),0)::int profit,
@@ -42,6 +49,7 @@ export default async function PartnerDetail({ params, searchParams }: { params: 
         <Stat label="Clicks" value={sum!.clicks} hint={`${sum!.uniques} unique`} /><Stat label="Conversions" value={sum!.conv} hint={`CVR ${pct(sum!.conv, sum!.clicks)}`} />
         <Stat label="Gross" value={sum!.gross} money /><Stat label="Partner net" value={sum!.net} money /><Stat label="Your profit" value={sum!.profit} money /><Stat label="Owed now" value={sum!.owed} money />
       </section>
+      <div className="mt-6"><TrafficSources rows={mergeSources(srcRows.map((r: any) => ({ key: r.k, clicks: r.clicks, uniques: r.uniques, conversions: r.conv, value: r.gross })))} valueLabel="Gross" title="Traffic sources · all time" /></div>
       <div className="mt-6 grid gap-4 lg:grid-cols-[1.5fr_1fr]">
         <div className="space-y-4">
           <div className="card overflow-x-auto">
@@ -68,6 +76,14 @@ export default async function PartnerDetail({ params, searchParams }: { params: 
             <form action={updatePartner} className="flex gap-2"><input type="hidden" name="id" value={id} /><input type="hidden" name="op" value="override" />
               <select name="offer_id" className="input text-sm">{offers.map((o: any) => <option key={o.id} value={o.id}>{o.name}</option>)}</select>
               <select name="cut_bps" className="input w-28 text-sm"><option value="2500">25%</option><option value="3000">30%</option><option value="2000">20%</option><option value="">Remove</option></select><button className="btn-dark btn-sm">Set</button></form></div>
+          <div className="card space-y-2">
+            <div className="label">Profile page</div>
+            <a href={`/c/${p.slug}`} target="_blank" rel="noopener noreferrer" className="block break-all text-sm text-uv underline">{appUrl()}/c/{p.slug}</a>
+            <p className="text-xs text-muted"><span className="num">{profileViews?.views ?? 0}</span> views · <span className="num">{profileViews?.ctas ?? 0}</span> offer clicks</p>
+          </div>
+          <form action={savePartnerSocials} className="card space-y-3"><input type="hidden" name="id" value={id} />
+            <SocialsFields socials={normalizeSocials(p.socials ?? [])} rows={3} avatarUrl={p.avatar_url ?? null} />
+            <button className="btn-dark btn-sm">Save socials</button></form>
           <form action={updatePartner} className="card space-y-3"><input type="hidden" name="id" value={id} /><input type="hidden" name="op" value="tier" />
             <Field label="Tier"><select name="tier" defaultValue={p.tier} className="input">{tiers.map((t: any) => <option key={t.name}>{t.name}</option>)}</select></Field><button className="btn-dark btn-sm">Save tier</button></form>
           <form action={updatePartner} className="card space-y-3"><input type="hidden" name="id" value={id} /><input type="hidden" name="op" value="access" />

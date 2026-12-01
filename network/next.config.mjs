@@ -12,7 +12,7 @@ const securityHeaders = [
       "default-src 'self'",
       "script-src 'self' 'unsafe-inline'",
       "style-src 'self' 'unsafe-inline'",
-      "img-src 'self' data: blob:",
+      "img-src 'self' data: blob: https://unavatar.io",
       "font-src 'self' data:",
       "connect-src 'self'",
       "frame-src https://calendly.com https://*.calendly.com https://calendar.google.com https://calendar.app.google",

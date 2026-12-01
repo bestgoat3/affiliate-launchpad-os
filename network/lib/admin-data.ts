@@ -61,7 +61,7 @@ export async function offerPerformance(r: Range, demo: boolean) {
 }
 
 export async function activity(demo: boolean, limit = 25) {
-  return q(`(select 'click' kind, c.ts at, p.display_name partner, o.name offer, coalesce(c.utm->>'source','direct') || ' · ' || coalesce(c.device,'') || ' · ' || coalesce(c.country,'') detail, null::int amount
+  return q(`(select 'click' kind, c.ts at, p.display_name partner, o.name offer, coalesce(c.source, c.utm->>'source','direct') || ' · ' || coalesce(c.device,'') || ' · ' || coalesce(c.country,'') detail, null::int amount
       from clicks c join partners p on p.id=c.partner_id join offers o on o.id=c.offer_id where c.is_demo=$1 order by c.ts desc limit $2)
     union all
     (select 'conversion', l.occurred_at, p.display_name, o.name, l.status, l.gross_cents from ledger l join partners p on p.id=l.partner_id left join offers o on o.id=l.offer_id
@@ -82,4 +82,11 @@ export async function isDemoMode(): Promise<boolean> {
   const real = await one(`select count(*)::int n from partners where not is_demo`);
   const demo = await one(`select count(*)::int n from partners where is_demo`);
   return (real?.n ?? 0) === 0 && (demo?.n ?? 0) > 0;
+}
+
+export async function sourceBreakdown(r: Range, demo: boolean) {
+  return q(`select coalesce(c.source, c.utm->>'source','direct') k, count(c.id)::int clicks, count(c.id) filter (where c.is_unique)::int uniques,
+      count(l.id)::int conv, coalesce(sum(l.gross_cents),0)::int gross
+    from clicks c left join ledger l on l.click_id=c.id and l.kind='commission' and l.status <> 'reversed'
+    where not c.is_bot and c.is_demo=$1 and c.ts >= ${r.from} and c.ts < ${r.to} group by 1`, [demo]);
 }
