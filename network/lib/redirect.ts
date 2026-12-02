@@ -4,6 +4,7 @@ import { logClick, destinationFor, sourceFrom, parseUA, type ResolvedLink } from
 import { rateLimit } from './ratelimit';
 import { offerMode, outboundFor } from './comparison';
 import { appUrl } from './settings';
+import { isPreviewBot, previewResponse } from './link-preview';
 
 export function clientIp(req: NextRequest): string {
   return (req.headers.get('x-forwarded-for')?.split(',')[0] ?? req.headers.get('x-real-ip') ?? '0.0.0.0').trim();
@@ -68,10 +69,13 @@ function toBrandedPage(req: NextRequest, link: ResolvedLink, utm: Record<string,
  */
 export async function handleRedirect(req: NextRequest, link: ResolvedLink | null): Promise<NextResponse> {
   const ip = clientIp(req);
-  if (!rateLimit(`go:${ip}`, 120, 60_000)) return new NextResponse('Too many requests', { status: 429 });
+  // Link-preview crawlers (iMessage, WhatsApp, Slack, X, ...): a branded Open Graph page, never the redirect and never a click.
+  const preview = isPreviewBot(req.headers.get('user-agent'));
+  if (!rateLimit(preview ? `preview:${ip}` : `go:${ip}`, preview ? 600 : 120, 60_000)) return new NextResponse('Too many requests', { status: 429 });
   if (!link) return neutral();
   if (link.partnerStatus === 'removed' || link.partnerStatus === 'paused') return neutral(410);
   if (!link.offerUrl && !link.destination) return neutral(410);
+  if (preview) return previewResponse(link);
   const sp = req.nextUrl.searchParams;
   const utm = utmFrom(req);
   const clickId = crypto.randomUUID();

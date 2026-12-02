@@ -8,7 +8,12 @@ import SubmitButton from '@/components/flows/SubmitButton';
 import { startApplication, saveStep } from './actions';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Apply', description: 'Apply to join the creator partner network. About 3 minutes.' };
+const APPLY_DESC = 'Apply to join the creator partner network. About 3 minutes.';
+export const metadata = {
+  title: 'Apply', description: APPLY_DESC, alternates: { canonical: '/apply' },
+  openGraph: { title: 'Apply to Noblevant', description: APPLY_DESC, url: '/apply', siteName: 'Noblevant', type: 'website', images: [{ url: '/og.png', width: 1200, height: 630 }] },
+  twitter: { card: 'summary_large_image', title: 'Apply to Noblevant', description: APPLY_DESC, images: ['/og.png'] },
+};
 
 const STEPS = ['About you', 'Your channels', 'Your audience', 'Experience', 'Why you'];
 const LEFT = ['About 3 minutes', 'About 2 minutes left', 'About 2 minutes left', 'About 1 minute left', 'Almost done'];

@@ -22,6 +22,10 @@ const APP_ORIGIN = APP_HOST ? (/^http:\/\//i.test((process.env.APP_URL ?? '').tr
 export function middleware(req: NextRequest) {
   const host = (req.headers.get('host') ?? '').toLowerCase();
   const path = req.nextUrl.pathname;
+  // www.<domain> -> apex, same path and query (permanent; for when www is pointed at this app).
+  if (host.startsWith('www.') && host.length > 4) {
+    return NextResponse.redirect(new URL(`${path}${req.nextUrl.search}`, `https://${host.slice(4)}`), 308);
+  }
   const isLinkHost = host.startsWith('go.') || (LINK_HOSTS.has(host) && host !== APP_HOST);
   if (isLinkHost) {
     const home = host.startsWith('go.') ? `https://${host.slice(3)}/` : APP_ORIGIN;

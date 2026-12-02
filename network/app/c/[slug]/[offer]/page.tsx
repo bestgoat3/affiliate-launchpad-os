@@ -33,7 +33,15 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug, offer } = await params;
   const r = await load(slug, offer);
   if (!r) return { title: 'Not found', robots: { index: false } };
-  return { title: `${r.o.name} · ${r.d.partner.display_name}'s picks`, description: `${r.d.partner.display_name}'s picks for ${r.o.name.toLowerCase()}.`, robots: { index: false } };
+  const title = `${r.o.name} · recommended by ${r.d.partner.display_name}`;
+  const description = `${r.d.partner.display_name}'s picks for ${r.o.name.toLowerCase()}. Compare options side by side.`;
+  const path = `/c/${encodeURIComponent(r.d.partner.slug)}/${encodeURIComponent(r.o.slug)}`;
+  const image = { url: `/og/l/${encodeURIComponent(r.d.partner.slug)}/${encodeURIComponent(r.o.slug)}`, width: 1200, height: 630, alt: title };
+  return {
+    title: `${r.o.name} · ${r.d.partner.display_name}'s picks`, description, robots: { index: false }, alternates: { canonical: path },
+    openGraph: { title, description, url: path, siteName: 'Noblevant', type: 'website', images: [image] },
+    twitter: { card: 'summary_large_image', title, description, images: [image.url] },
+  };
 }
 
 /** Catalog companies for this offer (names + logo domains only), used to match logos and as a fallback list. */

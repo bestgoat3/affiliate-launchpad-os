@@ -21,7 +21,17 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   const d = await loadCreatorPage(slug.toLowerCase());
   if (!d) return { title: 'Not found', robots: { index: false } };
-  return { title: `${d.partner.display_name}'s picks`, description: `The money tools ${d.partner.display_name} recommends.`, robots: { index: false } };
+  // Share previews (iMessage, WhatsApp, X...): a per-creator card. Neutral copy only, never payouts.
+  const name = d.partner.display_name;
+  const title = `${name}'s picks · Noblevant`;
+  const description = `The money tools ${name} recommends, side by side. Compare options and pick what fits you.`;
+  const path = `/c/${encodeURIComponent(d.partner.slug)}`;
+  const image = { url: `/og/c/${encodeURIComponent(d.partner.slug)}`, width: 1200, height: 630, alt: `${name}'s picks on Noblevant` };
+  return {
+    title: { absolute: title }, description, robots: { index: false }, alternates: { canonical: path },
+    openGraph: { title, description, url: path, siteName: 'Noblevant', type: 'profile', images: [image] },
+    twitter: { card: 'summary_large_image', title, description, images: [image.url] },
+  };
 }
 
 /** Up to 4 provider brands per offer, for the logo row on each card (names and domains only; never payouts). */
