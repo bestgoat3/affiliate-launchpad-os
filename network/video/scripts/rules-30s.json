@@ -34,8 +34,8 @@
       "label": "Always",
       "title": "Disclose every time",
       "body": "Say “#ad” or “I earn a commission” in the post, story, or video. Not just your bio.",
-      "caption": "Always disclose: #ad or “I earn a commission”.",
-      "narration": "One: disclose every time. Say hashtag ad, or I earn a commission, in the post itself.",
+      "caption": "Always disclose: #ad or “I may earn a commission”.",
+      "narration": "One: disclose every post. Hashtag ad, or I may earn a commission.",
       "minDuration": 4.5
     },
     {
@@ -45,8 +45,8 @@
       "label": "Never",
       "title": "Promise income or approval",
       "body": "No “guaranteed approval”, no “you'll make $5K”, no rates you haven't confirmed.",
-      "caption": "Never promise income, approval, or rates.",
-      "narration": "Two: never promise income, approval, or rates.",
+      "caption": "Never promise income or approval.",
+      "narration": "Two: never promise income or approval.",
       "minDuration": 3
     },
     {
@@ -56,8 +56,8 @@
       "label": "Never",
       "title": "Pay people to sign up",
       "body": "No cash-for-signups, giveaways for applications, bots, or click farms.",
-      "caption": "No paid signups, bots, or click farms.",
-      "narration": "Three: never pay people to sign up. No bots, no click farms.",
+      "caption": "No paid signups, bots, or self-clicks.",
+      "narration": "Three: never pay for sign-ups. No bots, no self-clicks.",
       "minDuration": 3.5
     },
     {
@@ -78,8 +78,8 @@
       "label": "Never",
       "title": "Fake screenshots or reviews",
       "body": "Only show real results you're allowed to share. No edited dashboards.",
-      "caption": "Real results only. No fake screenshots.",
-      "narration": "Five: real results only. No fake screenshots, no misleading claims.",
+      "caption": "No fake screenshots or misleading claims.",
+      "narration": "Five: no fake screenshots or misleading claims.",
       "minDuration": 3
     },
     {
@@ -90,7 +90,7 @@
       "title": "Use your own links",
       "body": "Only your Noblevant links. That's how every click and dollar is credited to you.",
       "caption": "Always use your own Noblevant links.",
-      "narration": "Six: always use your own Noblevant links. That's how you get credited.",
+      "narration": "Six: always use your own Noblevant links.",
       "minDuration": 4
     },
     {
