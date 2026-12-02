@@ -23,7 +23,7 @@ export function BatchCountdown() {
     const t = setInterval(tick, 1000);
     return () => clearInterval(t);
   }, []);
-  if (left === null) return <span className="num tabular-nums">-d --h --m --s</span>;
+  if (left === null) return <span className="whitespace-nowrap tabular-nums">-d --h --m --s</span>;
   const s = Math.floor(left / 1000);
-  return <span className="num tabular-nums">{Math.floor(s / 86400)}d {pad(Math.floor((s % 86400) / 3600))}h {pad(Math.floor((s % 3600) / 60))}m {pad(s % 60)}s</span>;
+  return <span className="whitespace-nowrap tabular-nums">{Math.floor(s / 86400)}d {pad(Math.floor((s % 86400) / 3600))}h {pad(Math.floor((s % 3600) / 60))}m {pad(s % 60)}s</span>;
 }

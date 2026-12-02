@@ -118,7 +118,7 @@ export default async function Landing() {
           <div className="grid grid-cols-1 items-center gap-14 lg:grid-cols-[1.08fr_1fr]">
             <div>
               <Reveal instant>
-                <span className="eyebrow"><span className="pulse-dot h-1.5 w-1.5 rounded-full bg-uv" />{weekLeft > 0 ? `Only ${weekLeft} spots left this week` : 'Final spots this week'} · closes in <BatchCountdown /></span>
+                <span className="eyebrow"><span className="pulse-dot h-1.5 w-1.5 rounded-full bg-uv" />{weekLeft > 0 ? `${weekLeft} spots left this week` : 'Final spots this week'} · <BatchCountdown /></span>
               </Reveal>
               <Reveal instant delay={60}>
                 <h1 className="display mt-6 text-ink">Get paid like a <span className="pop pr-1">partner,</span> not a promo code.</h1>
