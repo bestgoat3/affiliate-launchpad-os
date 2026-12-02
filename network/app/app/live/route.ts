@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import crypto from 'node:crypto';
-import { currentUser } from '@/lib/auth';
+import { portalUser } from '@/lib/auth';
 import { one, asPartner } from '@/lib/db';
 
 export const dynamic = 'force-dynamic';
@@ -10,8 +10,8 @@ export const dynamic = 'force-dynamic';
  * Every query runs as app_partner (RLS) so a partner only ever sees their own rows. Supports If-None-Match.
  */
 export async function GET(req: NextRequest) {
-  const u = await currentUser();
-  if (!u || u.role !== 'partner') return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
+  const u = await portalUser();
+  if (!u) return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
   const p = await one<{ id: string; status: string }>(`select id, status from partners where user_id=$1`, [u.id]);
   if (!p || p.status === 'removed') return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
 

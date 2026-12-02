@@ -888,3 +888,6 @@ create index if not exists client_errors_recent on client_errors(created_at desc
 create index if not exists client_errors_dedupe on client_errors(path, msg, created_at desc) where notified;
 alter table client_errors enable row level security;
 revoke all on client_errors from app_partner;
+
+-- The owner's own creator account (admin login, 0% cut); excluded from the public spots counter.
+alter table partners add column if not exists is_owner boolean not null default false;

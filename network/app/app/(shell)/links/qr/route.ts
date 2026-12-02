@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import QRCode from 'qrcode';
-import { currentUser } from '@/lib/auth';
+import { portalUser } from '@/lib/auth';
 import { one, asPartner } from '@/lib/db';
 import { linkUrls } from '@/lib/links';
 import { appUrl } from '@/lib/settings';
@@ -18,8 +18,8 @@ export const dynamic = 'force-dynamic';
  * page payload small and lets the browser cache them.
  */
 export async function GET(req: NextRequest) {
-  const u = await currentUser();
-  if (!u || u.role !== 'partner') return new NextResponse('unauthorized', { status: 401 });
+  const u = await portalUser();
+  if (!u) return new NextResponse('unauthorized', { status: 401 });
   const p = await one<{ id: string; slug: string; status: string }>(`select id, slug, status from partners where user_id=$1`, [u.id]);
   if (!p || p.status === 'removed') return new NextResponse('unauthorized', { status: 401 });
 

@@ -71,6 +71,14 @@ export async function adminForRoute(): Promise<SessionUser | null> {
   return (await sessionMfaOk()) ? u : null;
 }
 
+/** For partner route handlers: the signed-in user if they are a partner, or staff with a two-factor session. */
+export async function portalUser(): Promise<SessionUser | null> {
+  const u = await currentUser();
+  if (!u) return null;
+  if (u.role === 'partner') return u;
+  return (await sessionMfaOk()) ? u : null;
+}
+
 /** True when this session passed two-factor (always true for partner sessions). */
 export async function sessionMfaOk(): Promise<boolean> {
   const t = (await cookies()).get(SESSION_COOKIE)?.value;
@@ -87,9 +95,11 @@ export async function markSessionMfaOk(): Promise<void> {
 export async function requirePartner(opts: { allowOnboarding?: boolean } = {}): Promise<{ user: SessionUser; partner: PartnerRow }> {
   const u = await currentUser();
   if (!u) redirect('/login?next=/app');
-  if (u.role !== 'partner') redirect('/admin');
+  const staff = u.role !== 'partner';
+  // Owners/admins may also hold their own creator account ("My creator portal"); it needs the same two-factor session as admin.
+  if (staff && !(await sessionMfaOk())) redirect('/login/2fa');
   const p = await one<PartnerRow>(`select id, slug, display_name, status, tier, onboarding, email, is_demo from partners where user_id=$1`, [u.id]);
-  if (!p) redirect('/login?error=no-partner');
+  if (!p) redirect(staff ? '/admin/my-portal' : '/login?error=no-partner');
   if (p.status === 'removed') redirect('/login?error=removed');
   if (!opts.allowOnboarding && p.status === 'onboarding') redirect('/app/onboarding');
   return { user: u, partner: p };
