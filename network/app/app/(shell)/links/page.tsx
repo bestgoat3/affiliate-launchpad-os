@@ -1,4 +1,3 @@
-import QRCode from 'qrcode';
 import { requirePartner } from '@/lib/auth';
 import { offerCatalog, partnerLinks } from '@/lib/partner-data';
 import { linkUrls } from '@/lib/links';
@@ -21,10 +20,10 @@ export default async function Links({ searchParams }: { searchParams: Promise<Re
   const sp = await searchParams;
   const { partner } = await requirePartner();
   const [cat, links, base] = await Promise.all([offerCatalog(partner.id), partnerLinks(partner.id), linkBase()]);
+  // QR images come from ./qr (not inline data URLs): see the note in app/app/(shell)/links/qr/route.ts.
   const rows = await Promise.all(links.map(async (l: any) => {
     const u = await linkUrls(partner.slug, l.offer_slug, l.sub_slug, l.code);
-    const qr = await QRCode.toDataURL(u.short, { margin: 1, width: 240, color: { dark: '#0E0B1A', light: '#FFFFFF' } });
-    return { ...l, ...u, qr };
+    return { ...l, ...u, qr: `/app/links/qr?link=${encodeURIComponent(l.id)}` };
   }));
   const me = await asPartner(partner.id, async (t) => (await t.query(`select socials, avatar_url from partners`))[0]);
   const profileUrl = `${appUrl()}/c/${partner.slug}`;
@@ -36,7 +35,7 @@ export default async function Links({ searchParams }: { searchParams: Promise<Re
     `select id, slug, destination_url, destination_mode from offers where slug = any($1::text[])`, [slugs]) : [];
   const comparisonSlugs = new Set<string>();
   for (const o of offerRows) if ((await offerMode(o.id, o.destination_url, o.destination_mode, { allowNetwork: false })) === 'comparison') comparisonSlugs.add(o.slug);
-  const profileQr = await QRCode.toDataURL(profileUrl, { margin: 1, width: 240, color: { dark: '#0E0B1A', light: '#FFFFFF' } });
+  const profileQr = '/app/links/qr?profile=1';
   const maxClicks = Math.max(1, ...rows.map((r) => r.clicks));
   const groups = new Map<string, typeof rows>();
   for (const r of rows) groups.set(r.offer_name, [...(groups.get(r.offer_name) ?? []), r]);
