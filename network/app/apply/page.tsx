@@ -1,7 +1,7 @@
 import Link from '@/components/AppLink';
 import { Field } from '@/components/ui';
 import { one } from '@/lib/db';
-import { brand, cohortStatus } from '@/lib/settings';
+import { brand, cohortStatus, cohortWindow } from '@/lib/settings';
 import { FlowFrame, FlowHeading, Stepper, Alert, FlowCard, TextLink } from '@/components/flows/Flow';
 import TrustAside from '@/components/flows/TrustAside';
 import SubmitButton from '@/components/flows/SubmitButton';
@@ -60,15 +60,14 @@ export default async function Apply({ searchParams }: { searchParams: Promise<Re
   const app = sp.t ? await one(`select * from applications where resume_token=$1`, [sp.t]) : null;
   const step = app ? Math.min(5, Math.max(2, Number(sp.step) || 2)) : 1;
   const a = app?.answers ?? {};
-  const full = cohort.filled >= cohort.cap;
   const left = Math.max(0, cohort.cap - cohort.filled);
-  const spotsLine = full ? 'The founding cohort is full. New applications join the waitlist in order.' : `Founding cohort: ${left} of ${cohort.cap} spots open.`;
+  const win = cohortWindow();
+  const spotsLine = left > 0 ? `${win.month} cohort: ${left} of ${cohort.cap} spots open. Closes ${win.closes}.` : `${win.month} cohort: final spots. Closes ${win.closes}.`;
 
   return (
     <FlowFrame brandName={b.name} right={<TextLink href="/login">Partner login</TextLink>} aside={<TrustAside spotsLine={spotsLine} />}>
       <Stepper steps={STEPS} current={step} note={LEFT[step - 1]} />
       <FlowHeading eyebrow={step === 1 ? 'Creator application' : STEPS[step - 1]} sub={SUBS[step - 1]}>{TITLES[step - 1]}</FlowHeading>
-      {full && step === 1 && <Alert tone="info">The founding cohort is full right now. Apply anyway and you&apos;ll be first in line when a spot opens.</Alert>}
       {sp.error && <Alert>{ERR[sp.error] ?? 'Something went wrong. Please try again.'}</Alert>}
 
       <FlowCard className="flow-rise-2 mt-8">

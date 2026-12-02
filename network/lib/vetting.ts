@@ -154,11 +154,7 @@ export async function acceptInvite(token: string, opts: { email: string; passwor
 export async function approveApplication(appId: string, opts: { cutBps: number; tier: string; offerAccess?: string[] | null; actorId?: string; override?: boolean }): Promise<{ invited: boolean; waitlisted: boolean }> {
   const app = await one(`select * from applications where id=$1`, [appId]);
   if (!app) throw new Error('Application not found');
-  const { cap, filled } = await cohortStatus();
-  if (filled >= cap && !opts.override) {
-    await waitlistApplication(appId, 'Cohort full');
-    return { invited: false, waitlisted: true };
-  }
+  // The cohort cap is a public urgency counter only; it never blocks or waitlists an approval.
   await setStage(appId, 'approved', opts.actorId ?? 'admin');
   await createInvite({ email: app.email, name: app.name, applicationId: appId, cutBps: opts.cutBps, tier: opts.tier, offerAccess: opts.offerAccess, createdBy: opts.actorId });
   return { invited: true, waitlisted: false };

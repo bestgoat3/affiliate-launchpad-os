@@ -1,3 +1,4 @@
+import { cohortWindow } from '@/lib/settings';
 import Link from '@/components/AppLink';
 import { Mark } from '@/components/ui';
 import ExampleDashboard from '@/components/ExampleDashboard';
@@ -77,6 +78,8 @@ export default async function Landing() {
   const litSegments = cohort.cap > 0 && cohort.filled > 0 ? Math.max(1, Math.round((Math.min(cohort.filled, cohort.cap) / cohort.cap) * segments)) : 0;
   const cutBps = Math.round(cutPct * 100);
   const spotsLeft = Math.max(0, cohort.cap - cohort.filled);
+  const win = cohortWindow();
+  const closesLine = win.daysLeft <= 1 ? 'closes tonight' : `closes in ${win.daysLeft} days`;
   const featured = cat.featured;
   const moreInside = Math.max(0, cat.totals.offers - featured.length);
   const wall = cat.logoWall.slice(0, 28);
@@ -114,7 +117,7 @@ export default async function Landing() {
           <div className="grid grid-cols-1 items-center gap-14 lg:grid-cols-[1.08fr_1fr]">
             <div>
               <Reveal instant>
-                <span className="eyebrow"><span className="pulse-dot h-1.5 w-1.5 rounded-full bg-uv" />Invite-only · Founding cohort{spotsLeft > 0 ? ` · ${spotsLeft} of ${cohort.cap} spots left` : ' · Waitlist open'}</span>
+                <span className="eyebrow"><span className="pulse-dot h-1.5 w-1.5 rounded-full bg-uv" />Invite-only · {win.month} cohort {closesLine}{spotsLeft > 0 ? ` · ${spotsLeft} of ${cohort.cap} spots left` : ' · Final spots'}</span>
               </Reveal>
               <Reveal instant delay={60}>
                 <h1 className="display mt-6 text-ink">Get paid like a <span className="pop pr-1">partner,</span> not a promo code.</h1>
@@ -346,7 +349,7 @@ export default async function Landing() {
             <GlassOrbit tone="dark" className="pointer-events-none absolute -right-40 -top-40 h-[560px] w-[560px] opacity-70" />
             <div className="relative grid grid-cols-1 items-end gap-10 lg:grid-cols-[1.3fr_1fr]">
               <div>
-                <div className="text-[11px] font-semibold uppercase tracking-label text-pearl/55">Founding cohort · {cohort.cap} creators</div>
+                <div className="text-[11px] font-semibold uppercase tracking-label text-pearl/55">{win.month} cohort · {cohort.cap} creators · closes {win.closes}</div>
                 <h2 className="h2x mt-4">Your audience is already asking. <span className="font-serif font-normal italic text-iris">Get paid for it.</span></h2>
                 <p className="mt-5 max-w-lg text-[16px] text-pearl/70">Apply in three minutes, book a {mins}-minute call, and get your links the same day you&apos;re approved.</p>
               </div>
@@ -355,8 +358,8 @@ export default async function Landing() {
                 <div className="mt-3 flex gap-1" role="progressbar" aria-valuemin={0} aria-valuemax={cohort.cap} aria-valuenow={cohort.filled} aria-label={`${cohort.filled} of ${cohort.cap} spots filled`}>
                   {Array.from({ length: segments }).map((_, i) => <span key={i} className={`h-2 flex-1 rounded-full ${i < litSegments ? 'bg-iris' : 'bg-white/10'}`} />)}
                 </div>
-                <Link href="/apply" className="btn mt-7 w-full !min-h-[54px] bg-pearl text-[16px] text-ink hover:bg-white">{spotsLeft > 0 ? 'Apply now' : 'Join the waitlist'} <I.arrow className="h-4 w-4" /></Link>
-                <p className="mt-3 text-center text-[12px] text-pearl/50">No fees. No minimum following.</p>
+                <Link href="/apply" className="btn mt-7 w-full !min-h-[54px] bg-pearl text-[16px] text-ink hover:bg-white">{spotsLeft > 0 ? 'Claim your spot' : 'Apply for a final spot'} <I.arrow className="h-4 w-4" /></Link>
+                <p className="mt-3 text-center text-[12px] text-pearl/50">No fees. No minimum following. Applications reviewed daily.</p>
               </div>
             </div>
           </Reveal>

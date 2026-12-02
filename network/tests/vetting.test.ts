@@ -86,14 +86,13 @@ describe('vetting pipeline', () => {
     expect(m.html).toContain("We are not able to offer a spot right now.</td>");
   });
 
-  it('full cohort sends approvals to the waitlist unless overridden', async () => {
+  it('a full public counter never blocks an approval', async () => {
     await setSetting('cohort_cap', 0);
     const e = `full${Date.now()}@example.com`;
     const a = await apply(e); await submitApplication(a.id);
     const r = await approveApplication(a.id, { cutBps: 3000, tier: 'Associate' });
-    expect(r.waitlisted).toBe(true);
-    const r2 = await approveApplication(a.id, { cutBps: 3000, tier: 'Associate', override: true });
-    expect(r2.invited).toBe(true);
+    expect(r.invited).toBe(true);
+    expect(r.waitlisted).toBe(false);
     await setSetting('cohort_cap', 10);
   });
 

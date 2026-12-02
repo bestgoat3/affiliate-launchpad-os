@@ -41,6 +41,16 @@ export function tierFor(tiers: Tier[], lifetimeNetCents: number): { current: Tie
   return { current, next, toNext: next ? next.min_net_cents - lifetimeNetCents : 0 };
 }
 
+/** The current monthly cohort window (America/New_York), used for the public urgency line. */
+export function cohortWindow(now = new Date()): { month: string; closes: string; daysLeft: number } {
+  const tz = 'America/New_York';
+  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: tz, year: 'numeric', month: 'numeric', day: 'numeric' }).formatToParts(now).map((p) => [p.type, p.value]));
+  const y = Number(parts.year), m = Number(parts.month), d = Number(parts.day);
+  const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const month = new Date(Date.UTC(y, m - 1, 15)).toLocaleString('en-US', { month: 'long', timeZone: 'UTC' });
+  return { month, closes: `${month.slice(0, 3)} ${last}`, daysLeft: last - d + 1 };
+}
+
 export async function cohortStatus(): Promise<{ cap: number; filled: number }> {
   const cap = await getSetting<number>('cohort_cap');
   const r = await one<{ n: string }>(`select count(*) n from partners where status in ('onboarding','active','paused') and not is_demo`);

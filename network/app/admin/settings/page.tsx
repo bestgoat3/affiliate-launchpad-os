@@ -78,7 +78,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
         <Section id="cohort" title="Cohort and your cut" explain="How many creators you let in at once, and the share of each sale you keep by default.">
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="Your default cut" hint="Your share of each conversion. The creator keeps the rest."><select name="default_cut_bps" className="input" defaultValue={String(s.default_cut_bps)}><option value="3000">30% (creator keeps 70%)</option><option value="2500">25% (creator keeps 75%)</option></select></Field>
-            <Field label="Cohort cap (max creators)" hint="Once this many creators are in, new applicants go to a waitlist."><input name="cohort_cap" type="number" min={0} className="input" defaultValue={s.cohort_cap} /></Field>
+            <Field label="Monthly spots shown on the website" hint="Public urgency counter only. Approvals are never blocked or waitlisted."><input name="cohort_cap" type="number" min={0} className="input" defaultValue={s.cohort_cap} /></Field>
           </div>
         </Section>
 
