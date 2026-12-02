@@ -1,3 +1,4 @@
+import { absUrl } from '@/lib/abs-url';
 import { NextResponse, type NextRequest } from 'next/server';
 import { one, q } from '@/lib/db';
 import { sha256 } from '@/lib/auth';
@@ -13,7 +14,7 @@ export async function GET(req: NextRequest) {
     const dest = a.stage === 'started' ? `/apply?t=${tok}&step=2`
       : ['applied', 'auto_scored', 'info_requested'].includes(a.stage) ? `/apply/book?t=${tok}`
       : `/apply/booked?t=${tok}&verified=1`;
-    return NextResponse.redirect(new URL(dest, req.url));
+    return NextResponse.redirect(absUrl(dest, req));
   }
-  return NextResponse.redirect(new URL('/apply?error=expired', req.url));
+  return NextResponse.redirect(absUrl('/apply?error=expired', req));
 }

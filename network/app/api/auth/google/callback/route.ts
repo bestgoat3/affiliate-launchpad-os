@@ -1,3 +1,4 @@
+import { absUrl } from '@/lib/abs-url';
 import { NextResponse, type NextRequest } from 'next/server';
 import { cookies } from 'next/headers';
 import { one, q } from '@/lib/db';
@@ -7,7 +8,7 @@ import { appUrl } from '@/lib/settings';
 import { prepareInviteAccount } from '@/lib/invite-onboarding';
 
 export async function GET(req: NextRequest) {
-  const fail = (e = 'google') => NextResponse.redirect(new URL(`/login?error=${e}`, req.url));
+  const fail = (e = 'google') => NextResponse.redirect(absUrl(`/login?error=${e}`, req));
   const c = await cookies();
   const saved = JSON.parse(c.get('g_oauth')?.value ?? '{}');
   c.delete('g_oauth');
@@ -24,7 +25,7 @@ export async function GET(req: NextRequest) {
   if (!user && saved.invite) {
     // Same gate as the password path: all guided steps answered, and the merged profile (application prefill) saved first.
     const ready = await prepareInviteAccount(String(saved.invite));
-    if (!ready.ok) return NextResponse.redirect(new URL(ready.redirect, req.url));
+    if (!ready.ok) return NextResponse.redirect(absUrl(ready.redirect, req));
     try { await acceptInvite(saved.invite, { email: info.email, googleSub: info.sub, displayName: info.name ?? info.email.split('@')[0] }); }
     catch { return fail('google'); }
     user = await one(`select id, role from users where google_sub=$1`, [info.sub]);
@@ -32,5 +33,5 @@ export async function GET(req: NextRequest) {
   if (!user) return fail('no-invite'); // no account can be created without a valid invite
   await q(`update users set google_sub=coalesce(google_sub,$2) where id=$1`, [user.id, info.sub]);
   await createSession(user.id);
-  return NextResponse.redirect(new URL(user.role === 'partner' ? '/app' : '/admin', req.url));
+  return NextResponse.redirect(absUrl(user.role === 'partner' ? '/app' : '/admin', req));
 }
