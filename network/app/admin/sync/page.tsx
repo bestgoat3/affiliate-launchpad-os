@@ -49,10 +49,21 @@ export default async function Sync({ searchParams }: { searchParams: Promise<Rec
     syncHealth(), q(`select * from sync_runs order by started_at desc limit 25`), q(`select f.*, p.display_name from fraud_flags f left join partners p on p.id=f.partner_id where f.status='open' and f.kind <> 'unattributed' order by f.created_at desc limit 50`),
     q(`select id, display_name from partners where status <> 'removed' order by is_demo, display_name`), q(`select id, name from offers where redirect_to_offer_id is null order by sort, name`),
     q(`select c.id, c.gross_cents, c.occurred_at, c.raw from conversions c where c.partner_id is null and c.dedupe_key not like 'net:abm-day:%' order by c.occurred_at desc limit 50`),
-    abmDays(14),
+    abmDays(400),
     q(`select * from sync_runs where status='failed' and started_at > now() - interval '7 days' order by started_at desc limit 50`),
   ]);
   const lastDay: any = days[0];
+  // Last 12 months, grouped by month (newest first); each month expands to its days.
+  const yearAgo = new Date(Date.now() - 365 * 86400_000).toISOString().slice(0, 10);
+  const yearDays = days.filter((d: any) => d.day > yearAgo);
+  const months: { key: string; label: string; days: any[] }[] = [];
+  for (const d of yearDays) {
+    const key = String(d.day).slice(0, 7);
+    let m = months.find((x) => x.key === key);
+    if (!m) { m = { key, label: new Date(key + '-15T12:00:00Z').toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' }), days: [] }; months.push(m); }
+    m.days.push(d);
+  }
+  const sum = (a: any[], k: string) => a.reduce((t, d) => t + Number(d[k] ?? 0), 0);
   // The fraud queue below hides unattributed flags (they live under Advanced), so count the same set here.
   const openFlags = Math.max(0, (h?.open_flags ?? 0) - (h?.unattributed ?? 0));
   const template = `${appUrl()}/api/postback?token=YOUR_POSTBACK_TOKEN&click_id={s1}&partner={s2}&sub={s3}&txid={transaction_id}&amount={amount}&event_time={event_time}&cu={content_unit_name}`;
@@ -72,19 +83,33 @@ export default async function Sync({ searchParams }: { searchParams: Promise<Rec
             <div className="text-[12.5px] text-muted">{lastDay ? `${lastDay.day} · ${fmt(lastDay.theirs_gross_cents)} reported · ${fmt(lastDay.ours_gross_cents)} ours` : 'The daily sync runs automatically each morning.'}</div>
           </div>
         </div>
-        <Kpi label="Days matched (last 14)" value={`${days.filter((d: any) => d.matched).length}/${days.length}`} hint="Exact-to-the-cent days" />
+        <Kpi label="Days matched (12 months)" value={`${yearDays.filter((d: any) => d.matched).length}/${yearDays.length}`} hint={`${fmt(sum(yearDays, 'theirs_gross_cents'))} matched to the cent`} />
         <Kpi label="Open flags" value={openFlags} hint={`${plural(h?.failed_7d ?? 0, 'failed job')} this week`} />
       </section>
       <div className="card mb-6 overflow-x-auto">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <div className="label">Daily match with AdsByMoney</div>
+          <div className="label">Last 12 months vs AdsByMoney</div>
           <span className="text-xs text-muted">{lastDay ? `Last synced ${pt(lastDay.created_at)}` : 'No daily sync yet. It runs automatically each morning.'}</span>
         </div>
         <p className="mt-1 text-sm text-muted">Clicks are live. Revenue posts the next day and is matched to the AdsByMoney report to the cent: each sale goes to the click and creator that earned it, and anything else counts as your own (house) traffic. A matched day is approved automatically and paid on the 30th of the following month.</p>
-        {days.length > 0 && <table className="table mt-3 text-sm"><thead><tr><th>Day</th><th className="num">AdsByMoney</th><th className="num">Ours</th><th className="num">Clicks</th><th>Status</th></tr></thead><tbody>
-          {days.map((d: any) => <tr key={d.day}><td className="whitespace-nowrap">{d.day}</td><td className="num">{fmt(d.theirs_gross_cents)}</td><td className="num">{fmt(d.ours_gross_cents)}</td><td className="num">{d.theirs_clicks ?? '—'}</td>
-            <td>{d.matched ? <Pill tone="good">Matched to the cent</Pill> : <Pill tone="bad">Gap {fmt(d.theirs_gross_cents - d.ours_gross_cents)}</Pill>}</td></tr>)}
-        </tbody></table>}
+        {months.length > 0 && <div className="mt-3 divide-y divide-line/10 rounded-xl border border-line/10">
+          {months.map((m, i) => {
+            const ok = m.days.filter((d: any) => d.matched).length;
+            const theirs = sum(m.days, 'theirs_gross_cents'), ours = sum(m.days, 'ours_gross_cents');
+            return <details key={m.key} open={i === 0} className="group">
+              <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 text-sm">
+                <span className="min-w-[9rem] font-semibold">{m.label}</span>
+                <span className="num">{fmt(theirs)}</span>
+                <span className="text-xs text-muted">{sum(m.days, 'theirs_clicks').toLocaleString('en-US')} clicks</span>
+                <span className="ml-auto">{ok === m.days.length && theirs === ours ? <Pill tone="good">{ok}/{m.days.length} days matched</Pill> : <Pill tone="bad">{ok}/{m.days.length} matched · gap {fmt(theirs - ours)}</Pill>}</span>
+              </summary>
+              <div className="overflow-x-auto px-2 pb-3"><table className="table text-sm"><thead><tr><th>Day</th><th className="num">AdsByMoney</th><th className="num">Ours</th><th className="num">Clicks</th><th>Status</th></tr></thead><tbody>
+                {m.days.map((d: any) => <tr key={d.day}><td className="whitespace-nowrap">{d.day}</td><td className="num">{fmt(d.theirs_gross_cents)}</td><td className="num">{fmt(d.ours_gross_cents)}</td><td className="num">{d.theirs_clicks ?? '—'}</td>
+                  <td>{d.matched ? <Pill tone="good">Matched to the cent</Pill> : <Pill tone="bad">Gap {fmt(d.theirs_gross_cents - d.ours_gross_cents)}</Pill>}</td></tr>)}
+              </tbody></table></div>
+            </details>;
+          })}
+        </div>}
       </div>
 
       <div className="card overflow-x-auto"><div className="label">Fraud and quality queue</div>
