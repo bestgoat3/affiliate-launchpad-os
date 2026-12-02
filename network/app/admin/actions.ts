@@ -11,6 +11,7 @@ import { recordPayout, ingestConversion, assignConversion, setConversionStatusBy
 import { importConversionsCsv, reconcile } from '@/lib/jobs';
 import { clearLinkCache } from '@/lib/tracking';
 import { sendEmail } from '@/lib/email';
+import { createResetToken, sendResetEmail } from '@/lib/password-reset';
 import { ownerNameLeak, looksLikePersonalLandingPage } from '@/lib/guard';
 import { seedDemo, wipeDemo } from '@/lib/demo';
 
@@ -135,6 +136,27 @@ export async function updatePartner(fd: FormData) {
   await audit(admin, `partner.${op}`, id, Object.fromEntries(Array.from(fd.entries()).filter(([k]) => !k.startsWith('$')).map(([k, v]) => [k, String(v).slice(0, 200)])));
   revalidatePath(`/admin/partners/${id}`);
   redirect(`/admin/partners/${id}?saved=1`);
+}
+
+/**
+ * Admin "Reset password": makes a fresh single-use reset link (60 minutes; older links stop working), emails it to
+ * the partner's login email, and shows it once on the partner page so the owner can also send it by DM.
+ * Existing sessions end only when the partner actually sets the new password.
+ */
+export async function resetPartnerPassword(fd: FormData) {
+  const admin = await requireAdmin();
+  const id = s(fd, 'id');
+  if (!/^[0-9a-f-]{36}$/.test(id)) redirect('/admin/partners');
+  const p = await one(`select p.id, p.status, p.display_name, u.id user_id, u.email, u.name from partners p left join users u on u.id=p.user_id where p.id=$1`, [id]);
+  if (!p) redirect('/admin/partners');
+  if (!p.user_id) redirect(`/admin/partners/${id}?pwreset_error=no-login`);
+  if (p.status === 'removed') redirect(`/admin/partners/${id}?pwreset_error=removed`);
+  const url = await createResetToken(p.user_id, admin.id);
+  let emailed = true;
+  try { await sendResetEmail({ id: p.user_id, email: p.email, name: p.name ?? p.display_name }, url); } catch { emailed = false; }
+  await audit(admin, 'partner.password_reset', id, { email: p.email, emailed });
+  // The link is shown once (only its hash is stored), like invite links, so it can be pasted into a DM.
+  redirect(`/admin/partners/${id}?pwreset=${emailed ? 'sent' : 'unsent'}&pwreset_link=${encodeURIComponent(url)}#password-reset`);
 }
 
 // ---------- offers ----------

@@ -11,7 +11,9 @@ import { Tabs } from '@/components/Shell';
 import { creatorRecord } from '@/lib/creator-answers';
 import { fmt } from '@/lib/money';
 import { linkUrls } from '@/lib/links';
-import { updatePartner, setConversionStatus, savePartnerSocials } from '../../actions';
+import { updatePartner, setConversionStatus, savePartnerSocials, resetPartnerPassword } from '../../actions';
+import CopyButton from '@/components/CopyButton';
+import { isResetUrl } from '@/lib/password-reset';
 import TrafficSources, { mergeSources } from '@/components/TrafficSources';
 import SocialsFields from '@/components/SocialsFields';
 import { normalizeSocials } from '@/lib/socials';
@@ -57,6 +59,7 @@ export default async function PartnerDetail({ params, searchParams }: { params: 
     one(`select id from applications where partner_id=$1`, [id]),
   ]);
   const tiers = await getSetting<any[]>('tiers');
+  const loginEmail = (await one<{ email: string }>(`select email from users where id=$1`, [p.user_id]))?.email ?? null;
   const linkRows = await Promise.all(links.map(async (l: any) => ({ ...l, ...(await linkUrls(p.slug, l.offer_slug, l.sub_slug, l.code)) })));
   return (
     <>
@@ -127,6 +130,22 @@ export default async function PartnerDetail({ params, searchParams }: { params: 
               {p.status !== 'removed' && <form action={updatePartner}><input type="hidden" name="id" value={id} /><input type="hidden" name="op" value="remove" /><button className="btn-ghost btn-sm text-bad">Remove</button></form>}
             </div>
             <p className="text-xs text-muted">Removed partners&apos; links show a neutral page. Earned commissions stay in the ledger.</p></div>
+          <div id="password-reset" className="card scroll-mt-24 space-y-3">
+            <div className="label">Password</div>
+            {isResetUrl(sp.pwreset_link) ? (
+              <div className="rounded-2xl border border-iris/60 bg-iris/20 p-3" role="status">
+                <p className="text-sm font-medium">{sp.pwreset === 'sent' ? `Reset link emailed to ${loginEmail}.` : 'The email did not send. Send this link by DM instead.'}</p>
+                <p className="mt-1 text-xs text-muted">Shown once. It works one time and expires in 60 minutes. Anyone with it can set this creator&apos;s password, so only send it to them directly.</p>
+                <div className="mt-2 flex items-start gap-2"><code className="min-w-0 flex-1 break-all text-xs">{sp.pwreset_link}</code><CopyButton text={sp.pwreset_link} /></div>
+              </div>
+            ) : sp.pwreset_error ? (
+              <p role="alert" className="rounded-xl bg-[#fde2df] px-3 py-2 text-sm text-bad">{sp.pwreset_error === 'removed' ? 'This creator is removed. Reactivate them before resetting their password.' : 'This creator has no login yet. They set a password when they accept their invite.'}</p>
+            ) : null}
+            {p.status !== 'removed' && loginEmail && (
+              <form action={resetPartnerPassword}><input type="hidden" name="id" value={id} /><button className="btn-ghost btn-sm">{sp.pwreset_link ? 'Make a new link' : 'Reset password'}</button></form>
+            )}
+            <p className="text-xs text-muted">{p.status === 'removed' ? 'Removed creators cannot log in. Reactivate them first to reset their password.' : !loginEmail ? 'No login yet. They choose a password when they accept their invite.' : `Emails a reset link to ${loginEmail} and shows it here so you can also send it by DM. Their current password keeps working until they choose a new one; then they're logged out everywhere.`}</p>
+          </div>
           {flags.length > 0 && <div className="card"><div className="label mb-2">Flags</div><ul className="space-y-1.5 text-sm">{flags.map((f: any) => <li key={f.id}><Pill tone={f.status === 'open' ? 'bad' : 'neutral'}>{f.kind}</Pill> <span className="text-muted">{f.detail}</span></li>)}</ul></div>}
         </div>
       </div>

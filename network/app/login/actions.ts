@@ -1,9 +1,10 @@
 'use server';
 import { safeNextPath } from '@/lib/safe-next';
 import { redirect } from 'next/navigation';
-import { headers } from 'next/headers';
+import { headers, cookies } from 'next/headers';
 import { one } from '@/lib/db';
-import { verifyPassword, createSession } from '@/lib/auth';
+import { verifyPassword, createSession, ipHashFromHeaders, SESSION_COOKIE } from '@/lib/auth';
+import { requestPasswordReset, completePasswordReset } from '@/lib/password-reset';
 import { rateLimit } from '@/lib/ratelimit';
 
 export async function login(fd: FormData) {
@@ -17,4 +18,23 @@ export async function login(fd: FormData) {
   await createSession(u.id);
   const safeNext = safeNextPath(next);
   redirect(u.role === 'partner' ? (safeNext ?? '/app') : '/login/2fa');
+}
+
+/** "Forgot password?": always lands on the same "If that email has an account..." screen. */
+export async function forgotPassword(fd: FormData) {
+  const email = String(fd.get('email') ?? '');
+  await requestPasswordReset(email, await ipHashFromHeaders()).catch((e) => console.error('[password-reset] request failed', e));
+  redirect('/login/forgot?sent=1');
+}
+
+/** Set a new password from a reset link, then send the user to log in with it. */
+export async function resetPassword(fd: FormData) {
+  const token = String(fd.get('token') ?? '').slice(0, 200);
+  const ip = await ipHashFromHeaders();
+  if (!rateLimit(`pwreset-set:${ip}`, 10, 15 * 60_000)) redirect(`/login/reset?token=${encodeURIComponent(token)}&error=rate`);
+  const r = await completePasswordReset(token, String(fd.get('password') ?? ''), String(fd.get('confirm') ?? ''));
+  if (!r.ok) redirect(`/login/reset?token=${encodeURIComponent(token)}&error=${r.error}`);
+  // Sessions were revoked; drop this browser's cookie too so the next login starts clean.
+  (await cookies()).delete(SESSION_COOKIE);
+  redirect('/login?reset=1');
 }

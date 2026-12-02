@@ -1,5 +1,8 @@
 // Editable in admin (stored in email_templates). {{var}} placeholders; {{brand}} always available.
 // Body is plain text with blank-line paragraphs; a line "[button: Label | {{url}}]" renders a button.
+/** The original one-line password_reset copy; installs still holding it exactly are upgraded once at boot. */
+export const LEGACY_PASSWORD_RESET_BODY = `Use this link to set a new password. It expires in 1 hour.\n\n[button: Reset password | {{url}}]`;
+
 export const DEFAULT_TEMPLATES: Record<string, { subject: string; body: string }> = {
   application_received: {
     subject: 'We got your application, {{name}}',
@@ -104,5 +107,8 @@ export const DEFAULT_TEMPLATES: Record<string, { subject: string; body: string }
   },
   owner_alert: { subject: '{{title}}',body: `{{message}}\n\n[button: Open admin | {{app_url}}/admin]` },
   verify_email: { subject: 'Confirm your email', body: `Confirm your email to continue your {{brand}} application.\n\n[button: Confirm email | {{url}}]` },
-  password_reset: { subject: 'Reset your password', body: `Use this link to set a new password. It expires in 1 hour.\n\n[button: Reset password | {{url}}]` },
+  password_reset: {
+    subject: 'Reset your {{brand}} password',
+    body: `Reset your password.\n\nWe got a request to reset the password for your {{brand}} account. Tap the button to choose a new one. The link works once and expires in 60 minutes.\n\n[button: Choose a new password | {{url}}]\n\nDidn't ask for this? You can ignore this email. Your password stays the same, and nobody can change it without this link.`,
+  },
 };

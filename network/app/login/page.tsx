@@ -25,6 +25,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<Re
         <h1 className="mt-3 text-[34px] font-semibold leading-tight tracking-[-0.025em] sm:text-[40px]">Welcome <span className="pop">back.</span></h1>
         <p className="mt-2 text-muted">Your links, clicks and earnings, all in one place.</p>
       </div>
+      {sp.reset === '1' && !sp.error && <Alert tone="success">Your password is changed and you&apos;ve been logged out everywhere. Log in with your new password.</Alert>}
       {sp.error && <Alert>{ERR[sp.error] ?? 'Could not log in.'}</Alert>}
       <FlowCard className="flow-rise-2 mt-8">
         {google && (
@@ -36,7 +37,13 @@ export default async function Login({ searchParams }: { searchParams: Promise<Re
         <form action={login} className="space-y-5">
           <input type="hidden" name="next" value={sp.next ?? ''} />
           <Field label="Email"><input className="input" type="email" name="email" required autoComplete="email" placeholder="you@example.com" /></Field>
-          <Field label="Password"><input className="input" type="password" name="password" required autoComplete="current-password" /></Field>
+          <div>
+            <div className="mb-1.5 flex items-center justify-between gap-3">
+              <label htmlFor="login-password" className="text-sm font-medium">Password</label>
+              <Link href="/login/forgot" className="-my-3 inline-flex min-h-[44px] items-center text-[13px] font-medium text-uv underline-offset-4 hover:underline">Forgot password?</Link>
+            </div>
+            <input id="login-password" className="input" type="password" name="password" required autoComplete="current-password" />
+          </div>
           <SubmitButton className="btn-dark h-12 w-full text-[15.5px]" arrow={false} pendingText="Logging in…">Log in</SubmitButton>
         </form>
         <p className="mt-5 flex items-center justify-center gap-1.5 text-[12px] text-muted"><IconLock size={13} />Encrypted connection · admin accounts use two-step verification</p>

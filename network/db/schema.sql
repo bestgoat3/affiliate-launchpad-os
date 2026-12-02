@@ -851,3 +851,19 @@ create table if not exists network_daily (
 create index if not exists network_daily_offer on network_daily(offer_id, day);
 alter table network_daily enable row level security;
 revoke all on network_daily from app_partner;
+
+-- ============ Password resets (admin only; app_partner has no grants) ============
+-- One row per reset link. Only the sha256 of the link token is stored; a link works once (used_at) and for
+-- 60 minutes (expires_at). Creating a new link marks every earlier unused link for that user as used.
+create table if not exists password_resets (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references users(id) on delete cascade,
+  token_hash text not null unique,
+  expires_at timestamptz not null,
+  used_at timestamptz,
+  created_by uuid references users(id) on delete set null,   -- the admin who made it; null when the user asked
+  created_at timestamptz not null default now()
+);
+create index if not exists password_resets_user on password_resets(user_id) where used_at is null;
+alter table password_resets enable row level security;
+revoke all on password_resets from app_partner;

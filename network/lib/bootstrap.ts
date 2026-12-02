@@ -2,7 +2,7 @@ import { DEFAULT_BOOKING } from './booking/slots';
 import type { Q } from './db';
 import fs from 'node:fs';
 import path from 'node:path';
-import { DEFAULT_TEMPLATES } from './email-templates';
+import { DEFAULT_TEMPLATES, LEGACY_PASSWORD_RESET_BODY } from './email-templates';
 
 // The owner's real tracking links and booking URL live outside git: config/private.json
 // (or env: BOOKING_URL, OFFER_URL_<SLUG_UPPER>). See config/private.example.json.
@@ -260,6 +260,9 @@ export async function ensureDefaults(d: Exec): Promise<void> {
   for (const [key, t] of Object.entries(DEFAULT_TEMPLATES)) {
     await d.query(`insert into email_templates(key, subject, body) values ($1,$2,$3) on conflict (key) do nothing`, [key, t.subject, t.body]);
   }
+  // The password reset email got real copy; upgrade it only where nobody edited the original one-liner.
+  await d.query(`update email_templates set subject=$2, body=$3, updated_at=now() where key='password_reset' and body=$1`,
+    [LEGACY_PASSWORD_RESET_BODY, DEFAULT_TEMPLATES.password_reset.subject, DEFAULT_TEMPLATES.password_reset.body]);
   // One-time template upgrades: bump TEMPLATES_VERSION when the default copy changes in a way every
   // install must pick up (e.g. removing the platform cut from creator-facing email). Overwrites stored copy once.
   const TEMPLATES_VERSION = 2;
