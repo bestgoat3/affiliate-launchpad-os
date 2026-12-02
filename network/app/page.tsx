@@ -1,4 +1,5 @@
 import { cohortWindow } from '@/lib/settings';
+import { BatchCountdown } from '@/components/BatchCountdown';
 import Link from '@/components/AppLink';
 import { Mark } from '@/components/ui';
 import ExampleDashboard from '@/components/ExampleDashboard';
@@ -79,7 +80,7 @@ export default async function Landing() {
   const cutBps = Math.round(cutPct * 100);
   const spotsLeft = Math.max(0, cohort.cap - cohort.filled);
   const win = cohortWindow();
-  const closesLine = win.daysLeft <= 1 ? 'closes tonight' : `closes in ${win.daysLeft} days`;
+  const weekLeft = Math.max(0, (cohort.weekCap ?? 25) - (cohort.weekFilled ?? 0));
   const featured = cat.featured;
   const moreInside = Math.max(0, cat.totals.offers - featured.length);
   const wall = cat.logoWall.slice(0, 28);
@@ -117,7 +118,7 @@ export default async function Landing() {
           <div className="grid grid-cols-1 items-center gap-14 lg:grid-cols-[1.08fr_1fr]">
             <div>
               <Reveal instant>
-                <span className="eyebrow"><span className="pulse-dot h-1.5 w-1.5 rounded-full bg-uv" />Invite-only · {win.month} cohort {closesLine}{spotsLeft > 0 ? ` · ${spotsLeft} of ${cohort.cap} spots left` : ' · Final spots'}</span>
+                <span className="eyebrow"><span className="pulse-dot h-1.5 w-1.5 rounded-full bg-uv" />{weekLeft > 0 ? `Only ${weekLeft} spots left this week` : 'Final spots this week'} · closes in <BatchCountdown /></span>
               </Reveal>
               <Reveal instant delay={60}>
                 <h1 className="display mt-6 text-ink">Get paid like a <span className="pop pr-1">partner,</span> not a promo code.</h1>
@@ -359,7 +360,7 @@ export default async function Landing() {
                   {Array.from({ length: segments }).map((_, i) => <span key={i} className={`h-2 flex-1 rounded-full ${i < litSegments ? 'bg-iris' : 'bg-white/10'}`} />)}
                 </div>
                 <Link href="/apply" className="btn mt-7 w-full !min-h-[54px] bg-pearl text-[16px] text-ink hover:bg-white">{spotsLeft > 0 ? 'Claim your spot' : 'Apply for a final spot'} <I.arrow className="h-4 w-4" /></Link>
-                <p className="mt-3 text-center text-[12px] text-pearl/50">No fees. No minimum following. Applications reviewed daily.</p>
+                <p className="mt-3 text-center text-[12px] text-pearl/50">This week&apos;s batch closes in <BatchCountdown />. No fees, no minimum following.</p>
               </div>
             </div>
           </Reveal>

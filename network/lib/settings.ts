@@ -51,9 +51,11 @@ export function cohortWindow(now = new Date()): { month: string; closes: string;
   return { month, closes: `${month.slice(0, 3)} ${last}`, daysLeft: last - d + 1 };
 }
 
-export async function cohortStatus(): Promise<{ cap: number; filled: number }> {
+export async function cohortStatus(): Promise<{ cap: number; filled: number; weekCap: number; weekFilled: number }> {
   const cap = await getSetting<number>('cohort_cap');
+  // Weekly onboarding batch: a quarter of the monthly spots, counting invites sent since Monday (New York time).
+  const wk = await one<{ n: string }>(`select count(*) n from invites where revoked_at is null and created_at >= (date_trunc('week', now() at time zone 'America/New_York') at time zone 'America/New_York')`);
   const r = await one<{ n: string }>(`select count(*) n from partners where status in ('onboarding','active','paused') and not is_demo`);
   const pendingInvites = await one<{ n: string }>(`select count(*) n from invites where used_at is null and revoked_at is null and expires_at > now()`);
-  return { cap, filled: Number(r?.n ?? 0) + Number(pendingInvites?.n ?? 0) };
+  return { cap, filled: Number(r?.n ?? 0) + Number(pendingInvites?.n ?? 0), weekCap: Math.max(1, Math.ceil(cap / 4)), weekFilled: Number(wk?.n ?? 0) };
 }
