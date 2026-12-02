@@ -41,7 +41,7 @@ async function InviteFormInner({ back, link, invited }: { back: string; link?: s
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Name"><input name="name" className="input" required autoComplete="off" /></Field>
         <Field label="Email"><input name="email" type="email" className="input" required autoComplete="off" /></Field>
-        <Field label="Cut"><select name="cut_bps" className="input"><option value="3000">30% (creator keeps 70%)</option><option value="2500">25% (creator keeps 75%)</option></select></Field>
+        <Field label="Cut"><select name="cut_bps" className="input"><option value="3000">30% (creator keeps 70%)</option><option value="2500">25% (creator keeps 75%)</option><option value="1000">10% (creator keeps 90%)</option></select></Field>
         <Field label="Starting tier"><select name="tier" className="input">{tierNames.map((t) => <option key={t}>{t}</option>)}</select></Field>
       </div>
       <details className="text-sm"><summary className="cursor-pointer text-muted">Limit which offers they see (default: all)</summary>

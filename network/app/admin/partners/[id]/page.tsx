@@ -93,13 +93,13 @@ export default async function PartnerDetail({ params, searchParams }: { params: 
         <div className="space-y-4">
           <div className="card space-y-3">
             <div className="label">Cut rate</div>
-            <div className="flex gap-2">{[2500, 3000].map((b) => <form key={b} action={updatePartner}><input type="hidden" name="id" value={id} /><input type="hidden" name="op" value="cut" /><input type="hidden" name="cut_bps" value={b} /><button className={p.cut_bps === b ? 'btn-primary btn-sm' : 'btn-ghost btn-sm'}>{b / 100}%</button></form>)}</div>
+            <div className="flex gap-2">{[1000, 2500, 3000].map((b) => <form key={b} action={updatePartner}><input type="hidden" name="id" value={id} /><input type="hidden" name="op" value="cut" /><input type="hidden" name="cut_bps" value={b} /><button className={p.cut_bps === b ? 'btn-primary btn-sm' : 'btn-ghost btn-sm'}>{b / 100}%</button></form>)}</div>
             <p className="text-xs text-muted">Applies to new conversions only. History keeps the rate it was earned at.</p></div>
           <div className="card space-y-3"><div className="label">Per-offer override</div>
             {overrides.map((o: any) => <div key={o.offer_id} className="flex justify-between text-sm"><span>{o.name}</span><span className="num">{o.cut_bps / 100}%</span></div>)}
             <form action={updatePartner} className="flex gap-2"><input type="hidden" name="id" value={id} /><input type="hidden" name="op" value="override" />
               <select name="offer_id" className="input text-sm">{offers.map((o: any) => <option key={o.id} value={o.id}>{o.name}</option>)}</select>
-              <select name="cut_bps" className="input w-28 text-sm"><option value="2500">25%</option><option value="3000">30%</option><option value="2000">20%</option><option value="">Remove</option></select><button className="btn-dark btn-sm">Set</button></form></div>
+              <select name="cut_bps" className="input w-28 text-sm"><option value="2500">25%</option><option value="3000">30%</option><option value="2000">20%</option><option value="1000">10%</option><option value="">Remove</option></select><button className="btn-dark btn-sm">Set</button></form></div>
           <div className="card space-y-2">
             <div className="label">Profile page</div>
             <a href={`/c/${p.slug}`} target="_blank" rel="noopener noreferrer" className="block break-all text-sm text-uv underline">{appUrl()}/c/{p.slug}</a>

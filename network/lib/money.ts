@@ -3,7 +3,7 @@
 // receives the exact remainder, so platform + partner always equals gross with no lost cents.
 
 export const DEFAULT_CUT_BPS = 3000;
-export const CUT_OPTIONS_BPS = [2500, 3000] as const;
+export const CUT_OPTIONS_BPS = [1000, 2500, 3000] as const;
 
 export function assertCents(n: number, label = 'amount'): void {
   if (!Number.isInteger(n)) throw new Error(`${label} must be integer cents, got ${n}`);

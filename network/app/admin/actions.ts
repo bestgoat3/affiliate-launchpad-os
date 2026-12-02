@@ -108,7 +108,7 @@ export async function updatePartner(fd: FormData) {
   if (!p) redirect('/admin/partners');
   if (op === 'cut') {
     const v = bps(s(fd, 'cut_bps'));
-    if (!(CUT_OPTIONS_BPS as readonly number[]).includes(v) && fd.get('custom') !== 'on') throw new Error('cut must be 25% or 30%');
+    if (!(CUT_OPTIONS_BPS as readonly number[]).includes(v) && fd.get('custom') !== 'on') throw new Error('cut must be 10%, 25% or 30%');
     await q(`update partners set cut_bps=$2 where id=$1`, [id, v]);
   } else if (op === 'override') {
     const offerId = s(fd, 'offer_id');

@@ -93,7 +93,7 @@ export default async function AppDetail({ params, searchParams }: { params: Prom
             {a.call_at && <p className="text-sm">Call: <b>{fmtInTz(new Date(a.call_at), bset.timezone)}</b></p>}
             <p className="text-xs text-muted">Cohort: {cohort.filled} of {cohort.cap} spots filled. When full, approvals go to the waitlist unless you override.</p>
             <div className="grid grid-cols-2 gap-3">
-              <Field label="Cut rate"><select name="cut_bps" className="input" defaultValue="3000"><option value="3000">30% (keeps 70%)</option><option value="2500">25% (keeps 75%)</option></select></Field>
+              <Field label="Cut rate"><select name="cut_bps" className="input" defaultValue="3000"><option value="3000">30% (keeps 70%)</option><option value="2500">25% (keeps 75%)</option><option value="1000">10% (keeps 90%)</option></select></Field>
               <Field label="Starting tier"><select name="tier" className="input">{tiers.map((t: any) => <option key={t.name}>{t.name}</option>)}</select></Field>
             </div>
             <details className="text-sm"><summary className="cursor-pointer text-muted">Limit which offers they see (default: all)</summary>
