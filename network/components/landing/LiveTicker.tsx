@@ -28,28 +28,29 @@ export default function LiveTicker({ companies, rows = 4 }: { companies: Co[]; r
   const events = Array.from({ length: rows }, (_, k) => eventAt(n - 1 - k, companies));
   return (
     <ul className="space-y-2" aria-label="Example activity">
+      {/* Rows are keyed by slot, not by event: the <li> boxes never move or change their margins (a moving row
+          used to animate its space-y margin with transition-all and nudge the whole page by a few pixels every
+          2.6 s, i.e. layout shift). Only the content inside each row is replaced; the new top row rises in. */}
       {events.map((e, k) => (
-        <li
-          key={e.id}
-          className={`flex items-center gap-3 rounded-2xl border border-line/[.06] bg-white/80 px-3 py-2.5 transition-all duration-700 ${k === 0 ? 'animate-rise' : ''}`}
-          style={{ opacity: 1 - k * 0.16 }}
-        >
-          <BrandLogo name={e.co.name} domain={e.co.domain} size={34} />
-          <div className="min-w-0 flex-1">
-            <div className="truncate text-[14px] font-medium">{e.co.name}</div>
-            <div className="flex min-w-0 items-center gap-1.5 whitespace-nowrap text-[12px] text-muted">
-              <SourceIcon source={e.source} size={12} />
-              <span className="truncate">{e.kind === 'click' ? 'New click · just now' : 'Conversion · today'}</span>
+        <li key={k} className="rounded-2xl border border-line/[.06] bg-white/80" style={{ opacity: 1 - k * 0.16 }}>
+          <div key={e.id} className={`flex items-center gap-3 px-3 py-2.5 ${k === 0 ? 'animate-rise' : ''}`}>
+            <BrandLogo name={e.co.name} domain={e.co.domain} size={34} />
+            <div className="min-w-0 flex-1">
+              <div className="truncate text-[14px] font-medium">{e.co.name}</div>
+              <div className="flex min-w-0 items-center gap-1.5 whitespace-nowrap text-[12px] text-muted">
+                <SourceIcon source={e.source} size={12} />
+                <span className="truncate">{e.kind === 'click' ? 'New click · just now' : 'Conversion · today'}</span>
+              </div>
             </div>
+            {e.kind === 'conv' ? (
+              <>
+                <span className="fig text-[15px] font-semibold">+{money(e.co.netCents)}</span>
+                <span className={`hidden rounded-full px-2 py-0.5 text-[11px] font-medium sm:inline ${e.status === 'Approved' ? 'bg-aqua/60 text-[#06463a]' : 'bg-peach/70 text-[#5f3200]'}`}>{e.status}</span>
+              </>
+            ) : (
+              <span className="rounded-full bg-iris/35 px-2 py-0.5 text-[11px] font-medium text-[#2c1385]">Click</span>
+            )}
           </div>
-          {e.kind === 'conv' ? (
-            <>
-              <span className="fig text-[15px] font-semibold">+{money(e.co.netCents)}</span>
-              <span className={`hidden rounded-full px-2 py-0.5 text-[11px] font-medium sm:inline ${e.status === 'Approved' ? 'bg-aqua/60 text-[#06463a]' : 'bg-peach/70 text-[#5f3200]'}`}>{e.status}</span>
-            </>
-          ) : (
-            <span className="rounded-full bg-iris/35 px-2 py-0.5 text-[11px] font-medium text-[#2c1385]">Click</span>
-          )}
         </li>
       ))}
     </ul>

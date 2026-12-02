@@ -1,4 +1,5 @@
 import { requirePartner } from '@/lib/auth';
+import SafeImg from '@/components/SafeImg';
 import { offerCatalog, partnerLinks } from '@/lib/partner-data';
 import { linkUrls } from '@/lib/links';
 import CopyButton from '@/components/CopyButton';
@@ -51,7 +52,8 @@ export default async function Links({ searchParams }: { searchParams: Promise<Re
         <Panel id="creator-page" title="Your profile page" className="bg-gradient-to-br from-card/70 to-iris/25">
           <div className="flex items-start gap-4">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={profileQr} alt="QR code for your profile page" width={104} height={104} className="rounded-[14px] border border-line/10 bg-white p-1" />
+            <SafeImg src={profileQr} alt="QR code for your profile page" width={104} height={104} className="rounded-[14px] border border-line/10 bg-white p-1"
+              fallback={<span aria-hidden className="block h-[104px] w-[104px] shrink-0 rounded-[14px] border border-line/10 bg-white" />} />
             <div className="min-w-0">
               <p className="text-sm text-muted">One link for your bio. Your name, your socials and every offer, each tracked.</p>
               <code className="mt-2 block truncate text-[13px] font-medium">{profileUrl.replace(/^https?:\/\//, '')}</code>
@@ -90,7 +92,8 @@ export default async function Links({ searchParams }: { searchParams: Promise<Re
                   {list.map((l) => (
                     <li key={l.id} className="flex min-w-0 flex-col gap-4 rounded-[18px] border border-white/70 bg-card/65 p-4 shadow-[0_1px_0_rgba(255,255,255,.7)_inset,0_14px_40px_-26px_rgba(14,11,26,.25)] backdrop-blur-xl sm:flex-row sm:items-center [[data-theme=dark]_&]:border-white/[.07]">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={l.qr} alt={`QR code for ${l.offer_name} ${l.label}`} width={64} height={64} className="hidden rounded-[10px] border border-line/10 bg-white p-0.5 sm:block" />
+                      <SafeImg src={l.qr} alt={`QR code for ${l.offer_name} ${l.label}`} width={64} height={64} loading="lazy" className="hidden rounded-[10px] border border-line/10 bg-white p-0.5 sm:block"
+                        fallback={<span aria-hidden className="hidden h-16 w-16 shrink-0 rounded-[10px] border border-line/10 bg-white sm:block" />} />
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2"><span className="font-semibold">{l.label}</span>{!l.sub_slug && <span className="chip">Main</span>}</div>
                         <code className="mt-0.5 block truncate text-xs text-muted">{l.full.replace(/^https?:\/\//, '')}</code>

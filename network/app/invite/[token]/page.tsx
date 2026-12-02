@@ -1,4 +1,5 @@
 import Link from '@/components/AppLink';
+import SafeImg from '@/components/SafeImg';
 import { redirect } from 'next/navigation';
 import { Field } from '@/components/ui';
 import { FlowFrame, FlowCard, Alert } from '@/components/flows/Flow';
@@ -159,7 +160,8 @@ export default async function Invite({ params, searchParams }: { params: Promise
             <div className="space-y-5">
               <div className="flex items-center gap-4">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <span className="flow-ring shrink-0">{avatarPreview ? <img src={avatarPreview} alt="" width={84} height={84} className="h-[84px] w-[84px] rounded-full border-[3px] border-pearl object-cover" />
+                <span className="flow-ring shrink-0">{avatarPreview ? <SafeImg src={avatarPreview} alt="" width={84} height={84} className="h-[84px] w-[84px] rounded-full border-[3px] border-pearl object-cover"
+                  fallback={<span className="grid h-[84px] w-[84px] place-items-center rounded-full border-[3px] border-pearl bg-ink text-2xl font-semibold text-iris">{(p.display_name ?? 'N')[0]}</span>} />
                   : <span className="grid h-[84px] w-[84px] place-items-center rounded-full border-[3px] border-pearl bg-ink text-2xl font-semibold text-iris">{(p.display_name ?? 'N')[0]}</span>}</span>
                 <p className="text-sm text-muted">{p.photo === 'uploaded' ? 'Photo uploaded. You can replace it below.' : avatarPreview ? 'This is your Instagram picture. Keep it, or upload a different photo.' : 'Upload a clear photo of you. JPG, PNG, or WebP, up to 2 MB.'}</p>
               </div>

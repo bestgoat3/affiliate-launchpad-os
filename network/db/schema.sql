@@ -867,3 +867,24 @@ create table if not exists password_resets (
 create index if not exists password_resets_user on password_resets(user_id) where used_at is null;
 alter table password_resets enable row level security;
 revoke all on password_resets from app_partner;
+
+-- ============ Visitor glitches (admin only; app_partner has no grants) ============
+-- Client-side errors reported by real visitors' browsers (components/GlitchReporter.tsx -> /api/client-error):
+-- uncaught errors, unhandled rejections, React hydration errors, and pages with bad layout shift / slow LCP.
+-- `notified` marks the row that sent the owner an ntfy alert; alerts are de-duplicated by (path, msg) per 30 minutes.
+create table if not exists client_errors (
+  id uuid primary key default gen_random_uuid(),
+  kind text not null,
+  path text not null,
+  msg text not null,
+  ua text not null default '',
+  client_ts timestamptz,
+  ip_hash text,
+  notified boolean not null default false,
+  dismissed_at timestamptz,
+  created_at timestamptz not null default now()
+);
+create index if not exists client_errors_recent on client_errors(created_at desc);
+create index if not exists client_errors_dedupe on client_errors(path, msg, created_at desc) where notified;
+alter table client_errors enable row level security;
+revoke all on client_errors from app_partner;

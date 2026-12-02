@@ -82,6 +82,8 @@ body { @apply bg-bg text-fg font-sans antialiased; min-width: 0; max-width: 100%
   .lift:hover { transform: translateY(-4px); }
   .reveal { opacity: 0; transform: translateY(18px); transition: opacity .8s cubic-bezier(.2,.7,.2,1), transform .8s cubic-bezier(.2,.7,.2,1); }
   .reveal.in { opacity: 1; transform: none; }
+  /* Above-the-fold entrance: CSS only, runs from the first paint (no JS gate). */
+  .reveal-now { animation: reveal-now .8s cubic-bezier(.2,.7,.2,1) both; }
   .marquee { display: flex; width: max-content; animation: marquee var(--dur, 70s) linear infinite; }
   .marquee-rev { animation-direction: reverse; }
   .mask-x { -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
@@ -90,11 +92,12 @@ body { @apply bg-bg text-fg font-sans antialiased; min-width: 0; max-width: 100%
   .floaty { animation: floaty 7s ease-in-out infinite; }
 }
 @keyframes marquee { from { transform: translate3d(0,0,0); } to { transform: translate3d(-50%,0,0); } }
+@keyframes reveal-now { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
 @keyframes draw { to { stroke-dashoffset: 0; } }
 @keyframes pulse { 0%,100% { opacity: 1; transform: scale(1); } 50% { opacity: .45; transform: scale(.85); } }
 @keyframes floaty { 0%,100% { transform: translate3d(0,0,0); } 50% { transform: translate3d(0,-8px,0); } }
 @media (prefers-reduced-motion: reduce) {
-  .reveal { opacity: 1; transform: none; }
+  .reveal, .reveal-now { opacity: 1; transform: none; animation: none; }
   .marquee { animation: none; }
   .draw { stroke-dashoffset: 0; }
 }

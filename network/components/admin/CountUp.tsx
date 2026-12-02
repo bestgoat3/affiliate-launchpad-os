@@ -1,5 +1,6 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
+import { useIsHydrating, mayCountFromZero } from '@/lib/count-up';
 
 const money = (c: number) => (c < 0 ? '-' : '') + '$' + (Math.abs(c) / 100).toLocaleString('en-US', { minimumFractionDigits: Math.abs(c) % 100 ? 2 : 0, maximumFractionDigits: 2 });
 
@@ -7,10 +8,12 @@ const money = (c: number) => (c < 0 ? '-' : '') + '$' + (Math.abs(c) / 100).toLo
 export default function CountUp({ value, kind = 'int' }: { value: number; kind?: 'int' | 'money' }) {
   const [v, setV] = useState(value);
   const done = useRef(false);
-  useEffect(() => {
+  const fromServer = useRef(useIsHydrating()).current;
+  // Layout effect: on a client mount the 0 is set before the first paint (no flash of the final value).
+  useLayoutEffect(() => {
     if (done.current) return;
     done.current = true;
-    if (typeof window === 'undefined' || window.matchMedia('(prefers-reduced-motion: reduce)').matches || value === 0) return;
+    if (!mayCountFromZero(fromServer) || value === 0) return;
     const start = performance.now(), dur = 900;
     let raf = 0;
     const tick = (t: number) => {

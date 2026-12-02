@@ -1,4 +1,5 @@
 import { Pill } from '@/components/ui';
+import SafeImg from '@/components/SafeImg';
 import { PLATFORMS } from '@/lib/creator-profile';
 import { partnerOnboardingStep } from '@/components/InviteCreator';
 
@@ -14,8 +15,8 @@ export default function CreatorProfileCard({ p }: { p: any }) {
   return (
     <div className="card mt-6">
       <div className="flex flex-wrap items-center gap-4">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={`/api/avatar/${p.id}`} alt="" width={64} height={64} className="h-16 w-16 rounded-full border border-line/10 object-cover" />
+        <SafeImg src={`/api/avatar/${p.id}`} alt="" width={64} height={64} className="h-16 w-16 rounded-full border border-line/10 object-cover"
+          fallback={<span aria-hidden className="grid h-16 w-16 place-items-center rounded-full border border-line/10 bg-ink text-xl font-semibold text-iris">{(p.display_name || 'N')[0].toUpperCase()}</span>} />
         <div className="min-w-0 flex-1">
           <div className="label">Creator profile</div>
           <div className="mt-1 font-semibold">{pr.legal_name || p.display_name}{pr.legal_name && pr.legal_name !== p.display_name ? <span className="text-muted"> · goes by {p.display_name}</span> : null}</div>

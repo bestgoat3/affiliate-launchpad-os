@@ -10,6 +10,7 @@
     "seed": "tsx scripts/seed.ts",
     "reset-demo": "tsx scripts/seed.ts --wipe-demo",
     "e2e": "node e2e/flow.cjs",
+    "e2e:quality": "node e2e/quality.cjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

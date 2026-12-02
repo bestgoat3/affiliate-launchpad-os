@@ -61,6 +61,8 @@ function totp(secret) {
   await page.waitForURL(/\/login\/2fa/);
   if ((await page.goto(B + '/admin')) && !page.url().includes('/login/2fa')) throw new Error('admin opened without 2FA');
   const key = (await page.locator('text=/Key: [A-Z2-7]+/').innerText()).split('Key: ')[1].trim();
+  // Lets e2e/quality.cjs log in as this owner afterwards (same server and database).
+  try { require('node:fs').writeFileSync(require('node:path').join(require('node:os').tmpdir(), `noblevant-e2e-totp-${new URL(B).host.replace(/[^\w.-]/g, '_')}.txt`), key); } catch {}
   await page.fill('[name=code]', '000000'); await page.click('button:has-text("Verify")'); await page.waitForURL(/error=code/); step('wrong 2FA code rejected');
   await page.fill('[name=code]', totp(key)); await page.click('button:has-text("Verify")');
   await page.waitForURL(/\/admin/); step('owner login with 2FA enrollment');

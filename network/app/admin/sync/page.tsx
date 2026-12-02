@@ -12,6 +12,7 @@ import { requireAdmin, audit } from '@/lib/auth';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { cleanupTestPostbacks, dismissFailedRun } from '@/lib/adminpolish-jobs';
+import { recentClientErrors, dismissClientErrors } from '@/lib/client-errors';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Sync health' };
@@ -26,6 +27,19 @@ async function dismissRun(fd: FormData) {
   revalidatePath('/admin');
   redirect('/admin/sync?dismissed=1#failed');
 }
+
+/** Hide one visitor glitch (or all of them) once looked at. */
+async function dismissGlitch(fd: FormData) {
+  'use server';
+  const u = await requireAdmin();
+  const id = String(fd.get('id') ?? '');
+  await dismissClientErrors(id || undefined);
+  await audit(u, 'sync.dismiss_glitch', id || 'all');
+  revalidatePath('/admin/sync');
+  redirect('/admin/sync#glitches');
+}
+
+const GLITCH_LABEL: Record<string, string> = { error: 'Script error', rejection: 'Unhandled promise', react: 'React render', cls: 'Layout jump', lcp: 'Slow load', 'self-healed': 'Self-healed', unrecovered: 'Error screen shown' };
 
 const JOB_LABEL: Record<string, string> = {
   postback: 'Sale notice from AdsByMoney', abm_day_sync: 'Daily AdsByMoney sync', csv_import: 'Report upload',
@@ -45,12 +59,13 @@ export default async function Sync({ searchParams }: { searchParams: Promise<Rec
   const sp = await searchParams;
   // Old "Test postback" pings from the network were saved as failed jobs: remove them before counting.
   await cleanupTestPostbacks().catch(() => 0);
-  const [h, runs, flags, partners, offers, unattributed, days, failedRuns] = await Promise.all([
+  const [h, runs, flags, partners, offers, unattributed, days, failedRuns, glitches] = await Promise.all([
     syncHealth(), q(`select * from sync_runs order by started_at desc limit 25`), q(`select f.*, p.display_name from fraud_flags f left join partners p on p.id=f.partner_id where f.status='open' and f.kind <> 'unattributed' order by f.created_at desc limit 50`),
     q(`select id, display_name from partners where status <> 'removed' order by is_demo, display_name`), q(`select id, name from offers where redirect_to_offer_id is null order by sort, name`),
     q(`select c.id, c.gross_cents, c.occurred_at, c.raw from conversions c where c.partner_id is null and c.dedupe_key not like 'net:abm-day:%' order by c.occurred_at desc limit 50`),
     abmDays(400),
     q(`select * from sync_runs where status='failed' and started_at > now() - interval '7 days' order by started_at desc limit 50`),
+    recentClientErrors(50).catch(() => []),
   ]);
   const lastDay: any = days[0];
   // Last 12 months, grouped by month (newest first); each month expands to its days.
@@ -134,6 +149,24 @@ export default async function Sync({ searchParams }: { searchParams: Promise<Rec
             </li>
           ))}</ul>
         ) : <p className="text-sm text-muted">No failed jobs in the last 7 days.</p>}
+      </div>
+
+      <div id="glitches" className="card mt-6 scroll-mt-24">
+        <div className="mb-2 flex items-center justify-between gap-3"><div className="label">Visitor glitches (7 days)</div>
+          {glitches.length > 1 && <form action={dismissGlitch}><button className="btn-ghost btn-sm">Dismiss all</button></form>}</div>
+        <p className="mb-2 text-xs text-muted">Errors, layout jumps and slow loads reported by visitors&apos; browsers. Self-healed ones fixed themselves before anyone saw them.</p>
+        {glitches.length ? (
+          <ul className="divide-y divide-line/10">{glitches.map((g) => (
+            <li key={g.id} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-baseline gap-x-2 text-sm"><Pill tone={g.kind === 'self-healed' ? 'good' : g.kind === 'cls' || g.kind === 'lcp' ? 'warn' : 'bad'}>{GLITCH_LABEL[g.kind] ?? g.kind}</Pill><code className="text-xs">{g.path}</code><span className="text-xs text-muted">{pt(g.created_at)}</span></div>
+                <p className="mt-1 break-words text-sm">{g.msg}</p>
+                {g.ua && <p className="mt-0.5 text-xs text-muted">{g.ua}</p>}
+              </div>
+              <form action={dismissGlitch} className="shrink-0"><input type="hidden" name="id" value={g.id} /><button className="btn-ghost btn-sm">Dismiss</button></form>
+            </li>
+          ))}</ul>
+        ) : <p className="text-sm text-muted">No glitches reported in the last 7 days.</p>}
       </div>
 
       <div className="card mt-6 overflow-x-auto"><div className="label mb-2">Recent jobs</div>

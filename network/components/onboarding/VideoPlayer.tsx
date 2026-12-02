@@ -37,10 +37,15 @@ export default function VideoPlayer({ id, title, mp4, vtt, poster, scenes, initi
 
   // Before the first full watch, the viewer cannot seek past the furthest point already played.
   const maxT = useRef(0);
-  if (mp4) {
+  // The file is missing or will not play (404, unsupported codec, network): fall back to the storyboard instead of
+  // a dead black player. Also checked on mount, for an error that happened before hydration attached onError.
+  const [broken, setBroken] = useState(false);
+  const vid = useRef<HTMLVideoElement | null>(null);
+  useEffect(() => { const v = vid.current; if (v && (v.error || v.networkState === 3)) setBroken(true); }, []);
+  if (mp4 && !broken) {
     return (
       <div className="overflow-hidden rounded-[20px] bg-ink ring-1 ring-white/10">
-        <video className="aspect-video w-full" controls playsInline preload="metadata" poster={poster ?? undefined} aria-label={title}
+        <video ref={vid} onError={() => setBroken(true)} className="aspect-video w-full" controls playsInline preload="metadata" poster={poster ?? undefined} aria-label={title}
           onSeeking={(e) => { const v = e.currentTarget; if (!done.current && v.currentTime > maxT.current + 1) v.currentTime = maxT.current; }}
           onTimeUpdate={(e) => {
             const v = e.currentTarget;
@@ -49,7 +54,7 @@ export default function VideoPlayer({ id, title, mp4, vtt, poster, scenes, initi
             if (v.duration) report((maxT.current / v.duration) * 100);
           }}
           onEnded={(e) => { const v = e.currentTarget; if (done.current || !v.duration || maxT.current >= v.duration - 2) report(100); }}>
-          <source src={mp4} type="video/mp4" />
+          <source src={mp4} type="video/mp4" onError={() => setBroken(true)} />
           {vtt && <track kind="captions" src={vtt} srcLang="en" label="English" default />}
         </video>
       </div>

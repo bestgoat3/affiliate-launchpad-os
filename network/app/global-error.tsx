@@ -1,10 +1,11 @@
 'use client';
-import { useEffect } from 'react';
-import { reloadOnceForStaleDeploy } from '@/components/StaleDeployGuard';
+import { useSelfHeal } from '@/components/useSelfHeal';
 
 // Last-resort boundary (root layout failed): no app CSS is guaranteed here, so styles are inline.
 export default function GlobalError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
-  useEffect(() => { console.error('[noblevant] fatal', error?.digest ?? '', error); reloadOnceForStaleDeploy(`${error?.name ?? ''} ${error?.message ?? ''}`); }, [error]);
+  // Heals silently first (retry, then refresh + retry); the fallback below only shows if both fail.
+  const show = useSelfHeal(error, reset);
+  if (!show) return <html lang="en"><body style={{ margin: 0, minHeight: '100vh', background: '#F7F5F2' }} /></html>;
   return (
     <html lang="en">
       <body style={{ margin: 0, minHeight: '100vh', display: 'grid', placeItems: 'center', background: '#F7F5F2', color: '#0E0B1A', fontFamily: '-apple-system,BlinkMacSystemFont,Segoe UI,Helvetica,Arial,sans-serif' }}>

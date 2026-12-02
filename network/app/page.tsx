@@ -6,13 +6,14 @@ import { SourceIcon } from '@/components/SourceIcon';
 import { BrandLogo } from '@/components/landing/BrandLogo';
 import CategoryExplorer from '@/components/landing/CategoryExplorer';
 import EstimateSimulator from '@/components/landing/EstimateSimulator';
-import { Reveal, CountUp } from '@/components/landing/Motion';
+import { Reveal, CountUp, RevealScript } from '@/components/landing/Motion';
 import LiveTicker from '@/components/landing/LiveTicker';
 import { GlassOrbit } from '@/components/illustrations/GlassOrbit';
 import { I } from '@/components/landing/Icons';
 import { landingData } from '@/lib/public';
 import { landingCatalogLive, EPC_CATEGORIES, netEpcRange } from '@/lib/landing-catalog';
 import { fmt } from '@/lib/money';
+import { swr } from '@/lib/swr';
 import { JsonLd } from '@/components/JsonLd';
 import { getBookingSettings } from '@/lib/booking/service';
 import { organizationLd, websiteLd, faqLd, GUIDES } from '@/lib/seo';
@@ -62,15 +63,19 @@ const COMPARE: [string, boolean, boolean][] = [
 ];
 
 export default async function Landing() {
-  const { brand, cohort, tiers, cutPct } = await landingData();
-  const mins = await getBookingSettings().then((b) => b.slot_minutes).catch(() => 15);
+  // Cached in-process (stale-while-revalidate, 60 s): the landing page does no database work per visit, and a slow
+  // database never delays or blanks it once it has rendered once.
+  const { brand, cohort, tiers, cutPct, mins, cat } = await swr('landing', async () => {
+    const d = await landingData();
+    const [m, c] = await Promise.all([getBookingSettings().then((b) => b.slot_minutes).catch(() => 15), landingCatalogLive(Math.round(d.cutPct * 100))]);
+    return { ...d, mins: m, cat: c };
+  }, { ttlMs: 60_000, timeoutMs: 6000 });
   const FAQ = faq(mins);
   const STEPS = steps(mins);
   // Progress bar: at most 30 segments, scaled to the cap so a large cohort isn't shown as nearly full.
   const segments = Math.max(0, Math.min(cohort.cap, 30));
   const litSegments = cohort.cap > 0 && cohort.filled > 0 ? Math.max(1, Math.round((Math.min(cohort.filled, cohort.cap) / cohort.cap) * segments)) : 0;
   const cutBps = Math.round(cutPct * 100);
-  const cat = await landingCatalogLive(cutBps);
   const spotsLeft = Math.max(0, cohort.cap - cohort.filled);
   const featured = cat.featured;
   const moreInside = Math.max(0, cat.totals.offers - featured.length);
@@ -108,19 +113,19 @@ export default async function Landing() {
         <section className="relative mx-auto max-w-6xl px-4 pb-16 pt-14 sm:px-6 sm:pt-20 lg:pb-24">
           <div className="grid grid-cols-1 items-center gap-14 lg:grid-cols-[1.08fr_1fr]">
             <div>
-              <Reveal>
+              <Reveal instant>
                 <span className="eyebrow"><span className="pulse-dot h-1.5 w-1.5 rounded-full bg-uv" />Invite-only · Founding cohort{spotsLeft > 0 ? ` · ${spotsLeft} of ${cohort.cap} spots left` : ' · Waitlist open'}</span>
               </Reveal>
-              <Reveal delay={60}>
+              <Reveal instant delay={60}>
                 <h1 className="display mt-6 text-ink">Get paid like a <span className="pop pr-1">partner,</span> not a promo code.</h1>
               </Reveal>
-              <Reveal delay={120}>
+              <Reveal instant delay={120}>
                 <p className="lede mt-6 max-w-[34rem] text-fg/70">
                   One application unlocks {cat.totals.offers} vetted finance affiliate offers from brands like {brandsLine}. You see the payout
                   before you post, every click shows up live, and single approved actions pay up to <b className="font-semibold text-fg">{fmt(cat.totals.maxNetCents)}</b>.
                 </p>
               </Reveal>
-              <Reveal delay={180}>
+              <Reveal instant delay={180}>
                 <div className="mt-8 flex flex-wrap items-center gap-3">
                   <Link href="/apply" className="btn-primary group !min-h-[52px] !px-7 !text-[16px]">Apply now <I.arrow className="h-4 w-4 transition group-hover:translate-x-0.5" /></Link>
                   <a href="#offers" className="btn-ghost !min-h-[52px] !px-6 !text-[16px]">See the offers</a>
@@ -128,7 +133,7 @@ export default async function Landing() {
                 <p className="mt-4 text-[13px] text-muted">Takes 3 minutes. No fees, no minimum following.</p>
               </Reveal>
             </div>
-            <Reveal delay={150}><HeroVisual /></Reveal>
+            <Reveal instant delay={150}><HeroVisual /></Reveal>
           </div>
 
           {/* Proof row */}
@@ -357,6 +362,7 @@ export default async function Landing() {
           </Reveal>
         </section>
       </main>
+      <RevealScript />
 
       <nav aria-label="Guides" className="mx-auto max-w-6xl px-4 pb-2 pt-10 sm:px-6">
         <h2 className="label">Creator guides</h2>

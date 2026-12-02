@@ -1,4 +1,5 @@
 'use client';
+import SafeImg from '@/components/SafeImg';
 import { useEffect, useMemo, useState } from 'react';
 import CompanyLogo from '@/components/CompanyLogo';
 import CopyButton from '@/components/CopyButton';
@@ -45,8 +46,8 @@ function LinkBox({ o }: { o: ExplorerOffer }) {
   }
   return (
     <div className="flex items-center gap-3">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={o.link.qr} alt={`QR code for your ${o.name} link`} width={64} height={64} className="shrink-0 rounded-lg border border-line/10 bg-white p-1" />
+      <SafeImg src={o.link.qr} alt={`QR code for your ${o.name} link`} width={64} height={64} className="shrink-0 rounded-lg border border-line/10 bg-white p-1"
+        fallback={<span aria-hidden className="block h-16 w-16 shrink-0 rounded-lg border border-line/10 bg-white" />} />
       <div className="flex min-w-0 flex-1 items-center gap-2 rounded-xl border border-line/10 bg-card/70 p-2 pl-3">
         <code className="min-w-0 flex-1 truncate text-sm">{o.link.short}</code>
         <CopyButton text={o.link.short} label="Copy link" />

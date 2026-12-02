@@ -1,4 +1,5 @@
 import Link from '@/components/AppLink';
+import SafeImg from '@/components/SafeImg';
 import { fmt } from '@/lib/money';
 import { Icon } from './icons';
 import CountUp from './CountUp';
@@ -94,8 +95,7 @@ export function Avatar({ name, partnerId, size = 32 }: { name: string; partnerId
   return (
     <span className={`relative inline-grid shrink-0 place-items-center overflow-hidden rounded-full bg-gradient-to-br ${GRADS[i]} font-semibold text-white ring-2 ring-white/80 [[data-theme=dark]_&]:ring-white/10`} style={{ width: size, height: size, fontSize: size * 0.38 }}>
       <span aria-hidden>{letters}</span>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      {partnerId && <img src={`/api/avatar/${partnerId}`} alt="" width={size} height={size} loading="lazy" className="absolute inset-0 h-full w-full object-cover" />}
+      {partnerId && <SafeImg src={`/api/avatar/${partnerId}`} alt="" width={size} height={size} loading="lazy" className="absolute inset-0 h-full w-full object-cover" />}
     </span>
   );
 }

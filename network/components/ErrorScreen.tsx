@@ -1,13 +1,14 @@
 'use client';
-import { useEffect } from 'react';
-import { reloadOnceForStaleDeploy } from './StaleDeployGuard';
+import { useSelfHeal } from './useSelfHeal';
 
-/** Branded replacement for Next's bare "Application error" screen. Used by every error.tsx boundary. */
+/**
+ * Branded replacement for Next's bare "Application error" screen. Used by every error.tsx boundary.
+ * It first heals silently (retry, then refresh: see lib/self-heal.ts); the fallback only shows if both fail.
+ */
 export default function ErrorScreen({ error, reset, home = '/' }: { error: Error & { digest?: string }; reset: () => void; home?: string }) {
-  useEffect(() => {
-    console.error('[noblevant] page error', error?.digest ?? '', error);
-    reloadOnceForStaleDeploy(`${error?.name ?? ''} ${error?.message ?? ''}`);
-  }, [error]);
+  const show = useSelfHeal(error, reset);
+  // Same footprint as the fallback, empty: no flash and no layout jump while the retry runs.
+  if (!show) return <div className="min-h-[70vh]" aria-busy="true" />;
   return (
     <div className="grid min-h-[70vh] place-items-center px-4 py-16">
       <div className="w-full max-w-md rounded-[24px] border border-white/70 bg-card/70 p-8 text-center shadow-glass backdrop-blur-xl">

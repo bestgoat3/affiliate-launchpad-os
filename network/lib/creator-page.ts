@@ -1,4 +1,5 @@
 import { one, q } from './db';
+import { withLastGood } from './swr';
 import { normalizeSocials, type Social } from './socials';
 import { slugify } from './tracking';
 import { createLink } from './links';
@@ -27,6 +28,11 @@ export function avatarSources(avatarUrl: string | null | undefined, socials: Soc
 /** Public data for /c/{slug}. Active partners only; offers they can promote that have a live link. No payouts ever. */
 export async function loadCreatorPage(slug: string): Promise<CreatorPage | null> {
   if (!/^[a-z0-9-]{1,60}$/.test(slug)) return null;
+  // Public page: a slow or failing database answers with the last good copy instead of an error page.
+  return withLastGood(`creator:${slug}`, () => loadCreatorPageFresh(slug), 5000);
+}
+
+async function loadCreatorPageFresh(slug: string): Promise<CreatorPage | null> {
   const p = await one(`select id, slug, display_name, socials, avatar_url, offer_access from partners where slug=$1 and status='active'`, [slug]);
   if (!p) return null;
   // Only offers with a confirmed direct brand link (offer_link_safe) appear on public creator pages.

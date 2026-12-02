@@ -1,4 +1,5 @@
 import { q, one, type Q } from './db';
+import { swrInvalidate } from './swr';
 import { DEFAULT_SETTINGS } from './bootstrap';
 
 export type Tier = { name: string; min_net_cents: number; perk: string };
@@ -10,6 +11,7 @@ export async function getSetting<T = any>(key: string, t?: Q): Promise<T> {
 }
 
 export async function setSetting(key: string, value: unknown): Promise<void> {
+  swrInvalidate(); // public pages cache settings-derived data (lib/swr.ts); show the change right away
   await q(`insert into settings(key,value,updated_at) values ($1,$2,now()) on conflict (key) do update set value=excluded.value, updated_at=now()`,
     [key, JSON.stringify(value)]);
 }

@@ -2,6 +2,9 @@ import type { Metadata, Viewport } from 'next';
 import { Geist, Geist_Mono, Instrument_Serif } from 'next/font/google';
 import './globals.css';
 import { brand } from '@/lib/settings';
+import { swr } from '@/lib/swr';
+import HydrationGate from '@/components/HydrationGate';
+import GlitchReporter from '@/components/GlitchReporter';
 import StaleDeployGuard from '@/components/StaleDeployGuard';
 import ActionWatchdog from '@/components/ActionWatchdog';
 
@@ -12,7 +15,7 @@ const serif = Instrument_Serif({ subsets: ['latin'], weight: '400', style: 'ital
 export const dynamic = 'force-dynamic';
 
 export async function generateMetadata(): Promise<Metadata> {
-  const b = await brand().catch(() => ({ name: 'Noblevant' }) as { name: string });
+  const b = await swr('brand', brand, { ttlMs: 60_000, timeoutMs: 3000, fallback: () => ({ name: 'Noblevant' }) as Awaited<ReturnType<typeof brand>> }).catch(() => ({ name: 'Noblevant' }) as { name: string });
   const title = `${b.name}: the private creator network for finance offers`;
   // Site-wide default stays neutral (creator pages inherit it and must never mention payouts). The landing page sets its own.
   const description = 'A private creator network for vetted finance offers, with tracked links and live reporting.';
@@ -51,9 +54,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className={`${geist.variable} ${mono.variable} ${serif.variable}`}>
       <body>
+        <GlitchReporter />
         <StaleDeployGuard />
         <ActionWatchdog />
-        {children}
+        <HydrationGate>{children}</HydrationGate>
       </body>
     </html>
   );
