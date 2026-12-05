@@ -1,0 +1,40 @@
+# Every agent reads this file. A new creator copies it and changes values only here.
+creator:
+  name: ""
+  brand_name: ""
+  voice_samples_folder: ""
+brand:
+  colors: []
+  fonts: []
+  logo_files: []
+offer:
+  signup_url: https://class.affiliate-launchpad.com/
+  class_day_time: "Wednesday 8PM ET"
+  first_class_date: "2026-12-09"
+  community_prices: {monthly: 97, yearly: 497}
+  bridge_offers: [{name: Starter Kit, price: 27}, {name: Prompt Pack, price: 17}]
+  high_ticket_price: null
+  keyword: ""
+niches: []
+platforms:
+  instagram: {accounts: []}
+  tiktok: {accounts: []}
+  facebook: {accounts: []}
+  threads: {accounts: []}
+  x: {accounts: []}
+  youtube: {accounts: []}
+telegram:
+  allowed_user_id: null
+limits:
+  api_monthly_spend_cap_usd: null
+  min_score: 80
+  daily_model_calls: {chief: 50, research_script: 20, editor: 10, publisher: 5, setter: 500, analyst: 10}
+growth:
+  retargeting_daily_budget_usd: 0
+  daily_story_prompt: true
+  outreach_queue: false
+  voice_notes: {enabled: false, tool: Voice Studio, test_share: 0.5}
+paths:
+  database: data/system.db
+  backup_dir: backups          # point at a cloud-synced folder for the nightly cloud backup
+  backup_keep: 14
