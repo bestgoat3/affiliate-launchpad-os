@@ -28,7 +28,7 @@ Third-party registrants are referred to by contact ID only.
 ### B3. Class confirmation and reminder content does not exist as templates. Partly verified
 - `GET /emails/builder` returns only 3 templates: "Final Check-In", "Business Services" and "Marketing Campaign". All have `templateSource: snapshot` and were last updated 2026-10-17. There is no class confirmation or reminder template.
 - Unverified: the emails may be written inline inside the FC1 actions (`GET /workflows/{id}` returns 404). Either way, nothing has ever been sent (B1), so no copy has been tested.
-- **Fix:** write the FC1 messages from section 4. Every message must use the `{{custom_values.class_join_link}}` value and the Dec 9 date.
+- **Fix:** write the FC1 messages from `03-messaging-playbook.md` §2 (structure in section 4 below). Every message must use the `{{custom_values.class_join_link}}` value and the Dec 9 date.
 
 ### B4. Survey-path tags and the abandon follow-up depend only on FC2, which is a draft. Verified
 - The **page redirects** live in the survey itself (see R1), so leads do reach /starter-kit or /book-call. But the tags `fc-survey-done`, `fc-starter-path` and `fc-call-path`, and any follow-up for people who quit the survey, can only come from FC2. FC2 is a draft, and no contact carries those tags.

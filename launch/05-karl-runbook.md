@@ -7,7 +7,7 @@
 - The specs add up to more than 40 minutes:
   - Before you start + Blocks A–G + Block I + the re-invite: about **75 minutes**.
   - Block H: about **30 minutes**. It isn't needed until **Wed 10:15 PM ET**, so it can be a second sitting any time before Wed 5 PM.
-- **If you only have 40 minutes tonight:** do *Before you start*, **A1–A3** (consent, FC1, survey tags) and **D1** (sitewide code). These stop the two biggest leaks: nobody gets reminders, and the site shows the wrong date.
+- **If you only have 40 minutes tonight:** do *Before you start*, **A0–A3** (wait test, consent, FC1, survey tags) and **D1** (sitewide code). These stop the two biggest leaks: nobody gets reminders, and the site shows the wrong date.
   - Finish B, C, D2, E, F and G tomorrow morning.
   - Do I and the re-invite before Monday 10 AM, so the 29 re-invites still get the Monday 11 AM email.
 
@@ -28,11 +28,12 @@
 | # | Decision | Recommended default | Where it matters |
 |---|---|---|---|
 | D1 | Is there a class on **Wed Dec 16**? | **Yes, keep it weekly.** Leave `SKIP=[]` in paste/01, so pages roll to Dec 16 after 9:30 PM Wed. On Thu you duplicate FC1 for Dec 16 (see "After Wednesday"). **If no:** change `SKIP=[]` to `SKIP=['2026-12-16']` and pause traffic Thursday. | D1 |
-| D2 | GHL Trigger Links to tag `clicked-live`? | **Skip.** GHL rewrites trigger links to a tracking domain, which hurts SMS deliverability and contradicts the "no shorteners" rule. Attendance comes from the Zoom report instead (attendee emails are on). The "+10 min" message goes to everyone; the copy works for people already in the room. | A2, H |
-| D3 | Florida and Maryland quiet hours (8 PM local cap) for the **8:00 and 8:10 PM** texts | **Email-only for FL/MD numbers.** It costs one tag rule (A1 step 6). Oklahoma is on Central time (8 PM ET = 7 PM there), so it needs nothing. The 7:45 PM text is before 8 PM everywhere. Not legal advice. | A1, A2 |
+| D2 | GHL Trigger Links to tag `clicked-live`? | **Skip for this class.** Trigger links likely route clicks through a GHL tracking domain (unverified), the playbook bans link shorteners in SMS, and editing a dozen emails adds time. **What this costs:** Zoom's report only has emails for signed-in attendees, so many real attendees can't be tagged `attended-live`. To keep that safe, the post-class split works like this: tagged attendees get the attendee track (PC), and everyone else gets the replay track. Its first email (NS-01) is written to suit both groups and carries the community link and bonus. The "+10 min" message goes to everyone; the copy works for people already in the room. | A2, H1 |
+| D3 | Florida and Maryland quiet hours (8 PM local cap) for the **8:00 and 8:10 PM** texts | **Email-only for FL/MD numbers.** It costs one tag workflow (A1b). Oklahoma is on Central time (8 PM ET = 7 PM there), so it needs nothing. The 7:45 PM text is before 8 PM everywhere. Not legal advice. | A1, A2 |
 | D4 | Calendly → GHL bridge (FC4), so `call-booked` gets set automatically | **Defer.** Until it exists, when Calendly emails you a new booking, open that contact in GHL and add tag `call-booked` (10 seconds). That stops the call-nudge text. | A5 |
 | D5 | **Skool join URL** for the `/join` redirect | **No default. Have it ready.** If you don't have it tonight, skip E2 and do it before Wed 8 PM. The replay page and post-class emails point to `/join`. | E2 |
 | D6 | Starter Kit + Prompt Pack delivery for class-bonus buyers (BW-01) | Paste the two Whop access links if you have them. **Otherwise** the copy deck line says access arrives within 24 hours, and you grant both in Whop by hand. | H4 |
+| D8 | Copy placeholders in the playbook | **Already filled in the copy deck. Glance and veto if wrong:** the agenda bullets are kept as written; the class runs "about 90 minutes"; the strategy call is called **free** (matching the replay page); the post-class recap and FAQ are kept generic; NS-01 lists sections instead of timestamps. | Copy deck |
 | D7 | Old draft workflows FC1, FC1b, FC2, FC4, FC5 | **Don't edit them.** Rename each to start with `OLD -` and leave it in Draft. Build fresh ones, so nothing unknown sends. Also leave all 12 snapshot workflows (01–06, 1.–6.) in Draft. | A |
 
 ---
@@ -55,7 +56,7 @@
 
 ---
 
-## BLOCK A · Workflows that must be live tonight (≈30 min)
+## BLOCK A · Workflows that must be live tonight (≈35 min)
 
 **How to build any workflow:**
 - Automation → "Workflows" → "+ Create Workflow" → "Start from Scratch".
@@ -72,12 +73,28 @@
   - **If that option isn't offered:** pick **"Go to specific step"** and choose the *next* Wait step down the workflow. The effect is the same.
   - If neither option exists, stop and tell me before you publish.
 
+### A0 · 2-minute test of the Wait setting (do this first; everything below depends on it)
+I couldn't open GHL's help center from here, so this skip-if-passed behaviour comes from search results, not from GHL's own documentation. Prove it before building:
+1. - [ ] Create a workflow named `TEST - wait skip`. Don't add a trigger.
+2. - [ ] Add an "If/Else" with a branch named **"Sunday"**: "Current Day of Week" *(often under a "Date/Time" condition group; label may read "Day of the week")* **is Sunday** (use today's weekday if you're doing this on another day).
+3. - [ ] Under "Sunday", add these in order:
+   - Wait → Specific Date/Time **yesterday, 9:00 AM** → "If this date has already passed" → "Skip all outbound communication actions till next wait"
+   - Send SMS to yourself: `TEST A`
+   - Wait → "Time Delay" **1 minute**
+   - Send SMS: `TEST B`
+4. - [ ] Save → Publish. Then Contacts → open your own contact → "Add to Workflow" (the automation section on the contact page) → `TEST - wait skip`.
+5. - [ ] Read the result:
+   - **Only `TEST B` arrives:** skipping works, and the day condition evaluates in ET.
+   - **`TEST A` arrives:** in every fixed-time Wait below, choose "Go to specific step" (the next Wait) instead.
+   - **Nothing arrives:** the day condition failed. Stop and tell me.
+6. - [ ] Set the test workflow back to Draft.
+
 **Every email step:**
 - **+** → "Send Email".
 - From name: `Affiliate Launchpad`. From email: leave the default (karl@affiliate-launchpad.com).
 - Paste the Subject, Preview text *(label may read "Preheader")* and Body from the copy deck. Then paste the **standard footer** (item 0).
 - For the unsubscribe link in the footer: in the editor, click the merge-field / `{}` "Custom Values" picker, search "unsubscribe" and insert what it offers.
-  - If nothing appears, delete that footer line. GHL adds its own unsubscribe footer to workflow emails; send yourself a test in Block I to confirm it's there.
+  - If nothing appears, delete that footer line. GHL may add its own unsubscribe footer to workflow emails (unverified). Block I step 3 checks this, and **no unsubscribe link in the test email means stop before the re-invite.**
 
 **Every SMS step:**
 - **+** → "Send SMS" → paste the text.
@@ -95,13 +112,16 @@
 4. - [ ] Under "Non-marketing OK", after the tag step: **+** → "If/Else". Name the branch **"Marketing OK"**. Condition: the consent value contains `marketing and promotional`.
    - Under it: "Add Contact Tag" → `sms-mkt-ok`.
    - **If GHL shows only one combined consent condition** (it can't tell the two boxes apart): skip this step. Marketing texts then go to nobody, which is the safe default, and those messages go out by email only.
-5. - [ ] Below that (anywhere in the "Non-marketing OK" path), add one more "If/Else" for D3. Name the branch **"FL/MD"**. Condition: "Phone" → "starts with" *(label may read "contains")*.
+5. - [ ] "Save" → **Publish** → "Save".
+
+### A1b · Workflow "FC0q - FL/MD quiet tag" (2 min; skip if you overrode D3)
+1. - [ ] Create `FC0q - FL/MD quiet tag`. Trigger: "Form Submitted". Filter: Form **is** "Webinar Registration - Nov 18".
+2. - [ ] "If/Else" with branch **"FL/MD"**. Condition: "Phone" → "starts with" *(label may read "contains")*.
    - Add one OR condition per area code. Enter each as `+1` plus the code (for example `+1305`):
      - **Florida:** 239, 305, 321, 324, 352, 386, 407, 448, 561, 645, 656, 689, 727, 728, 754, 772, 786, 813, 850, 863, 904, 941, 954
      - **Maryland:** 227, 240, 301, 410, 443, 667
    - Under "FL/MD": "Add Contact Tag" → `quiet-8pm`.
-   - Skip this step if you overrode D3.
-6. - [ ] "Save" → **Publish** → "Save".
+3. - [ ] Save → Publish → Save.
 
 ### A2 · Workflow "FC1 - Dec 9 Show-Up" (15 min)
 1. - [ ] Create the workflow and name it `FC1 - Dec 9 Show-Up`.
@@ -154,7 +174,9 @@
 
 ### A4 · Workflow "FC2b - Survey abandon" (4 min)
 1. - [ ] Create `FC2b - Survey abandon`. Trigger: "Contact Tag" → tag **added** → `fc-registered`.
-2. - [ ] "If/Else" with branch **"Wed evening"**: Current Day of Week is Wednesday **AND** Current Hour is after 17. Under it, add nothing; the contact ends there.
+2. - [ ] "If/Else" with two branches. Add nothing under either; the contact ends there.
+   - **"Wed evening"**: Current Day of Week is Wednesday **AND** Current Hour is after 17.
+   - **"After class"**: Current Day of Week is Thursday, Friday or Saturday.
 3. - [ ] Under **"None"**:
    - [ ] Wait → "Time Delay" **30 minutes**.
    - [ ] "If/Else" with branch **"Done"**: Contact Tag includes `fc-survey-done` (nothing under it). Under its **"None"**:
@@ -186,6 +208,8 @@
 
 ## BLOCK B · Survey: 5 taps, no re-asked contact info (5 min)
 Go to Sites → "Surveys" → "Seat Setup Survey - Nov 18" → "Edit" (the pencil or "Builder").
+
+**Don't clone or recreate this survey.** paste/11 and FC2 point at its ID. If neither rule set below can be built in this survey's logic screen, stop and tell me.
 
 - [ ] Rename it (top-left name) to `Seat Setup Survey - Weekly Class`.
 - [ ] Delete the slide **"How much time can you give this each day?"**. Hover the slide in the left list → trash icon.
@@ -244,7 +268,7 @@ Go to Sites → "Funnels" → **"Free Class - Nov 18 Webinar"**.
 **D2 · Each page:**
 - For each step in the left "Steps" list: click the step → "Edit" *(label may read "Edit Page")*.
 - In the builder, click the **Custom Code element**. It's the one holding `<div class="al">`; its label may read "Code", "Custom JS/HTML" or "HTML".
-- Then "Open Code Editor" → Cmd+A → paste → "Save" (element) → "Save" (top right) → close the builder.
+- Then "Open Code Editor" → Cmd+A → paste → "Save" (element) → "Save" (top right). If the builder shows "Publish", click it after Save. Then close the builder.
 
 | ✓ | Step | Paste file |
 |---|---|---|
@@ -261,7 +285,7 @@ Go to Sites → "Funnels" → **"Free Class - Nov 18 Webinar"**.
 **E1 · Replay page**
 - [ ] In the same funnel → "+ Add New Step" *(label may read "Add Step")*. Name: `Replay`. Path: `replay` → "Create Funnel Step".
 - [ ] Hover the new step → "Create from Blank" *(label may read "Blank page")* → "Edit".
-- [ ] Add a Section → full-width Row → drag in a **Custom Code** element → "Open Code Editor" → paste all of `launch/paste/20-replay-page.html` → Save → Save (top right).
+- [ ] Add a Section → full-width Row → drag in a **Custom Code** element → "Open Code Editor" → paste all of `launch/paste/20-replay-page.html` → Save → Save (top right). If the builder shows "Publish", click it after Save.
   - Leave `var VIDEO = ""` empty for now. The page shows "processing" until you add the recording on Wed night.
 
 **E2 · /join → Skool** (needs D5)
@@ -386,7 +410,7 @@ For each step: "Edit" → gear / **"Settings"** (top-left of the builder) → **
    - The survey answers land on the **same** contact (the sticky contact is working).
 7. - [ ] Open `https://class.affiliate-launchpad.com/seat-setup` again and answer **"$5,000 or more" + "Just exploring for now"**. Expect **/starter-kit**.
    - Tap **Yes**: the Whop $27 checkout opens. Close it.
-8. - [ ] Automation → Workflows → FC1 → "Enrollment History" *(label may read "Execution Logs")*. You should be waiting at **Mon Dec 7, 11:00 AM**, not further down.
+8. - [ ] Automation → Workflows → FC1 → "Enrollment History" *(label may read "Execution Logs")*. You should be waiting at **Mon Dec 7, 11:00 AM**. (The skip-if-passed behaviour itself was proven in A0.)
    - If you're further down, past-time waits are not being skipped. Stop and tell me before the re-invite.
 9. - [ ] Open `/youre-in` and `/replay` on your phone. Both load. `/replay` shows the countdown to Fri 10 PM.
 10. - [ ] Optional (5 min): real $27 Whop purchase on your phone → confirm it lands on `/youre-in` and FC3 adds `bought-starter-kit` → refund it in Whop.
@@ -409,12 +433,12 @@ They signed up before any workflow was published, so they never got anything. Ad
    - Click "Save as Smart List" → name `Re-invite Dec 6`.
 3. - [ ] **Mark the survey finishers first**, so FC2b doesn't tell them their setup is unfinished. In that list, add filter "If this is a fit, how much are you ready to invest…" **is not empty**. Then:
    - Select all → bulk action **"Add Tag"** → `fc-survey-done`.
-   - If any of them answered `$2,000 to $5,000` or `$5,000 or more`: add `fc-call-path` (that also sends you the hot-lead alert), and call or text them yourself today.
+   - If any of them answered `$2,000 to $5,000` or `$5,000 or more` **and** did *not* answer "Just exploring for now" to the start question: add `fc-call-path` (that also sends you the hot-lead alert), and call or text them yourself today.
 4. - [ ] **Consent split** (from Sites → Forms → Submissions):
    - Everyone who ticked the **non-marketing** box: select → "Add Tag" `sms-ok`.
    - Everyone who **also** ticked the **marketing** box: "Add Tag" `sms-mkt-ok`. Per the audit, 28 of the 29 submissions ticked both and 1 ticked only non-marketing.
    - Anyone who ticked **neither**: open the contact → "DND" → turn on **SMS**. They then get emails only.
-   - FL/MD numbers (phone starts with any of the area codes in A1 step 5): "Add Tag" `quiet-8pm`.
+   - FL/MD numbers (phone starts with any of the area codes in A1b): "Add Tag" `quiet-8pm`.
 5. - [ ] Back to the full `Re-invite Dec 6` list → select all → bulk action **"Add to Workflow"** *(label may read "Add to Automation"; it's in the bulk-action bar that appears after selecting)* → choose **FC1 - Dec 9 Show-Up** → send to all at once *(if asked: "All at once", not drip)* → "Add".
    - FC1 adds `fc-registered` itself. Within about 2 minutes they get FC1-01 by email, plus FC1-02 by text **only** if they have SMS consent (DND blocks the rest).
    - FC1-02 asks them to reply YES, and FC1y answers.
@@ -426,9 +450,11 @@ They signed up before any workflow was published, so they never got anything. Ad
 - [ ] By **10:10 PM**:
   - Zoom → Reports → Webinar → Attendee report → export CSV.
   - GHL Contacts → "Import" → map Email → add tag `attended-live` → update existing contacts.
-  - The 10:15 PM split reads this tag. If you miss it, everyone without the tag gets the no-show email.
+  - The 10:15 PM split reads this tag. If you miss it, everyone without the tag gets the replay track (NS). NS-01 is worded to work for attendees too, so this is safe but less targeted.
 - [ ] When Zoom's cloud recording is ready, open the `/replay` step → code editor → set `var VIDEO = "…"` to the recording share link → Save. Until then the page shows "processing".
 - [ ] Tag Skool buyers `bought-skool` as they join.
+- [ ] Before 10:15 PM, reread PC-01 and NS-01 in their workflows. If the class didn't cover the recap points, or you changed the bonus, edit them now.
+- [ ] Attendees you recognise by name in Zoom who aren't in the import: add `attended-live` to them by hand if there's time. Anyone untagged gets NS-01, which works for attendees too.
 - [ ] **Thursday:** if D1 = weekly class, tell me. I'll prepare a duplicate of FC1 dated Dec 16 for you to publish. Until then, anyone registering after Thursday gets only the replay sequence.
 
 ## Not in this runbook (on purpose)
@@ -843,14 +869,14 @@ Affiliate Launchpad: {{contact.first_name}}, totally optional, but if you want a
 ## NS (no-show replay, Block H1)
 
 **NS-01 · EMAIL (Wed 10:15 PM)**
-Subject: `Replay: Get Paid Every Time a Stranger Fills Out a Form`
+Subject: `The class replay is up (48 hours only)`
 Preview: `Up for 48 hours`
 ```
 Hey {{contact.first_name}},
 
-We missed you tonight. No stress, life happens.
+Thanks for registering for tonight's class.
 
-Here's the replay:
+Whether you caught it live or missed it, here's the replay:
 {{custom_values.replay_link}}
 
 It's up until {{custom_values.replay_deadline}}, then it comes down.
@@ -862,6 +888,11 @@ What's inside:
 
 At the end Karl explains the Affiliate Launchpad community
 ($97/month or $497/year) for people who want ongoing help. Totally optional.
+Join here: {{custom_values.skool_link}}
+
+Class-only bonus: join by {{custom_values.offer_deadline}} and you also get
+the Starter Kit + Prompt Pack free ($44 value), plus a free 1:1 30-minute
+launch-plan call on the yearly plan. After the deadline, both bonuses are gone.
 
 Karl + the Affiliate Launchpad team
 
@@ -972,9 +1003,6 @@ in for the long haul and want the lower overall cost.
 Join: {{custom_values.skool_link}}
 
 Replay (up until {{custom_values.replay_deadline}}): {{custom_values.replay_link}}
-
-Want to talk it through one-on-one first? Book a free strategy call:
-{{custom_values.book_call_link}}
 
 Karl + the Affiliate Launchpad team
 

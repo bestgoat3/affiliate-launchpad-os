@@ -223,7 +223,7 @@
 **Show rate (25–35% target)**
 1. Zoom capacity (C1): verified OK (Webinars 500).
 2. Reminder cadence in GHL workflows.
-   - Send email plus SMS at signup, the day before, the morning of, at 1 h and 10 min before, at "we're live", and at "+5 min, we started".
+   - Send email plus SMS at signup, the day before, the morning of, at 1 h and 15 min before, at "we're live", and at "+10 min, we started". Exact copy and times: `03-messaging-playbook.md` §1 master timing table.
    - This is standard webinar practice; webinar platform benchmarks (ON24 and others) commonly find most attendance is driven by last-day and last-hour reminders.
    - Keep phone required on registration.
 3. Live-mode Join button and bar (C5).

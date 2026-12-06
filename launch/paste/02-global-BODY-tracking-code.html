@@ -51,7 +51,7 @@ R.querySelectorAll('a[target="_blank"]').forEach(function(a){if(/leadconnectorhq
 R.querySelectorAll('.eyebrow,.ok').forEach(function(e){if(!e.querySelector('.dot')){var d=document.createElement('span');d.className='dot';e.insertBefore(d,e.firstChild);}});
 var reg=!!R.querySelector('#al-form'),c=R.querySelector('.hero .count');
 if(c&&!c.parentNode.classList.contains('alcd')){var w=document.createElement('div');w.className='alcd';c.parentNode.insertBefore(w,c);w.innerHTML='<div class="lab">'+(reg?'Class starts in':'We go live in')+'</div>';w.appendChild(c);
-if(reg){var a=document.createElement('a');a.className='algo';a.href='#al-form';a.innerHTML='Save my free seat <i style="font-style:normal">&rarr;</i>';w.appendChild(a);var n=document.createElement('div');n.className='alnote';n.innerHTML='<b>100% free.</b> Live-only bonus for everyone who shows up.';w.appendChild(n);}}
+if(reg){var a=document.createElement('a');a.className='algo';a.href='#al-form';a.innerHTML='Save my free seat <i style="font-style:normal">&rarr;</i>';w.appendChild(a);var n=document.createElement('div');n.className='alnote';n.innerHTML='<b>100% free.</b> Stay to the end for the class-only bonus.';w.appendChild(n);}}
 ['al-d','al-h','al-m','al-s'].forEach(function(id){var b=document.getElementById(id);if(!b)return;new MutationObserver(function(){b.classList.remove('tk');void b.offsetWidth;b.classList.add('tk');}).observe(b,{childList:true,characterData:true,subtree:true});});
 function toForm(e){var f=document.getElementById('al-form');if(f){e.preventDefault();f.scrollIntoView({behavior:'smooth',block:'start'});}}
 R.querySelectorAll('a[href="#al-form"]').forEach(function(a){a.addEventListener('click',toForm);});
@@ -92,7 +92,7 @@ if(document.readyState!=='loading')go();document.addEventListener('DOMContentLoa
 function ss(k,v){try{if(v===undefined)return sessionStorage.getItem(k);sessionStorage.setItem(k,v);}catch(e){return null;}}
 function init(){var R=document.querySelector('.al'),F=document.getElementById('al-form');if(done||!R||!F)return;done=true;
 var o=document.createElement('div');o.className='alx';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');
-o.innerHTML='<div class="bx"><button class="x" type="button" aria-label="Close">&times;</button><div class="k">Wait &mdash; before you go</div><h3>Your free seat is <span>still open</span></h3><p>It takes 20 seconds. Everyone who shows up live gets the live-only bonus.</p><div class="tm" id="al-xt"></div><a class="go" href="#al-form">Save my free seat &rarr;</a><button class="no" type="button">No thanks, I&rsquo;ll figure it out alone</button></div>';
+o.innerHTML='<div class="bx"><button class="x" type="button" aria-label="Close">&times;</button><div class="k">Wait &mdash; before you go</div><h3>Your free seat is <span>still open</span></h3><p>It takes 20 seconds. Stay to the end to hear the class-only bonus.</p><div class="tm" id="al-xt"></div><a class="go" href="#al-form">Save my free seat &rarr;</a><button class="no" type="button">No thanks, I&rsquo;ll figure it out alone</button></div>';
 document.body.appendChild(o);
 var T=Date.UTC(2026,11,10,1,0,0);function tk(){var s=Math.max(0,Math.floor(((window.AL_CLASS||T)-Date.now())/1000)),d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60),x=s%60;var e=document.getElementById('al-xt');if(e)e.textContent=s?'Starts in '+(d?d+'d ':'')+('0'+h).slice(-2)+':'+('0'+m).slice(-2)+':'+('0'+x).slice(-2):'We are live now';}
 function close(){o.classList.remove('on');}
@@ -150,7 +150,7 @@ if(document.readyState!=='loading')cx();document.addEventListener('DOMContentLoa
 var ck='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#FFB877"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#2A0F4A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 var b=document.createElement('div');b.className='alfh';b.innerHTML='<i></i>Free &middot; Live <span data-al-date="short">Wed Dec 9</span> &middot; 8PM ET';c.insertBefore(b,h);if(window.AL_PAINT)window.AL_PAINT();
 if(h)h.innerHTML='Save your <span>free seat</span>';
-if(p){p.textContent='Takes 20 seconds. Your private join link goes straight to your phone and inbox.';var m=document.createElement('div');m.className='alfm';m.innerHTML='<span>'+ck+'100% free</span><span>'+ck+'Live AI demo</span><span>'+ck+'Live-only bonus</span>';p.parentNode.insertBefore(m,p.nextSibling);}
+if(p){p.textContent='Takes 20 seconds. Your private join link goes straight to your phone and inbox.';var m=document.createElement('div');m.className='alfm';m.innerHTML='<span>'+ck+'100% free</span><span>'+ck+'Live AI demo</span><span>'+ck+'Class-only bonus</span>';p.parentNode.insertBefore(m,p.nextSibling);}
 if(f){var t=document.createElement('div');t.className='alft';t.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="#9C86B8" stroke-width="2.2" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Your info stays private. No spam, ever.';f.parentNode.insertBefore(t,f.nextSibling);}}
 if(document.readyState!=='loading')cf();document.addEventListener('DOMContentLoaded',cf);window.addEventListener('load',cf);setTimeout(cf,1500);})();</script>
 <style>

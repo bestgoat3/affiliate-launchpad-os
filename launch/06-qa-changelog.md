@@ -16,6 +16,16 @@ As-found evidence in the audits (Nov 18 names, "Tuesday" strings, the 7-question
 | Merge syntax | All `{{custom_values.x}}` names are in the verified list (after the fixes below) |
 | Paste HTML syntax | Playwright (`chromium.launch()`, `setContent`, `pageerror` listener). Each file was loaded alone and each page block was loaded with `paste/01` + `paste/02`. 0 errors before and after the edits |
 
+## Flagged, not changed (owner decision)
+- **Live-only bonus.** `paste/02` (registration note, exit popup, form badge) promises a "live-only bonus" for everyone who shows up. The only verified bonus is the Skool class bonus (Starter Kit + Prompt Pack free by Fri Dec 11 10PM ET; yearly also gets a launch-plan call). Replay viewers can get it too, so it isn't live-only. `paste/14` also says people who show up "get the bonuses at the end". Either confirm a real live-only bonus or reword these to "class bonus".
+- **Replay page call button.** `paste/20` "Have questions? Book a free call" sends every replay viewer to /book-call. That page says "Based on your answers… you qualify", while 04 reserves /book-call for $2K+ leads who aren't just exploring.
+- **Tags not in the verified list:**
+  - `buyer-whop-other` (02 FC3; already on a test contact)
+  - `call-no-show`, `no-show-1`, `no-show-2` (02 FC5)
+  - Create these before publishing those workflows, or map them to existing tags.
+- **Custom date fields not in the custom-values list:** `class_datetime` (03 §1) and `next_class_date` (02 FC1b) are optional custom fields. Create them only if used.
+- **Scarcity wording.** "spots are limited each week" in `paste/15`/`15b` must be literally true (01 §3).
+
 ## Changelog
 
 **paste/**
@@ -33,8 +43,10 @@ As-found evidence in the audits (Nov 18 names, "Tuesday" strings, the 7-question
 6. N2: replaced the suggestion to cut "What best describes you" with the 04 decision (5 taps; time and location removed).
 7. N3: the replay is confirmed (48h, until Fri Dec 11 10PM ET). Removed "live-only bonus" from the suggested FAQ text.
 8. N5: "consider blocking class time" → already blocked; Calendly is active.
+8a. §4 reminder cadence: "10 min before" / "+5 min" → "15 min before" / "+10 min", with a pointer to 03's master timing table.
 
 **02-ghl-integration-audit.md**
+8b. B3: "write the FC1 messages from section 4" → from `03-messaging-playbook.md` §2.
 9. B2 and §4 conventions: custom value `class_date` (not in the GHL list) → existing `class_time`.
 10. §3 table: `{{ custom_values.class_join_link }}` → `{{custom_values.class_join_link}}`.
 11. §4 now states that 03 wins on copy and timing.
@@ -72,15 +84,3 @@ As-found evidence in the audits (Nov 18 names, "Tuesday" strings, the 7-question
 
 **04-forms-optimization.md**
 28. §5 row 1: "Publish FC1 workflows + fix Zoom capacity / room caps at 100" → "Publish FC1 workflows (Zoom capacity verified OK: Webinars 500)".
-
-## Flagged, not changed (owner decision)
-- **Live-only bonus.** `paste/02` (registration note, exit popup, form badge) promises a "live-only bonus" for everyone who shows up. The only verified bonus is the Skool class bonus (Starter Kit + Prompt Pack free by Fri Dec 11 10PM ET; yearly also gets a launch-plan call). Replay viewers can get it too, so it isn't live-only. `paste/14` also says people who show up "get the bonuses at the end". Either confirm a real live-only bonus or reword these to "class bonus".
-- **Replay page call button.** `paste/20` "Have questions? Book a free call" sends every replay viewer to /book-call. That page says "Based on your answers… you qualify", while 04 reserves /book-call for $2K+ leads who aren't just exploring.
-- **Tags not in the verified list:**
-  - `buyer-whop-other` (02 FC3; already on a test contact)
-  - `call-no-show`, `no-show-1`, `no-show-2` (02 FC5)
-  - Create these before publishing those workflows, or map them to existing tags.
-- **Custom date fields not in the custom-values list:** `class_datetime` (03 §1) and `next_class_date` (02 FC1b) are optional custom fields. Create them only if used.
-- **Scarcity wording.** "spots are limited each week" in `paste/15`/`15b` must be literally true (01 §3).
-
-Note: during this pass a commit "Apply QA consistency fixes to launch files (in progress)" (af62a4f) appeared in git. This QA pass made no commits.
