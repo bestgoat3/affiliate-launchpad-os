@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>26-Week Launch and Software Plan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600;7..72,700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a launch plan and product brief a founder will build from
+   IDEA a scientific plate: the 26-week ramp measured week by week, then the machine's parts drawn out
+   PICTURE weekly views as columns with class sign-ups as a line, switchable by case and by outreach
+   COLOUR white, ink #10131a, carmine #c1121f for money, prussian #0b4f8a for reach; night #0f1217
+   TYPE Literata display + Literata text
+   LAYOUT finding and controls across the top, chart full width, then ruled sections with section links */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1217);--ink:light-dark(#10131a,#e8eaf0);--mute:light-dark(#5a6070,#9aa1b2);--rule:light-dark(#dfe2e8,#272c36);--panel:light-dark(#f6f7f9,#161a22);--red:light-dark(#c1121f,#ff5a66);--blue:light-dark(#0b4f8a,#6fb0f0);--lb:light-dark(#cfe0f1,#1d3550);--amber:light-dark(#9a6a00,#e0b050)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+html{scroll-padding-top:16px}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Literata,Georgia,serif;overflow-x:clip}
+.band{padding-block:clamp(22px,3.5vw,44px);padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+.rule{border-top:1px solid var(--rule)}
+h1{font-size:clamp(32px,4.2vw,48px);line-height:1.05;letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance;max-width:28ch}
+h2{font-size:clamp(22px,2.4vw,28px);line-height:1.15;margin:0 0 10px;letter-spacing:-.01em;text-wrap:balance}
+h3{font-size:18px;margin:16px 0 6px}
+p{margin:0 0 12px;max-width:72ch}
+.lede{font-size:17px;max-width:72ch}
+.small{color:var(--mute);font-size:14px}
+.warn{border-left:3px solid var(--amber);background:var(--panel);padding:12px 16px;margin:12px 0;max-width:80ch}
+.nav{display:flex;gap:6px 18px;overflow-x:auto;padding:12px 0 0;font-size:15px;white-space:nowrap}
+.nav a{color:var(--blue);text-decoration:none;flex:none}
+.nav a:hover{text-decoration:underline}
+.ctl{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;margin:16px 0 8px}
+.seg{display:inline-flex;border:1px solid var(--rule);border-radius:8px;overflow:hidden}
+.seg button{font:15px Literata,Georgia,serif;min-height:44px;padding:0 14px;border:0;background:var(--bg);color:var(--ink);cursor:pointer}
+.seg button+button{border-left:1px solid var(--rule)}
+.seg button.on{background:var(--ink);color:var(--bg)}
+.seg button:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(13em,1fr));gap:12px 20px;margin:10px 0}
+.kpis div{border-top:2px solid var(--ink);padding-top:6px}
+.kpis span{color:var(--mute);font-size:14px}
+.kpis b{display:block;font-size:clamp(22px,2.6vw,30px);line-height:1.1;white-space:nowrap;font-variant-numeric:tabular-nums}
+.kpis .m b{color:var(--red)}
+.fig{position:relative;height:320px;margin-top:6px}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:13px Literata,Georgia,serif;fill:var(--mute);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;margin-top:6px}
+.key span{display:inline-flex;align-items:center;gap:6px}
+.key em{width:14px;height:10px;display:inline-block;border-radius:2px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:6px 0 10px}
+th,td{padding:7px 8px;border-bottom:1px solid var(--rule);text-align:right;font-variant-numeric:tabular-nums;vertical-align:top;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:600;color:var(--mute);font-size:13px}
+tr.mile td{background:var(--panel)}
+.txt td,.txt th{text-align:left;white-space:normal}
+.txt td:first-child{font-weight:600}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+ul,ol{margin:0 0 12px;padding-left:20px;max-width:72ch}
+li{margin-bottom:6px}
+.flow{display:grid;gap:8px;margin:10px 0}
+.lane{display:grid;grid-template-columns:9em minmax(0,1fr);gap:12px;align-items:start}
+.lane>b{font-size:15px;padding-top:8px}
+.steps{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.box{border:1px solid var(--rule);background:var(--panel);border-radius:8px;padding:7px 10px;font-size:14px}
+.box.r{border-color:var(--red)}
+.box.b{border-color:var(--blue)}
+.arr{color:var(--mute)}
+.tier{border-top:3px solid var(--ink);padding-top:10px}
+.tier.hot{border-color:var(--red)}
+.tier .price{font-size:30px;font-weight:700;letter-spacing:-.02em;white-space:nowrap}
+.tier .price small{font-size:15px;font-weight:400;color:var(--mute)}
+@media(max-width:900px){.two,.three{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.lane{grid-template-columns:minmax(0,1fr)}.lane>b{padding-top:0}.fig{height:260px}}
+</style>
+</head>
+<body>
+<div class="band"><div class="wrap">
+  <h1>At 300 views a video, the first 26 weeks are about conversion, not volume</h1>
+  <p class="lede" id="lede"></p>
+  <div class="ctl">
+    <div class="seg" role="group" aria-label="Growth case"><button data-c="Low" class="on">Low: 300 views flat</button><button data-c="Mid">Mid: +4% a week</button><button data-c="High">High: +8% a week</button></div>
+    <div class="seg" role="group" aria-label="Outreach"><button data-m="0" class="on">Inbound only</button><button data-m="1">+ human-sent outreach</button></div>
+  </div>
+  <div class="kpis" id="kpis"></div>
+  <div class="fig"><svg id="chart" role="img" aria-label="Weekly views and class sign-ups, weeks 1 to 26"></svg></div>
+  <div class="key"><span><em style="background:var(--lb)"></em>Views per week</span><span><em style="background:var(--red);height:3px"></em>Class sign-ups per week</span></div>
+  <nav class="nav" aria-label="Sections"><a href="#weeks">Week by week</a><a href="#assume">Assumptions</a><a href="#record">Recording</a><a href="#warmup">Warm-up</a><a href="#funnel">Funnel map</a><a href="#outreach">Outreach rules</a><a href="#software">Software</a><a href="#apis">Platform limits</a><a href="#build">Build roadmap</a><a href="#pricing">Pricing</a><a href="#obstacles">Obstacles</a></nav>
+</div></div>
+
+<div class="band rule" id="weeks"><div class="wrap">
+  <h2>Week by week, 1–26</h2>
+  <p class="small">Class, $397 and $3.6K sales show up the week after sign-up, because the class runs weekly. Costs assume a lean team: one editor/QC, one setter, tools, a coach once there are 15+ members, 12% closer commission and 3% card fees. In outreach mode, one sender is added per 1,750 messages a week. Shaded rows mark new accounts going live.</p>
+  <div class="scroll"><table id="wtab"></table></div>
+</div></div>
+
+<div class="band rule" id="assume"><div class="wrap two">
+  <div>
+    <h2>What the numbers assume</h2>
+    <ul>
+      <li><b>Accounts:</b> 18 at the start, 3 on each platform. One more every 2 weeks from week 3, rotating platforms, so 30 by week 25.</li>
+      <li><b>Posting ramp per account:</b> 3 a day in week 1, 4 in week 2, 5 in week 3, then 5.5 (your 4–7 range).</li>
+      <li><b>Views:</b> 300 is read as <b>per video</b>, after a 3-week warm-up (60, 120, then 200). If you meant 300 per account per day, divide every view and lead number by about 5.5.</li>
+      <li><b>Growth after warm-up:</b> Low stays at 300. Mid grows 4% a week, capped at 1,500. High grows 8% a week, capped at 4,000.</li>
+      <li><b>Followers:</b> about 4 new followers per 1,000 views.</li>
+    </ul>
+  </div>
+  <div>
+    <h2>Funnel rates (rules of thumb)</h2>
+    <ul>
+      <li><b>Instagram, Facebook, TikTok:</b> comment call to action on 80% of videos. 0.6% of those views comment and 12% of commenters sign up. The other 20% of videos use "follow and DM me a word": 0.2% DM you, 25% of those sign up.</li>
+      <li><b>Threads and X:</b> no comment-to-DM automation, so the call to action is the profile link. 0.05% of views sign up.</li>
+      <li><b>YouTube:</b> 0.5% of Shorts viewers click through to the long-form video, 4% of those click the description link, and 40% sign up.</li>
+      <li><b>After sign-up:</b>
+        <ul>
+          <li>70% finish the qualification form.</li>
+          <li>15% of those have $2K+. 60% of them book a call, 70% show and 20% close. They're colder than class attendees, so the close rate is lower.</li>
+          <li>Everyone else sees the $27 kit (7% buy) and then the $17 tool (10% of those who say no).</li>
+          <li>35% attend the class, 10% of attendees buy $397 and 3% book a call.</li>
+        </ul>
+      </li>
+      <li><b>Sales per sign-up</b> come to about $54, compared with $47 in the calculator. Routing $2K+ people straight to calls books more calls, which more than makes up for the lower close rate.</li>
+    </ul>
+  </div>
+</div></div>
+
+<div class="band rule" id="record"><div class="wrap">
+  <h2>How many videos you record each week</h2>
+  <p>One rule sets it. On a single platform, each body can run at most 5 times, once per hook, spread across that platform's accounts. The same edited video can go to every platform. So bodies needed a week = posts per platform a week ÷ 5.</p>
+  <div class="scroll"><table id="rectab"></table></div>
+  <div class="three">
+    <div><h3>Record calls to action once</h3><p>Film the 4 calls to action as separate end clips: comment the word, link in profile, follow and DM me, and the YouTube "watch the full video" version. The software attaches them, so you never film a call to action twice. Refresh them monthly.</p></div>
+    <div><h3>One weekly session</h3><p>About 2.5–3 minutes per body, including 5 hooks and retakes. 23 bodies takes about 1.5 hours and 39 about 2.5. Add one long-form YouTube video a week for the Shorts to point to.</p></div>
+    <div><h3>An AI clone of you</h3><p>Use it for niche accounts, B-roll and testing hooks, and keep your real face on the main accounts. YouTube, TikTok and Meta require labels on realistic AI-generated content, so label it. No clone is 99% indistinguishable, and viewers trust the real you more.</p></div>
+  </div>
+</div></div>
+
+<div class="band rule" id="warmup"><div class="wrap two">
+  <div>
+    <h2>Safest fast warm-up for a new account</h2>
+    <ol>
+      <li><b>Day 0:</b> finish the profile: photo, name, bio with the keyword promise, link and 3 pinned posts. Use a business or creator account on its own email or phone number, verified, and add it to your Business Manager or creator tools.</li>
+      <li><b>Days 1–7:</b> 3 posts a day, native uploads, no links in captions. Spend 15 minutes by hand replying to every comment and engaging with posts in your niche.</li>
+      <li><b>Days 8–14:</b> 4 a day. Turn on comment-to-DM automation where the platform's official tools allow it.</li>
+      <li><b>Days 15–21:</b> 5 a day. Test 2 calls to action and keep the winner.</li>
+      <li><b>Day 22 on:</b> 5–7 a day. The account enters the tracker's Grow, Keep, Fix or Retire review.</li>
+    </ol>
+  </div>
+  <div>
+    <h2>What gets accounts limited</h2>
+    <ul>
+      <li>The same video file posted to several accounts on one platform. Every account needs its own hook, caption and edit.</li>
+      <li>Bots that like, follow, comment or DM through unofficial tools.</li>
+      <li>Sudden jumps in posting or messaging volume.</li>
+      <li>Engagement bait, or links that platforms flag.</li>
+      <li>Hiding that accounts are connected. Run them openly as one brand's network.</li>
+    </ul>
+  </div>
+</div></div>
+
+<div class="band rule" id="funnel"><div class="wrap">
+  <h2>The funnel, as you described it</h2>
+  <div class="flow">
+    <div class="lane"><b>Traffic</b><div class="steps"><span class="box b">Comment the word (IG, FB, TikTok)</span><span class="box b">Follow + DM a word</span><span class="box b">Profile link (Threads, X)</span><span class="box b">YouTube Short → long-form → description link</span></div></div>
+    <div class="lane"><b>Sign-up</b><div class="steps"><span class="box">Free class sign-up</span><span class="arr">→</span><span class="box">Qualification form: goals, experience, investment range</span></div></div>
+    <div class="lane"><b>$2K or more</b><div class="steps"><span class="box">VSL about the call</span><span class="arr">→</span><span class="box">Book a call</span><span class="arr">→</span><span class="box">Reminders + prep video</span><span class="arr">→</span><span class="box r">$3.6K close (financing, BNPL, plan)</span></div></div>
+    <div class="lane"><b>Under $2K</b><div class="steps"><span class="box r">$27 starter kit</span><span class="arr">→ no</span><span class="box r">$17 prompt tool</span><span class="arr">→ no</span><span class="box">Class details + prep assets</span></div></div>
+    <div class="lane"><b>Until class</b><div class="steps"><span class="box">Email: welcome, day 1 story, day 3 proof, day 5 objection, morning-of</span><span class="box">Text: confirm, 24 hours, 1 hour, 5 minutes, "we're live"</span><span class="box">Add-to-calendar link</span></div></div>
+    <div class="lane"><b>Class</b><div class="steps"><span class="box">Teach</span><span class="arr">→</span><span class="box r">$397 offer</span><span class="box">Call invitation for serious buyers</span><span class="arr">→</span><span class="box">Replay + 5–7 day follow-up</span></div></div>
+  </div>
+  <p class="small">Texts need consent at sign-up, and US business texting requires A2P 10DLC registration before you send at volume. Email needs domain authentication and a clear unsubscribe link.</p>
+</div></div>
+
+<div class="band rule" id="outreach"><div class="wrap two">
+  <div>
+    <h2>Outreach: what the software should and shouldn't do</h2>
+    <div class="warn"><b>Automated first messages to people who only liked or followed you probably aren't allowed.</b> As far as I know, the official messaging tools from Instagram and Facebook only let software reply after someone messages you (within 24 hours), or reply privately to a comment. TikTok, Threads and X offer no official way to automate outbound DMs to new people. Unofficial bots break platform terms and get accounts banned, and selling that to other coaches would carry the same risk. Check each platform's current rules before you build.</div>
+    <ul>
+      <li><b>Safe to automate:</b> replying instantly to every comment and inbound DM, unlimited, through official tools. That's the "Inbound only" view above.</li>
+      <li><b>Assisted outreach:</b> the AI drafts a personal, non-salesy opener for people who engaged, and a person reviews and sends it from the app. That's the "+ human-sent outreach" view, capped at that week's likers and followers.</li>
+      <li>Message volume grows with account age, from 10 to 50 a day per account. That's a pace for humans with a real conversation in mind, not a way to dodge spam filters.</li>
+    </ul>
+  </div>
+  <div>
+    <h2>What outreach adds</h2>
+    <p id="obtext"></p>
+    <p class="small">The reply rate (15%) and sign-up rate (25% of replies) for outreach are guesses, not benchmarks. Test them on 500 messages before you hire senders.</p>
+    <h3>A good opener</h3>
+    <p>"Hey Sam, saw you liked the post on AI tools. Are you using any for side income yet, or just exploring?" Ask one question and wait. Only send the free class link once they say they're interested, and make no income promises.</p>
+  </div>
+</div></div>
+
+<div class="band rule" id="software"><div class="wrap">
+  <h2>The software: one system from recording to graduation</h2>
+  <p>Build it for yourself first, then for other coaches. Each module below works on its own, and they share one database of contacts, content and results.</p>
+  <div class="scroll"><table class="txt" id="modtab"></table></div>
+  <h3>Ideas that go beyond what you described</h3>
+  <ul>
+    <li><b>Winner loop:</b> each week the system finds your top 5% of videos by sign-ups per 1,000 views, not by views, and writes new hooks and bodies modelled on them for your next recording session.</li>
+    <li><b>Revenue per video:</b> tracking from video to keyword to sign-up to sale, so every video and account has a dollar figure.</li>
+    <li><b>Compliance guard:</b> scans captions, DMs, setter scripts and sales pages for income claims and missing disclosures before anything is published.</li>
+    <li><b>Member results feed:</b> member wins (with consent) automatically become content ideas and case studies, closing the loop from delivery back to marketing.</li>
+    <li><b>Coach mode:</b> each client gets their own workspace, brand and keyword, with the shared AI and editing system underneath.</li>
+  </ul>
+</div></div>
+
+<div class="band rule" id="apis"><div class="wrap">
+  <h2>Platform limits to check before building</h2>
+  <p class="small">Each row is my understanding, not a checked fact. Confirm against each platform's current developer docs. Many of these need app review before you can serve other coaches.</p>
+  <div class="scroll"><table class="txt" id="apitab"></table></div>
+</div></div>
+
+<div class="band rule" id="build"><div class="wrap">
+  <h2>Build roadmap with Claude Code</h2>
+  <div class="scroll"><table class="txt" id="buildtab"></table></div>
+  <div class="two">
+    <div><h3>Suggested stack</h3><ul><li><b>App:</b> Next.js with a Postgres database (Supabase or Neon), plus a job queue for posting and editing jobs.</li><li><b>Media:</b> ffmpeg and transcription workers on your Mac, with cloud GPUs for overflow, and Cloudflare R2 for storage.</li><li><b>AI:</b> the Claude API for hooks, setter replies, the tutor and the compliance guard, with Haiku for volume and Sonnet for judgment.</li><li><b>Messaging and payments:</b> Twilio for texts, Resend or Postmark for email, Stripe and Stripe Connect for billing and revenue share.</li></ul></div>
+    <div><h3>How to build it with Claude Code</h3><ul><li>Write a one-page spec and a short CLAUDE.md first, then build one module at a time with tests.</li><li>Run each module on your own accounts for 2 weeks before building the next.</li><li>Keep platform connections behind one adapter per platform, so a rule change touches one file.</li><li>Log every automated message and post. You'll need the logs for debugging, compliance and revenue-share disputes.</li></ul></div>
+  </div>
+</div></div>
+
+<div class="band rule" id="pricing"><div class="wrap">
+  <h2>Pricing tiers to test</h2>
+  <p class="small">These are starting points to test with your first 5–10 coaches, not market data. Sell what the software does, never income results: earnings claims to coaches fall under the same FTC rules as to students.</p>
+  <div class="three" id="tiers"></div>
+  <h3>What reselling could bring in, per month</h3>
+  <div class="scroll"><table id="restab"></table></div>
+  <p class="small">Assumes 6% of software clients cancel each month, and revenue share at 15% of the client's tracked sales, with an average client at $40K a month in tracked sales. Hosting, AI and support costs run about 20–30% of software revenue.</p>
+</div></div>
+
+<div class="band rule" id="obstacles"><div class="wrap">
+  <h2>Obstacles and how to get past them</h2>
+  <div class="scroll"><table class="txt" id="obtab"></table></div>
+</div></div>
+
+<script>
+{
+const D={"Low":[[1,18,378,60,22680,54,91,771,[12,0,2,0.0,0.0,0.0,38,1801,-1763,38,-1763],[41,0,6,0.0,0.0,0.0,132,2404,-2272,132,-2272]],[2,18,504,120,60480,145,242,1051,[31,4,5,0.4,0.6,0.1,699,1873,-1174,737,-2937],[71,13,11,1.3,2.1,0.4,2301,2650,-349,2433,-2621]],[3,19,651,195,127260,308,509,2171,[66,10,10,1.0,1.6,0.3,1812,1994,-182,2548,-3120],[148,23,23,2.3,3.6,0.8,4086,3437,649,6520,-1972]],[4,19,721,293,211260,515,845,2171,[110,22,17,2.2,3.4,0.7,3730,2206,1524,6278,-1596],[191,48,29,4.8,7.5,1.6,8147,3901,4246,14667,2274]],[5,20,749,289,216160,539,865,3360,[113,36,17,3.6,5.6,1.2,5980,2469,3511,12258,1915],[239,63,37,6.3,9.8,2.1,10542,4169,6374,25209,8648]],[6,20,760,293,222810,571,891,3360,[118,37,18,3.7,5.8,1.2,6163,2489,3674,18421,5588],[244,78,37,7.8,12.2,2.6,13001,4456,8545,38209,17193]],[7,21,788,289,227710,594,911,4619,[121,39,18,3.9,6.0,1.3,6403,2517,3887,24825,9475],[294,80,45,8.0,12.4,2.7,13394,5088,8307,51604,25499]],[8,21,798,294,234360,626,937,4619,[126,40,19,4.0,6.2,1.3,6586,2537,4049,31411,13524],[299,97,46,9.7,15.0,3.2,15985,5390,10595,67589,36095]],[9,22,826,290,239260,643,957,5880,[128,41,20,4.1,6.4,1.4,6824,2564,4260,38235,17784],[349,98,53,9.8,15.2,3.3,16377,7272,9105,83966,45199]],[10,22,836,294,245910,665,984,5880,[131,42,20,4.2,6.5,1.4,6962,2579,4383,45197,22167],[352,114,54,11.4,17.8,3.8,18928,7570,11358,102894,56557]],[11,23,864,290,250810,665,1003,6160,[132,43,20,4.3,6.7,1.4,7134,2599,4534,52331,26701],[363,115,55,11.5,17.9,3.8,19133,7591,11542,122027,68099]],[12,23,875,294,257460,665,1030,6160,[134,43,20,4.3,6.7,1.4,7184,2605,4579,59514,31281],[365,119,56,11.9,18.5,4.0,19719,7659,12060,141747,80159]],[13,24,903,291,262360,665,1049,6440,[136,44,21,4.4,6.8,1.5,7264,2613,4650,66778,35931],[378,120,58,12.0,18.6,4.0,19833,7669,12164,161580,92323]],[14,24,914,294,269010,665,1076,6440,[140,45,21,4.5,6.9,1.5,7402,2629,4773,74180,40704],[381,124,58,12.4,19.3,4.1,20507,7747,12760,182087,105083]],[15,25,942,291,273910,671,1096,6720,[142,46,22,4.6,7.1,1.5,7579,3899,3680,81759,44385],[394,125,60,12.5,19.4,4.1,20718,7768,12950,202805,118033]],[16,25,952,295,280560,681,1122,6720,[146,47,22,4.7,7.3,1.5,7729,3915,3814,89487,48198],[398,129,61,12.9,20.1,4.3,21404,7848,13556,224209,131589]],[17,26,980,291,285460,705,1142,7000,[149,48,23,4.8,7.4,1.6,7928,3938,3991,97416,52189],[412,130,63,13.0,20.3,4.3,21637,7871,13766,245846,145356]],[18,26,990,295,292110,737,1168,7000,[154,49,23,4.9,7.6,1.6,8111,3958,4153,105527,56342],[416,135,64,13.5,21.0,4.5,22356,7954,14402,268202,159758]],[19,27,1018,292,297010,760,1188,7349,[157,50,24,5.0,7.8,1.7,8351,3985,4366,113878,60709],[433,136,66,13.6,21.2,4.5,22639,8583,14056,290841,173814]],[20,27,1029,295,303660,792,1215,7349,[162,51,25,5.1,8.0,1.7,8534,4005,4529,122413,65238],[437,142,67,14.2,22.1,4.7,23490,8681,14809,314332,188623]],[21,28,1057,292,308560,810,1234,7629,[164,53,25,5.3,8.2,1.8,8772,4032,4740,131185,69978],[450,143,69,14.3,22.3,4.8,23762,8709,15053,338094,203676]],[22,28,1068,295,315210,832,1261,7629,[167,54,26,5.4,8.4,1.8,8910,4048,4863,140095,74840],[453,148,69,14.8,22.9,4.9,24436,8788,15648,362530,219324]],[23,29,1096,292,320110,832,1280,7909,[168,55,26,5.5,8.5,1.8,9082,4067,5014,149177,79854],[465,149,71,14.9,23.1,4.9,24641,8808,15833,387171,235157]],[24,29,1106,295,326760,832,1307,7909,[170,55,26,5.5,8.6,1.8,9132,4073,5059,158309,84914],[466,152,71,15.2,23.7,5.1,25227,8877,16351,412398,251508]],[25,30,1134,292,331660,832,1327,8189,[172,56,26,5.6,8.6,1.8,9212,4082,5130,167521,90044],[479,153,73,15.3,23.8,5.1,25341,8886,16455,437740,267963]],[26,30,1144,296,338310,832,1353,8189,[175,56,27,5.6,8.8,1.9,9350,4097,5253,176871,95297],[482,157,74,15.7,24.4,5.2,26015,8964,17051,463755,285014]]],"Mid":[[1,18,378,60,22680,54,91,771,[12,0,2,0.0,0.0,0.0,38,1801,-1763,38,-1763],[41,0,6,0.0,0.0,0.0,132,2404,-2272,132,-2272]],[2,18,504,120,60480,145,242,1051,[31,4,5,0.4,0.6,0.1,699,1873,-1174,737,-2937],[71,13,11,1.3,2.1,0.4,2301,2650,-349,2433,-2621]],[3,19,651,195,127260,308,509,2171,[66,10,10,1.0,1.6,0.3,1812,1994,-182,2548,-3120],[148,23,23,2.3,3.6,0.8,4086,3437,649,6520,-1972]],[4,19,721,293,211260,515,845,2171,[110,22,17,2.2,3.4,0.7,3730,2206,1524,6278,-1596],[191,48,29,4.8,7.5,1.6,8147,3901,4246,14667,2274]],[5,20,749,300,224476,559,898,3360,[118,36,18,3.6,5.6,1.2,5994,2470,3524,12272,1928],[244,63,37,6.3,9.8,2.1,10556,4169,6387,25223,8661]],[6,20,760,316,239775,611,959,3360,[127,39,19,3.9,6.0,1.3,6411,2516,3895,18683,5823],[253,80,39,8.0,12.4,2.7,13249,4482,8766,38471,17428]],[7,21,788,323,254131,659,1017,4619,[135,42,21,4.2,6.5,1.4,6897,2571,4326,25580,10149],[308,83,47,8.3,12.9,2.7,13888,5142,8746,52359,26174]],[8,21,798,339,270616,715,1082,4619,[144,44,22,4.4,6.9,1.5,7347,2621,4726,32927,14875],[318,101,49,10.1,15.7,3.4,16746,5474,11272,69105,37445]],[9,22,826,346,286206,761,1145,5880,[153,47,23,4.7,7.4,1.6,7868,2680,5189,40795,20064],[373,104,57,10.4,16.2,3.5,17421,7387,10034,86526,47479]],[10,22,836,363,303974,812,1216,5880,[162,50,25,5.0,7.8,1.7,8321,2730,5591,49117,25656],[382,122,58,12.2,19.0,4.1,20287,7721,12566,106813,60045]],[11,23,864,371,320899,844,1284,6160,[169,53,26,5.3,8.3,1.8,8810,2785,6024,57926,31680],[400,125,61,12.5,19.5,4.2,20810,7777,13032,127623,73078]],[12,23,875,389,340054,878,1360,6160,[177,56,27,5.6,8.6,1.8,9214,2830,6383,67140,38063],[408,131,62,13.1,20.4,4.4,21749,7885,13864,149372,86942]],[13,24,903,397,358422,913,1434,6440,[187,58,29,5.8,9.0,1.9,9658,4130,5528,76798,43591],[428,134,65,13.4,20.8,4.4,22227,7936,14292,171599,101234]],[14,24,914,415,379079,949,1516,6440,[198,61,30,6.1,9.5,2.0,10177,4188,5990,86975,49581],[439,140,67,14.0,21.8,4.7,23282,8056,15226,194882,116460]],[15,25,942,424,399007,993,1596,6720,[208,65,32,6.5,10.1,2.2,10757,4253,6504,97732,56085],[460,144,70,14.4,22.4,4.8,23897,8122,15774,218778,132234]],[16,25,952,443,421287,1043,1685,6720,[220,68,34,6.8,10.6,2.3,11331,4317,7015,109063,63100],[472,151,72,15.1,23.5,5.0,25006,8249,16757,243785,148991]],[17,26,980,452,442904,1108,1772,7000,[232,72,35,7.2,11.2,2.4,11972,4388,7584,121035,70684],[494,155,76,15.5,24.1,5.1,25681,8322,17359,269466,166351]],[18,26,990,471,466940,1182,1868,7000,[246,76,37,7.6,11.8,2.5,12629,4462,8167,133664,78851],[508,162,78,16.2,25.2,5.4,26873,8458,18416,296340,184766]],[19,27,1018,481,490383,1252,1962,7349,[258,81,39,8.1,12.5,2.7,13365,4544,8820,147029,87671],[534,167,82,16.7,25.9,5.5,27652,9142,18510,323992,203277]],[20,27,1029,502,516318,1333,2065,7349,[273,85,42,8.5,13.2,2.8,14075,4623,9452,161104,97123],[549,175,84,17.5,27.2,5.8,29031,9299,19732,353023,223008]],[21,28,1057,513,541736,1403,2167,7629,[286,90,44,9.0,13.9,3.0,14864,4712,10152,175968,107274],[573,180,87,18.0,28.0,6.0,29854,9389,20464,382876,243473]],[22,28,1068,534,569726,1480,2279,7629,[301,94,46,9.4,14.6,3.1,15594,4794,10801,191562,118075],[587,188,90,18.8,29.2,6.2,31120,9534,21586,413996,265059]],[23,29,1096,545,597280,1539,2389,7909,[314,99,48,9.9,15.3,3.3,16376,4882,11495,207938,129570],[611,193,93,19.3,29.9,6.4,31936,9623,22314,445933,287373]],[24,29,1106,567,627491,1600,2510,7909,[328,103,50,10.3,16.0,3.4,17085,4961,12124,225023,141694],[624,200,95,20.0,31.1,6.6,33180,9765,23416,479113,310788]],[25,30,1134,580,657356,1664,2629,8189,[343,108,52,10.8,16.7,3.6,17844,5046,12799,242867,154493],[650,205,99,20.5,31.8,6.8,33974,9850,24124,513087,334912]],[26,30,1144,603,689970,1731,2760,8189,[360,113,55,11.3,17.5,3.7,18690,5140,13550,261557,168043],[667,213,102,21.3,33.2,7.1,35355,10008,25348,548442,360259]]],"High":[[1,18,378,60,22680,54,91,771,[12,0,2,0.0,0.0,0.0,38,1801,-1763,38,-1763],[41,0,6,0.0,0.0,0.0,132,2404,-2272,132,-2272]],[2,18,504,120,60480,145,242,1051,[31,4,5,0.4,0.6,0.1,699,1873,-1174,737,-2937],[71,13,11,1.3,2.1,0.4,2301,2650,-349,2433,-2621]],[3,19,651,195,127260,308,509,2171,[66,10,10,1.0,1.6,0.3,1812,1994,-182,2548,-3120],[148,23,23,2.3,3.6,0.8,4086,3437,649,6520,-1972]],[4,19,721,293,211260,515,845,2171,[110,22,17,2.2,3.4,0.7,3730,2206,1524,6278,-1596],[191,48,29,4.8,7.5,1.6,8147,3901,4246,14667,2274]],[5,20,749,311,232792,579,931,3360,[122,36,19,3.6,5.6,1.2,6008,2470,3538,12286,1942],[248,63,38,6.3,9.8,2.1,10570,4169,6401,25237,8675]],[6,20,760,339,257405,654,1030,3360,[136,40,21,4.0,6.2,1.3,6660,2543,4117,18946,6059],[262,81,40,8.1,12.6,2.7,13497,4509,8989,38734,17664]],[7,21,788,359,282628,728,1131,4619,[150,45,23,4.5,6.9,1.5,7409,2627,4783,26356,10842],[323,86,49,8.6,13.3,2.8,14401,5197,9203,53135,26867]],[8,21,798,390,311228,815,1245,4619,[166,49,25,4.9,7.6,1.6,8176,2712,5464,34531,16306],[339,106,52,10.6,16.5,3.5,17575,5565,12009,70710,38876]],[9,22,826,413,340757,896,1363,5880,[181,54,28,5.4,8.4,1.8,9043,2809,6233,43574,22539],[402,111,61,11.1,17.3,3.7,18595,7517,11078,89305,49954]],[10,22,836,447,374007,987,1496,5880,[199,59,30,5.9,9.2,2.0,9895,2904,6991,53469,29530],[419,132,64,13.2,20.5,4.4,21861,7895,13966,111166,63920]],[11,23,864,473,408558,1066,1634,6160,[216,65,33,6.5,10.1,2.2,10837,3010,7827,64306,37357],[446,137,68,13.7,21.4,4.6,22837,8002,14835,134003,78755]],[12,23,875,511,447232,1152,1789,6160,[234,71,36,7.1,11.0,2.3,11755,4362,7393,76061,44750],[465,146,71,14.6,22.8,4.9,24290,8167,16123,158293,94878]],[13,24,903,540,487642,1244,1951,6440,[255,77,39,7.7,11.9,2.5,12772,4476,8296,88833,53046],[497,153,76,15.3,23.7,5.1,25342,8281,17060,183635,111939]],[14,24,914,583,532643,1343,2131,6440,[278,84,43,8.4,13.0,2.8,13919,4604,9316,102753,62362],[520,163,79,16.3,25.3,5.4,27025,8472,18552,210660,130491]],[15,25,942,616,579885,1457,2320,6720,[303,91,46,9.1,14.2,3.0,15194,4746,10448,117946,72810],[555,171,85,17.1,26.5,5.7,28333,8616,19718,238993,150209]],[16,25,952,664,632265,1583,2529,6720,[331,99,51,9.9,15.5,3.3,16549,4897,11652,134495,84461],[583,182,89,18.2,28.3,6.0,30224,8830,21394,269217,171603]],[17,26,980,702,687478,1732,2750,7000,[360,109,55,10.9,16.9,3.6,18053,5065,12988,152548,97449],[623,191,95,19.1,29.7,6.3,31762,8999,22764,300979,194366]],[18,26,990,756,748465,1899,2994,7000,[393,118,60,11.8,18.4,3.9,19670,5246,14424,172218,111874],[656,204,100,20.4,31.8,6.8,33915,9242,24673,334894,219039]],[19,27,1018,798,812974,2073,3252,7349,[428,129,65,12.9,20.1,4.3,21461,5446,16015,193679,127889],[704,215,107,21.5,33.4,7.1,35748,10043,25705,370642,244744]],[20,27,1029,859,884001,2268,3536,7349,[466,140,71,14.0,21.8,4.7,23351,5657,17694,217029,145583],[742,231,113,23.1,35.9,7.7,38306,10333,27974,408948,272718]],[21,28,1057,908,959352,2465,3837,7629,[506,153,77,15.3,23.8,5.1,25433,5890,19544,242463,165127],[792,243,121,24.3,37.8,8.1,40423,10567,29857,449372,302575]],[22,28,1068,976,1042089,2682,4168,7629,[549,166,84,16.6,25.8,5.5,27600,6131,21468,270062,186595],[835,260,128,26.0,40.4,8.6,43125,10871,32254,492497,334829]],[23,29,1096,1032,1130088,2896,4520,7909,[594,180,91,18.0,28.0,6.0,29954,6395,23560,300017,210155],[891,274,136,27.4,42.6,9.1,45514,11136,34378,538011,369207]],[24,29,1106,1109,1226484,3128,4906,7909,[643,195,98,19.5,30.3,6.5,32404,6668,25735,332421,235890],[940,292,144,29.2,45.4,9.7,48499,11472,37027,586510,406235]],[25,30,1134,1172,1329234,3378,5317,8189,[697,211,106,21.1,32.8,7.0,35068,6966,28103,367489,263993],[1004,308,153,30.8,47.9,10.2,51198,11770,39427,637708,445662]],[26,30,1144,1260,1441562,3649,5766,8189,[756,229,115,22.9,35.5,7.6,38004,7293,30710,405492,294703],[1063,329,162,32.9,51.2,10.9,54669,12161,42508,692377,488170]]]};
+const $=id=>document.getElementById(id);
+const n=x=>Math.round(x).toLocaleString('en-US');
+const sh=x=>x>=1e6?(x/1e6).toFixed(2)+'M':x>=1e4?Math.round(x/1e3)+'K':n(x);
+const m=x=>(x<0?'-':'')+'$'+Math.round(Math.abs(x)).toLocaleString('en-US');
+let C='Low',M=0;
+const row=r=>{const f=r[8+M];return{w:r[0],acc:r[1],posts:r[2],vpv:r[3],views:r[4],com:r[5],fol:r[6],ob:r[7],su:f[0],att:f[1],kit:f[2],mid:f[3],calls:f[4],ht:f[5],rev:f[6],cost:f[7],net:f[8],cum:f[9],cumnet:f[10]}};
+function draw(){
+ const s=$('chart'),W=s.clientWidth,H=s.clientHeight;if(!W)return;
+ const R=D[C].map(row),L=W<520?34:52,Rm=W<520?34:52,T=14,B=28,iw=W-L-Rm,ih=H-T-B;
+ const vmax=Math.max(...R.map(r=>r.views))*1.1,smax=Math.max(...R.map(r=>r.su))*1.15,bw=iw/26;
+ const y1=v=>T+ih-v/vmax*ih,y2=v=>T+ih-v/smax*ih;
+ let h='';for(let i=0;i<=4;i++){const v=vmax*i/4;h+=`<line x1="${L}" x2="${W-Rm}" y1="${y1(v)}" y2="${y1(v)}" stroke="var(--rule)"/><text x="${L-6}" y="${y1(v)+4}" text-anchor="end">${sh(v)}</text><text x="${W-Rm+6}" y="${y2(smax*i/4)+4}">${n(smax*i/4)}</text>`}
+ h+=R.map((r,i)=>`<rect x="${L+i*bw+bw*.15}" y="${y1(r.views)}" width="${bw*.7}" height="${T+ih-y1(r.views)}" fill="var(--lb)"/>`).join('');
+ h+=`<polyline fill="none" stroke="var(--red)" stroke-width="3" points="${R.map((r,i)=>`${L+i*bw+bw/2},${y2(r.su)}`).join(' ')}"/>`;
+ R.forEach((r,i)=>{if(W>=520?(r.w===1||r.w%4===0||r.w===26):(r.w===1||r.w%8===0||r.w===26))h+=`<text x="${L+i*bw+bw/2}" y="${H-8}" text-anchor="middle">Wk ${r.w}</text>`});
+ const last=R[25];h+=`<text x="${L+25*bw+bw/2}" y="${y2(last.su)-10}" text-anchor="end" style="fill:var(--red)">${n(last.su)} sign-ups</text>`;
+ s.innerHTML=h;
+}
+function render(){
+ document.querySelectorAll('[data-c]').forEach(b=>b.classList.toggle('on',b.dataset.c===C));
+ document.querySelectorAll('[data-m]').forEach(b=>b.classList.toggle('on',+b.dataset.m===M));
+ const R=D[C].map(row),l=R[25],mo=R.slice(-4).reduce((s,r)=>s+r.views,0),tot=R.reduce((s,r)=>s+r.views,0),sus=R.reduce((s,r)=>s+r.su,0),hts=R.reduce((s,r)=>s+r.ht,0);
+ $('lede').innerHTML=`Low case, inbound only: 18 accounts growing to 30 reach about <b>${sh(D.Low.map(row).slice(-4).reduce((s,r)=>s+r.views,0))} views a month</b> by week 26, far from the 20–30M in the operating plan. 30 accounts post about 5,000 videos a month, so getting there needs about 4,000–6,000 views a video, not 300. So the first six months are about proving which hooks, calls to action and accounts convert, and fixing the funnel before scaling.`;
+ $('kpis').innerHTML=[['Accounts by week 26',l.acc],['Views, last 4 weeks',sh(mo)],['Views, 26 weeks',sh(tot)],['Class sign-ups, 26 weeks',n(sus)],['$3.6K sales, 26 weeks',hts.toFixed(0)],['Sales, 26 weeks',m(l.cum),1],['After costs, 26 weeks',m(l.cumnet),1],['Week 26 sales',m(l.rev),1]].map(([a,b,c])=>`<div class="${c?'m':''}"><span>${a}</span><b>${b}</b></div>`).join('');
+ const starts=new Set([1,3,5,7,9,11,13,15,17,19,21,23,25]);
+ $('wtab').innerHTML=`<thead><tr><th>Week</th><th>Accounts</th><th>Posts</th><th>Views / video</th><th>Views</th><th>Comments</th><th>New followers</th>${M?'<th>Outreach sent</th>':''}<th>Sign-ups</th><th>Attend class</th><th>$27/$17</th><th>$397</th><th>Calls held</th><th>$3.6K</th><th>Sales</th><th>Costs</th><th>Left over</th><th>Sales to date</th></tr></thead><tbody>${R.map(r=>`<tr class="${starts.has(r.w)?'mile':''}"><td>${r.w}</td><td>${r.acc}</td><td>${n(r.posts)}</td><td>${n(r.vpv)}</td><td>${sh(r.views)}</td><td>${n(r.com)}</td><td>${n(r.fol)}</td>${M?`<td>${n(r.ob)}</td>`:''}<td>${n(r.su)}</td><td>${n(r.att)}</td><td>${n(r.kit)}</td><td>${r.mid.toFixed(1)}</td><td>${r.calls.toFixed(1)}</td><td>${r.ht.toFixed(1)}</td><td>${m(r.rev)}</td><td>${m(r.cost)}</td><td>${m(r.net)}</td><td>${m(r.cum)}</td></tr>`).join('')}</tbody>`;
+ const a=D[C].map(r=>row(r)),inb=D[C].map(r=>r[8]),ob=D[C].map(r=>r[9]);const add=ob.reduce((s,f)=>s+f[0],0)-inb.reduce((s,f)=>s+f[0],0);
+ $('obtext').textContent=`In the ${C} case, human-sent outreach adds about ${n(add)} class sign-ups over 26 weeks and ${m(ob[25][10]-inb[25][10])} more left over after paying senders. By week 26 it needs about 5 people sending around 250 messages a day each. Early on, outreach brings in more sign-ups than inbound does, because views are still low.`;
+ draw();
+}
+document.querySelectorAll('[data-c]').forEach(b=>b.addEventListener('click',()=>{C=b.dataset.c;render()}));
+document.querySelectorAll('[data-m]').forEach(b=>b.addEventListener('click',()=>{M=+b.dataset.m;render()}));
+const ro=new ResizeObserver(draw);ro.observe($('chart'));
+const REC=[[18,3,115.5],[24,4,154],[30,5,192.5],[60,10,385],[120,20,770]];
+$('rectab').innerHTML=`<thead><tr><th>Accounts</th><th>Per platform</th><th>Posts per platform a week</th><th>Bodies to record a week</th><th>Edited videos a week (5 hooks each)</th><th>Recording time</th></tr></thead><tbody>${REC.map(([a,p,pp])=>{const b=Math.ceil(pp/5);return`<tr><td>${a}</td><td>${p}</td><td>${n(pp)}</td><td>${b}</td><td>${b*5}</td><td>${(b*2.75/60).toFixed(1)} hours</td></tr>`}).join('')}</tbody>`;
+const MOD=[['1. Content brain','Pulls winners from your analytics, writes hooks and bodies in your voice, and builds the weekly recording list.'],['2. Recording studio','A teleprompter app that runs your list: body, then 5 hooks, then the next body. It auto-names every take so editing needs no manual sorting.'],['3. Edit engine','The automated editing pipeline: silence cuts, captions, B-roll, a unique version per account, and call-to-action end clips attached.'],['4. Clone studio (optional)','An AI avatar and voice of you for niche accounts and hook tests, with platform AI labels added automatically.'],['5. Scheduler and account health','Posts through official APIs on each account\'s warm-up curve, watches for warnings and pauses an account when something looks wrong.'],['6. Inbox and AI setter','One inbox for every account. It answers comments and DMs instantly, qualifies people, sends the class link and hands hot leads to a person.'],['7. Outreach assistant','Drafts personal openers for people who engaged. A person approves and sends them, with daily caps per account.'],['8. Funnel builder','Class sign-up, qualification form, routing ($2K+ to the VSL and call, others to $27, then $17, then the prep page), plus email and text reminders.'],['9. Sales desk','Booking, a pre-call brief from the form and DMs, AI scoring of call recordings, financing and BNPL links, and follow-up.'],['10. Member portal','Onboarding, pods, an AI tutor, assignments, a weekly scorecard and the CSM health score.'],['11. Revenue tracking','Every sale traced back to a video, account and keyword, plus a revenue-share ledger for client deals.'],['12. Compliance guard','Checks for income claims, AI disclosures, text consent and refund terms before anything goes live.']];
+$('modtab').innerHTML=`<thead><tr><th>Module</th><th>What it does</th></tr></thead><tbody>${MOD.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</tbody>`;
+const API=[['Instagram','Official publishing API for business accounts, with a daily post limit per account','Replies to comments and to messages people send you (24-hour window)','Not through official tools'],['Facebook','Pages API publishing','Messenger replies within 24 hours; private replies to comments','Not through official tools'],['TikTok','Content Posting API; public posting needs an app audit','Limited; comment-to-DM tools are partner-only and not available everywhere','No'],['YouTube','Data API uploads use a daily quota that allows only a handful a day, so you\'ll need a quota increase','Comment replies only','No DMs'],['Threads','Threads API publishing and replies','No DMs, so use the profile link','No'],['X','Paid API tiers for posting','DMs on higher, paid tiers','Restricted; automated bulk DMs break the rules']];
+$('apitab').innerHTML=`<thead><tr><th>Platform</th><th>Posting</th><th>Inbound replies</th><th>Automated outbound DMs</th></tr></thead><tbody>${API.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join('')}</tbody>`;
+const BUILD=[['Weeks 1–3','Edit engine + recording studio','Your 18 accounts get edited videos without you editing'],['Weeks 3–6','Scheduler, account health, account tracker sync','Posting runs itself; weekly numbers flow in automatically'],['Weeks 5–8','Inbox and AI setter on official APIs (use ManyChat until then)','Every comment and DM answered in under a minute'],['Weeks 7–10','Funnel builder, form routing, email and texts','The class funnel runs without manual steps'],['Weeks 9–12','Sales desk, revenue tracking, compliance guard','Revenue per video; nothing risky gets published'],['Weeks 12–16','Member portal, AI tutor, health score','Delivery scales past 100 members'],['Weeks 16–20','Multi-client workspaces, billing, onboarding, platform app reviews','First 3 beta coaches, set up by hand'],['Weeks 20–26','Content brain winner loop, clone studio, self-serve signup','Ready to sell the software tier']];
+$('buildtab').innerHTML=`<thead><tr><th>When</th><th>Build</th><th>Done when</th></tr></thead><tbody>${BUILD.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('')}</tbody>`;
+const TIERS=[['Creator','$297','/mo',['Up to 6 accounts','Edit engine and scheduler','Comment-to-DM setter','Account tracker'],0],['Growth','$997','/mo',['Up to 30 accounts','AI setter, inbox and outreach assistant','Funnel builder with email and texts','Revenue per video'],1],['Scale','$2,497','/mo',['Up to 100 accounts and team seats','Sales desk and member portal','AI tutor and health scores','Priority support'],0],['Done with you','$5K–15K','setup + 15% of tracked sales',['We build the funnel and accounts','Clone and content system set up','Monthly strategy call','Minimum $2K a month after 90 days'],0]];
+$('tiers').innerHTML=TIERS.map(([a,b,c,f,h])=>`<div class="tier ${h?'hot':''}"><h3 style="margin-top:0">${a}</h3><div class="price">${b} <small>${c}</small></div><ul>${f.map(x=>`<li>${x}</li>`).join('')}</ul></div>`).join('');
+$('tiers').style.gridTemplateColumns='repeat(auto-fit,minmax(13em,1fr))';
+const RES=[['Early (month 6–9)',10,4,1,2],['Growing (month 12)',40,12,3,5],['Established (month 18–24)',120,30,8,10]];
+$('restab').innerHTML=`<thead><tr><th>Stage</th><th>Creator</th><th>Growth</th><th>Scale</th><th>Done with you</th><th>Software revenue</th><th>Revenue share</th><th>Total a month</th></tr></thead><tbody>${RES.map(([s,a,b,c,d])=>{const sw=a*297+b*997+c*2497,rs=d*40000*.15;return`<tr><td>${s}</td><td>${a}</td><td>${b}</td><td>${c}</td><td>${d}</td><td>${m(sw)}</td><td>${m(rs)}</td><td>${m(sw+rs)}</td></tr>`}).join('')}</tbody>`;
+const OBS=[['Platform rules change or block automation','Use only official APIs, keep one adapter per platform, and keep ManyChat as a fallback. Never build features that only work by breaking terms.'],['Accounts limited or banned','Warm up slowly, give every account a unique version, have one person own account health, and keep an always-ready pool of new accounts.'],['API access for other coaches','Start app reviews early (Meta, TikTok audit, YouTube quota). Until approved, run clients through tools that already have access.'],['AI clone lowers trust or reach','Label it, keep it off the main accounts, and test reach with and without it.'],['Texts blocked','Register for A2P 10DLC, collect consent at sign-up, and send at sensible hours.'],['Email lands in spam','Authenticate your domain (SPF, DKIM, DMARC), warm up sending volume, and remove people who never open.'],['AI setter says something wrong','Write strict scripts, run the compliance guard, hand off to a person on money questions, and review 50 chats a week.'],['Revenue-share disputes','Track every sale from link to payment, give clients a shared dashboard, and put the rules in the contract.'],['Building takes longer than planned','Build one module at a time and run it on your own accounts before the next. Buy tools where they already exist.'],['Selling to coaches before it\'s proven','Sell done-with-you to 3 beta clients with your own case study, then open software tiers.']];
+$('obtab').innerHTML=`<thead><tr><th>Obstacle</th><th>How to handle it</th></tr></thead><tbody>${OBS.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</tbody>`;
+render();
+}
+</script>
+</body>
+</html>
