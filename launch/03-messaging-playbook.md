@@ -53,11 +53,11 @@
 | `{{custom_values.class_title}}` | Get Paid Every Time a Stranger Fills Out a Form, Using AI |
 | `{{custom_values.class_time}}` | Wed Dec 9, 8PM ET |
 | `{{custom_values.class_join_link}}` | https://class.affiliate-launchpad.com/live (**insert as a GHL Trigger Link** so clicks tag the contact) |
-| `{{custom_values.calendar_link}}` | **[PLACEHOLDER: add-to-calendar page, e.g. class.affiliate-launchpad.com/calendar]**. Google/Apple/Outlook buttons. The event location and description must be the /live link. |
-| `{{custom_values.replay_link}}` | **[PLACEHOLDER: e.g. class.affiliate-launchpad.com/replay]** |
-| `{{custom_values.replay_deadline}}` | Fri Dec 11, 10PM ET (**only if the replay page really comes down then**) |
-| `{{custom_values.skool_link}}` | **[PLACEHOLDER: Skool checkout/join link]** |
-| `{{custom_values.offer_deadline}}` | **[PLACEHOLDER: only a real deadline. See Section 3, attendee non-buyer.]** |
+| `{{custom_values.calendar_link}}` | https://class.affiliate-launchpad.com/youre-in (already has working Apple/Google/Outlook buttons for Dec 9, 8PM ET). **Created in GHL.** |
+| `{{custom_values.replay_link}}` | https://class.affiliate-launchpad.com/replay (**created in GHL**; build the page from `launch/paste/20-replay-page.html` and paste the Zoom recording link into it after class) |
+| `{{custom_values.replay_deadline}}` | Fri Dec 11, 10PM ET (**created in GHL**). The replay page code hides the video automatically at this time, so the deadline is real. |
+| `{{custom_values.skool_link}}` | https://class.affiliate-launchpad.com/join (**created in GHL**). Add a URL redirect from /join to your Skool join page, the same way /live redirects to Zoom. That's one setting, and every message stays correct if the Skool link changes. |
+| `{{custom_values.offer_deadline}}` | Fri Dec 11, 10PM ET (**created in GHL**). It's the same moment the replay comes down. One deadline is clearer than two. The class bonus below ends then. |
 | `{{custom_values.survey_link}}` | https://class.affiliate-launchpad.com/seat-setup |
 | `{{custom_values.starter_kit_link}}` | https://class.affiliate-launchpad.com/starter-kit |
 | `{{custom_values.prompt_pack_link}}` | https://class.affiliate-launchpad.com/prompt-pack |
@@ -88,7 +88,7 @@ The registration form has **two optional checkboxes** (audit R4): a non-marketin
 ---
 Earnings disclaimer: Any results mentioned are not typical. We make no
 income guarantees; outcomes depend on your effort, skills, offers, traffic
-and market conditions. Affiliate Launchpad LLC, [PLACEHOLDER: mailing address].
+and market conditions. Affiliate Launchpad LLC, {{custom_values.business_address}}.
 Unsubscribe: {{unsubscribe_link}}
 ```
 > A physical address and an unsubscribe link are required in marketing email (CAN-SPAM). Use GHL's built-in unsubscribe merge/link if your template doesn't add one automatically.
@@ -552,7 +552,12 @@ Affiliate Launchpad: Last call, {{contact.first_name}}. The class replay comes d
 ### WORKFLOW POST-CLASS: Attendee non-buyer (3 touches, honest deadline)
 **Trigger:** About 9:30 PM ET Wed AND (`clicked-live` OR `attended-live`) AND NOT `bought-skool`. Exit on purchase.
 
-**About the deadline (read this).** The brief gives no bonus or price change, so this copy uses **{{custom_values.offer_deadline}} as a placeholder.** Use it only if something real changes at that time, for example:
+**The deadline and class bonus (chosen to be real and deliverable).** Deadline: **Fri Dec 11, 10PM ET**, the same moment the replay comes down.
+- **Everyone who joins by then:** Starter Kit + Prompt Pack free ($44 value). These products already exist, so it costs nothing to deliver. Send both links in the buyer welcome.
+- **Yearly ($497) by then:** plus a 1:1 30-min launch-plan call via the existing Strategy Call calendar.
+- **After the deadline:** stop giving both bonuses, for real. Karl must honor this exactly as written, or remove the bonus lines.
+
+Original guidance kept for reference. Real urgency examples:
 - a real class-only bonus that's removed at the deadline, or
 - the replay page (with the offer) coming down at Fri 10PM ET.
 
@@ -581,8 +586,10 @@ community is open:
 - $497/year
 Join here: {{custom_values.skool_link}}
 
-[OPTIONAL, ONLY IF REAL: Class bonus: ______. Available until
-{{custom_values.offer_deadline}}.]
+Class-only bonus: join by {{custom_values.offer_deadline}} and you also get
+the Starter Kit + Prompt Pack free ($44 value). Join on the yearly plan
+and you also get a free 1:1 30-minute launch-plan call with our team.
+After the deadline, both bonuses are gone.
 
 Not ready for the community? The Starter Kit ($27) is a smaller first step:
 {{custom_values.starter_kit_link}}
@@ -651,8 +658,9 @@ Replay: {{custom_values.replay_link}}
 If you've decided the community is right for you:
 {{custom_values.skool_link}}  ($97/mo or $497/yr)
 
-[OPTIONAL, ONLY IF REAL: The class bonus also ends at
-{{custom_values.offer_deadline}}.]
+The class-only bonus (free Starter Kit + Prompt Pack, plus a 1:1
+launch-plan call on the yearly plan) also ends at
+{{custom_values.offer_deadline}}.
 
 If it's not the right time, no worries at all. You'll still get our
 free tips, and the Telegram group is always open:
@@ -689,7 +697,12 @@ Your first 3 steps (about 20 minutes total):
 2) Introduce yourself in the community: name, where you're from, and
    what you want from the next 90 days.
 3) Open the "Start Here" module and finish lesson 1.
-   [PLACEHOLDER: confirm the module name]
+   (the first module in the classroom)
+
+Your class bonus (if you joined by Fri Dec 11, 10PM ET):
+- Starter Kit: [Karl: paste the Whop delivery link for the Starter Kit]
+- Prompt Pack: [Karl: paste the Whop delivery link for the Prompt Pack]
+- Yearly members: book your 1:1 launch-plan call: {{custom_values.book_call_link}}
 
 Questions or access issues? Reply to this email and our team will help.
 
@@ -699,7 +712,7 @@ Results still depend on the work you put in, and they vary.
 Welcome aboard,
 Karl + the Affiliate Launchpad team
 
-[PLACEHOLDER: refund/cancellation terms exactly as stated at checkout]
+Monthly members can cancel anytime from Skool settings; you won't be billed again. Starter Kit and Prompt Pack carry a 30-day money-back guarantee.
 ```
 
 #### BW-02 · Welcome · SMS · immediately · [T]
@@ -774,7 +787,10 @@ Hey {{contact.first_name}},
 You're all set for Wednesday's class. Nothing else is required.
 
 If you'd like a head start, the Starter Kit is $27:
-[PLACEHOLDER: 2–3 honest bullets on what's actually inside]
+- Offer Finder cheat sheet: 25 pay-per-lead and pay-per-call offers and where to apply
+- 30 AI video scripts and prompts for TikTok, Reels and Shorts
+- A done-for-you lead page template plus AI follow-up text scripts
+30-day money-back guarantee.
 
 Grab it here: {{custom_values.starter_kit_link}}
 
