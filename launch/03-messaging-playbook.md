@@ -17,12 +17,16 @@
 | Finding | Number | Source | Confidence |
 |---|---|---|---|
 | Average webinar show-up rate, 33,786 sessions (2025 data) | 47.7% (48.9% the year before) | [Livestorm Webinar Benchmark Report 2026](https://livestorm.co/webinar-benchmark-report-2026) | Solid for B2B. Optimistic for cold social traffic. |
-| Registrant-to-attendee conversion, live plus on-demand | about 57% | [MarketingProfs summary of ON24 data](https://www.marketingprofs.com/charts/2025/52917/b2b-webinar-benchmarks-conversion-attendance-and-personalization); [ON24 2025 report](https://www.on24.com/resources/asset/webinar-benchmarks-report) | B2B. Includes replay viewers. |
+| Registration-to-attendee conversion (2024 ON24 data) | about 57% | [MarketingProfs summary of ON24 data](https://www.marketingprofs.com/charts/2025/52917/b2b-webinar-benchmarks-conversion-attendance-and-personalization) | B2B. Seen in a secondary summary only; it may count on-demand viewers. |
 | Average live attendance 49%; 57% including replays (attributed to Univid) | 49% / 57% | [Zoom webinar statistics](https://www.zoom.com/en/blog/webinar-statistics/) | Secondary citation with an unclear year |
 | Day-of registrations | 15% (2020 data); 10–23% in other years | [ON24 2021 benchmarks](https://www.on24.com/resources/asset/unveiling-the-2021-webinar-benchmarks-report/); [ON24 benchmarks page](https://www.on24.com/webinar-benchmarks/) | B2B with long promo windows. On a 4-day social push, expect a **bigger** day-of share, because Wednesday posting keeps driving signups. |
 | SMS reminders lift attendance | Vendor claims range from "nearly 80% lift" (20–25% baseline) to "11% to 68%" | [Mobile Text Alerts](https://mobile-text-alerts.com/articles/how-to-drive-better-webinar-success-with-sms-marketing); [Salesmessage](https://www.salesmessage.com/texting-playbook/increase-webinar-attendance) | **Low.** Vendor marketing with no controlled trial. The direction is credible (texts get read fast); the size isn't. |
 | Final reminder timing | Most guides say 1–2 hours before, plus a day-before reminder | [ClickMeeting](https://blog.clickmeeting.com/webinar-reminders); [ON24 email templates](https://www.on24.com/blog/the-best-webinar-email-templates-to-boost-attendance/); [Mailchimp](https://mailchimp.com/resources/event-reminder-email/) | Consensus best practice with no hard data |
 | Replay window and follow-up | 48–72-hour replay windows are common. Split no-shows from attendees within 24 hours. Offers work best within about 48 hours. | [Zoom post-event strategy](https://www.zoom.com/en/blog/post-event-webinar-strategy/); [EasyWebinar 2026](https://easywebinar.com/blog/webinar-best-practices-for-registrations-and-sales/); [MarketingProfs follow-up framework](https://www.marketingprofs.com/articles/2025/54067/b2b-webinar-follow-up-framework) | Practitioner consensus. Evidence that a deadline lifts conversion is thin. |
+| SMS content filtering | Twilio lists "get rich quick" and **affiliate marketing** as forbidden categories. Other carriers require affiliate content to be carrier-approved. | [Twilio forbidden categories](https://support.twilio.com/hc/en-us/articles/360045004974-Forbidden-Message-Categories-for-SMS-and-MMS-in-the-US-and-Canada); [8x8 disallowed content](https://help.8x8.com/docs/sms-usage-and-content-policies-for-disallowed-content) | High. GHL's LC Phone runs on Twilio. **That's why the SMS copy here never uses the class title, "get paid" or "pay-per-lead".** |
+| State quiet hours | FL, OK and MD end the window at 8PM (vs the federal 9PM). FL also caps same-subject solicitations at 3 per 24h. | [Goodwin: mini-TCPA laws](https://www.goodwinlaw.com/en/insights/publications/2023/02/02_28-mini-tcpa-laws-you-should-know); [Klaviyo: Florida mini-TCPA](https://help.klaviyo.com/hc/en-us/articles/4405332994843-Understanding-Florida-s-Mini-TCPA) | Law-firm/vendor summaries. Whether transactional reminders count is unsettled. Get counsel to confirm. |
+| Instagram DM window | Automated replies within 24h of the user's last message. The Human Agent tag allows 7 days, for live staff only, and isn't for promotional pushes. | [Meta Human Agent feature](https://developers.facebook.com/docs/features-reference/human-agent); [Meta messaging policy](https://developers.facebook.com/documentation/business-messaging/messenger-platform/policy) | Meta docs. Verify in your DM tool. |
+| Zoom capacity | Pro = 100 participants. The Large Meetings add-on raises it to 500/1,000 and must be assigned to the host before the meeting. | [Zoom Community](https://community.zoom.com/t5/Zoom-Meetings/Confusion-about-large-mertings-add-on/td-p/116365) | Forum answers. Confirm in your account. |
 | A2P 10DLC content | Brand name in messages, STOP disclosed, HELP supported, samples that match real traffic | [Vonage 10DLC requirements](https://api.support.vonage.com/hc/en-us/articles/12132309081500-10DLC-Campaign-requirements); [Dialpad FAQ](https://help.dialpad.com/docs/text-message-campaign-registry-faqs); [AWS quickstart](https://docs.aws.amazon.com/sms-voice/latest/userguide/registration-help-quickstart.html) | Carrier and vendor docs. Confirm against your GHL/LC Phone campaign registration. |
 
 **What actually moves show-up, ranked by how strong the evidence is plus our judgment:**
@@ -34,7 +38,7 @@
 6. **Replay with a real 48h window** recovers some no-shows. It doesn't replace live attendance.
 
 **Realistic planning math** (illustrative, not a forecast):
-- 1,000 regs × 30% live = **300 live attendees**. **This exceeds a standard Zoom Pro meeting's 100-participant cap**; see Section 5.
+- 1,000 regs × 30% live = **300 live attendees**. **This exceeds a standard Zoom Pro meeting's 100-participant cap**; see Section 6.
 - 300 × 15% close = 45 community sales.
 - Bridge: 8% of 1,000 = 80 Starter Kit/Prompt Pack buys. Calls: 5% = 50 bookings, which needs enough $2,000+ budget answers in the survey.
 - Story replies: 1,200 × 20–25% = 240–300 registrations, about a quarter of the goal.
@@ -48,7 +52,7 @@
 |---|---|
 | `{{custom_values.class_title}}` | Get Paid Every Time a Stranger Fills Out a Form, Using AI |
 | `{{custom_values.class_time}}` | Wed Dec 9, 8PM ET |
-| `{{custom_values.join_link}}` | https://class.affiliate-launchpad.com/live (**insert as a GHL Trigger Link** so clicks tag the contact) |
+| `{{custom_values.class_join_link}}` | https://class.affiliate-launchpad.com/live (**insert as a GHL Trigger Link** so clicks tag the contact) |
 | `{{custom_values.calendar_link}}` | **[PLACEHOLDER: add-to-calendar page, e.g. class.affiliate-launchpad.com/calendar]**. Google/Apple/Outlook buttons. The event location and description must be the /live link. |
 | `{{custom_values.replay_link}}` | **[PLACEHOLDER: e.g. class.affiliate-launchpad.com/replay]** |
 | `{{custom_values.replay_deadline}}` | Fri Dec 11, 10PM ET (**only if the replay page really comes down then**) |
@@ -63,19 +67,35 @@
 > SMS copy below shows the plain /live URL so the character counts are accurate. In GHL, insert it as the **Trigger Link** for that same URL so clicks tag `clicked-live`. The destination stays class.affiliate-launchpad.com/live.
 > If a custom value isn't configured, GHL sends a blank. Test-send each message to yourself first.
 
-### Tags (suggested names. Rename to match what you already use.)
-`reg-dec9` · `sms-consent` · `confirmed-yes` · `survey-complete` · `survey-abandoned` · `budget-2k-plus` · `starter-kit-skipped` · `bought-starter-kit` · `bought-prompt-pack` · `call-booked` · `clicked-live` · `attended-dec9` · `noshow-dec9` · `bought-skool` · `late-reg-wed`
+### Tags
+Existing (per `launch/02-ghl-integration-audit.md`): `fc-registered` · `fc-survey-done` · `fc-starter-path` · `fc-call-path` · `attended-live` · `fc-no-show` · `call-booked` (needs the Calendly bridge, see audit B5).
+New, suggested: `confirmed-yes` · `survey-abandoned` · `starter-kit-skipped` · `bought-starter-kit` · `bought-prompt-pack` · `clicked-live` · `bought-skool` · `late-reg-wed`
 
 ### Consent gate (applies to every SMS step)
-- **Every SMS action sits behind an If/Else:** `Contact has tag sms-consent` AND `DND (SMS) is off`. If false, send email only.
-- The registration form must carry the SMS consent checkbox language already used on the main site ("you agree to receive SMS text messages from Affiliate Launchpad LLC... Msg & data rates may apply. Reply STOP to opt out.") **The checkbox must be unchecked by default, and consent must not be required to register.**
+The registration form has **two optional checkboxes** (audit R4): a non-marketing box (class registration, reminders, account updates) and a marketing box (offers and promotions).
+- **[T] transactional SMS** (confirmation, reminders, replay link, welcome/onboarding): If/Else on the consent field **is not empty** AND DND (SMS) is off.
+- **[M] marketing SMS** (anything that pitches Starter Kit, Prompt Pack, community or calls): additionally requires the consent value to contain "marketing and promotional". No marketing consent → email only.
+- Each SMS below is labeled [T] or [M].
+- The 10DLC campaign's use-case description must match the consent text (audit R4). Check Trust Center status is "Approved" before launch.
 - Prefix the first text with **"Affiliate Launchpad:"** and include STOP/HELP. Later texts carry the brand name. "Reply STOP to opt out" is repeated on the confirmation text and on the first text of each new workflow (replay, post-class), which is cheap insurance.
 - **No emojis in SMS.** One emoji switches the encoding and cuts a segment from 160 to 70 characters. **No link shorteners** (bit.ly etc. get filtered). Use your own domain only.
 - Keep every SMS free of income claims, and keep sales content out of texts sent after 8PM local time.
+- **Carrier content filters:** never put the class title, "get paid", "pay-per-lead", "income" or "side hustle" in an SMS. Use neutral reminder language ("your free live AI class"). The brand name contains "Affiliate", which can't be avoided, so register the 10DLC campaign honestly (education/event reminders + marketing) with samples copied from this file.
+- Tag and custom-value names follow `launch/02-ghl-integration-audit.md` (based on the GHL export). Where this playbook's timings differ from the audit's §4 FC1 sketch (e.g. 15m vs 10m), use this playbook for copy and timing.
+
+### Standard email footer (append to EVERY email below)
+```
+---
+Earnings disclaimer: Any results mentioned are not typical. We make no
+income guarantees; outcomes depend on your effort, skills, offers, traffic
+and market conditions. Affiliate Launchpad LLC, [PLACEHOLDER: mailing address].
+Unsubscribe: {{unsubscribe_link}}
+```
+> A physical address and an unsubscribe link are required in marketing email (CAN-SPAM). Use GHL's built-in unsubscribe merge/link if your template doesn't add one automatically.
 
 ### Quiet hours: read before activating
 - Federal TCPA quiet hours are 8AM–9PM in the recipient's local time. **Some states (for example Florida, Oklahoma and Maryland) set 8PM limits on marketing texts.** The 7:45, 8:00 and 8:10 PM ET reminders are **purely informational** (no offer and no price) for an event the person signed up for. That is the safest posture. It is **not legal advice**, so have counsel confirm it.
-- Conservative option: route contacts whose state is FL, OK or MD (by area code or a state field) to **email only** for the 7:45, 8:00 and 8:10 PM touches.
+- **Default for this launch:** route contacts whose state is FL, OK or MD (by area code or a state field) to **email only** for the 7:45, 8:00 and 8:10 PM touches. That keeps them under the 8PM limit and Florida's 3-per-24h cap.
 - Post-class **sales** texts go out between 11AM and 7PM ET only, which keeps them inside 8AM–8PM for the US mainland.
 - In GHL, set each SMS Wait step's **allowed send window**, and verify how your account's version handles a step that falls outside it.
 
@@ -86,8 +106,8 @@ Registration runs Sun–Wed, so a fixed-time step (e.g. "Tue 8PM") may already b
 
 ### Attendance signal (needed for the no-show split within 1 hour)
 1. **Primary: GHL Trigger Link clicks.** Every /live link in email and SMS is a Trigger Link that adds `clicked-live`. A click doesn't prove they watched, but it is per-contact and instant.
-2. **Secondary: the Zoom participant report.** Right after class, export participants. Match by email where Zoom captured it (signed-in users) and by display name otherwise. Tag `attended-dec9`. Fuzzy name matching is imperfect, so err on the side of "attended".
-3. **Split rule at class end (about 9:30 PM ET):** `clicked-live` OR `attended-dec9` → attendee track. Everyone else in `reg-dec9` → no-show track. Anyone with `bought-skool` exits both.
+2. **Secondary: the Zoom participant report.** Right after class, export participants. Match by email where Zoom captured it (signed-in users) and by display name otherwise. Tag `attended-live`. Fuzzy name matching is imperfect, so err on the side of "attended".
+3. **Split rule at class end (about 9:30 PM ET):** `clicked-live` OR `attended-live` → attendee track. Everyone else in `fc-registered` → no-show track. Anyone with `bought-skool` exits both.
 4. Fallback if the tagging fails: send everyone the attendee email (it also contains the replay link) and run the no-show SMS only to non-clickers.
 
 ### Master timing table
@@ -111,7 +131,7 @@ Registration runs Sun–Wed, so a fixed-time step (e.g. "Tue 8PM") may already b
 ## 2. Show-up sequence
 
 ### WORKFLOW FC1: Main show-up (registered Sun Dec 6 to Tue Dec 8, 11:59 PM)
-**Trigger:** Registration form submitted (class.affiliate-launchpad.com/) AND registration date before Wed Dec 9, 12:00 AM ET. Add tag `reg-dec9`.
+**Trigger:** Registration form submitted (class.affiliate-launchpad.com/) AND registration date before Wed Dec 9, 12:00 AM ET. Add tag `fc-registered`.
 
 ---
 
@@ -128,7 +148,7 @@ You're registered for the free live class:
 Wednesday, December 9 at 8:00 PM ET (5 PM PT)
 
 Your join link (save it, it's the only one you need):
-{{custom_values.join_link}}
+{{custom_values.class_join_link}}
 
 Do these 3 things now (2 minutes):
 
@@ -137,12 +157,12 @@ Do these 3 things now (2 minutes):
 
 2) Finish your seat setup (7 quick questions):
    {{custom_values.survey_link}}
-   Karl uses your answers to shape the live examples.
+   Your answers help us point you to the right resources for where you're starting.
 
-3) Reply YES to our text, if you opted into texts.
-   That's how you get the "we're live" link the second we start.
+3) If you opted into texts, reply YES to our text so we know you're coming.
+   We'll also text you the link right as we go live.
 
-What you'll see on the class:
+What you'll see on the class [CONFIRM agenda with Karl]:
 - How pay-per-lead offers work (you can get paid when someone fills out
   a form, no sale required)
 - How to use AI to build the content and pages that send people to those forms
@@ -157,16 +177,16 @@ Karl + the Affiliate Launchpad team
 P.S. Best on a laptop, but your phone works fine. Come a few minutes early.
 ```
 
-#### FC1-02 · Instant confirmation · SMS · immediately (consent gate)
+#### FC1-02 · Instant confirmation · SMS · immediately (consent gate) · [T]
 ```sms
-Affiliate Launchpad: You're in, {{contact.first_name}}! Free class "Get Paid Every Time a Stranger Fills Out a Form, Using AI" is Wed 12/9 at 8PM ET. Reply YES and we'll text you the join link when we go live. Msg&data rates may apply. Reply STOP to opt out, HELP for help.
+Affiliate Launchpad: You're in, {{contact.first_name}}! Your free live AI class is Wed 12/9 at 8PM ET. Reply YES to confirm you'll be there. Msg&data rates may apply. Reply STOP to opt out, HELP for help.
 ```
 
-#### FC1-03 · YES auto-reply · SMS · trigger: inbound SMS contains "YES" (case-insensitive) → add `confirmed-yes`
+#### FC1-03 · YES auto-reply · SMS · trigger: inbound SMS contains "YES" (case-insensitive) → add `confirmed-yes` · [T]
 ```sms
 Affiliate Launchpad: Locked in. Join link for Wed 8PM ET: https://class.affiliate-launchpad.com/live Add it to your calendar so you don't miss it: {{custom_values.calendar_link}}
 ```
-> Build this as its own small workflow (trigger: Customer Replied, keyword YES, contact has tag `reg-dec9`). Any other reply: route to the Setter inbox for a human answer, not a bot loop.
+> Build this as its own small workflow (trigger: Customer Replied, keyword YES, contact has tag `fc-registered`). Any other reply: route to the Setter inbox for a human answer, not a bot loop.
 
 ---
 
@@ -197,7 +217,7 @@ are always asking about, like insurance quotes, home services or
 software trials. Bring it to the Q&A.
 
 Class: Wed Dec 9, 8PM ET
-Join: {{custom_values.join_link}}
+Join: {{custom_values.class_join_link}}
 
 Haven't done your seat setup yet? {{custom_values.survey_link}}
 
@@ -218,16 +238,16 @@ We're live tomorrow, Wednesday at 8PM ET. Here's how to show up ready:
 
 1) A free AI tool open in a browser tab (any chat assistant works)
 2) Something to take notes with
-3) 75–90 minutes blocked off. The live build and Q&A are at the end,
-   and that's where most of the "aha" happens.
+3) About [CONFIRM: 90] minutes blocked off. The live build and Q&A
+   come in the second half, so stay to the end.
 
-What we'll cover:
+What we'll cover [CONFIRM agenda with Karl]:
 - Where pay-per-lead offers come from and how approval works
 - Using AI to draft the page and short videos that send people to the form
 - The mistakes that get new affiliates' accounts rejected
 - Live Q&A
 
-Your join link: {{custom_values.join_link}}
+Your join link: {{custom_values.class_join_link}}
 Calendar: {{custom_values.calendar_link}}
 
 Karl will also share how the paid community works at the end, for anyone
@@ -240,9 +260,9 @@ Karl + the Affiliate Launchpad team
 
 ---
 
-#### FC1-06 · 24h reminder · SMS · Tue Dec 8, 7:00 PM ET (skip if registered after Tue 5PM)
+#### FC1-06 · 24h reminder · SMS · Tue Dec 8, 7:00 PM ET (skip if registered after Tue 5PM) · [T]
 ```sms
-Affiliate Launchpad: {{contact.first_name}}, the free AI pay-per-lead class is TOMORROW (Wed) at 8PM ET. Join here: https://class.affiliate-launchpad.com/live Set a phone alarm for 7:55PM. Reply STOP to opt out.
+Affiliate Launchpad: {{contact.first_name}}, your free live AI class is TOMORROW (Wed) at 8PM ET. Join here: https://class.affiliate-launchpad.com/live Set a phone alarm for 7:55PM. Reply STOP to opt out.
 ```
 
 #### FC1-07 · 24h reminder · EMAIL · Tue Dec 8, 8:00 PM ET (same skip rule)
@@ -257,7 +277,7 @@ Exactly 24 hours from now we go live:
 "Get Paid Every Time a Stranger Fills Out a Form, Using AI"
 Wednesday 8:00 PM ET / 7 CT / 6 MT / 5 PT
 
-Join: {{custom_values.join_link}}
+Join: {{custom_values.class_join_link}}
 
 If you haven't added it to your calendar yet, do it now, it takes
 10 seconds: {{custom_values.calendar_link}}
@@ -276,7 +296,7 @@ Morning {{contact.first_name}},
 
 It's class day. Tonight at 8PM ET.
 
-Join link: {{custom_values.join_link}}
+Join link: {{custom_values.class_join_link}}
 
 Quick plan for today:
 - Put a 7:55PM alarm on your phone right now
@@ -286,9 +306,9 @@ Quick plan for today:
 Karl + the Affiliate Launchpad team
 ```
 
-#### FC1-09 · Morning-of · SMS · Wed Dec 9, 12:00 PM ET (9 AM PT)
+#### FC1-09 · Morning-of · SMS · Wed Dec 9, 12:00 PM ET (9 AM PT) · [T]
 ```sms
-Affiliate Launchpad: It's class day, {{contact.first_name}}. Free AI pay-per-lead class tonight 8PM ET (5PM PT). Link: https://class.affiliate-launchpad.com/live Set a 7:55PM alarm now so you don't miss the start.
+Affiliate Launchpad: It's class day, {{contact.first_name}}. Your free live AI class is tonight 8PM ET (5PM PT). Link: https://class.affiliate-launchpad.com/live Set a 7:55PM alarm now so you don't miss the start.
 ```
 
 #### FC1-10 · 3h · EMAIL · Wed 5:00 PM ET
@@ -298,10 +318,10 @@ Affiliate Launchpad: It's class day, {{contact.first_name}}. Free AI pay-per-lea
 ```
 {{contact.first_name}}, we're live in 3 hours (8PM ET).
 
-The first 10 minutes cover the whole pay-per-lead model end to end,
-so if you join late you'll be playing catch-up all night.
+The start of class lays the foundation for everything after it,
+so joining on time makes the rest much easier to follow.
 
-Join: {{custom_values.join_link}}
+Join: {{custom_values.class_join_link}}
 
 Tip: if you're on your phone, install the free Zoom app now so you're not
 stuck downloading it at 8:01.
@@ -309,7 +329,7 @@ stuck downloading it at 8:01.
 Karl + the Affiliate Launchpad team
 ```
 
-#### FC1-11 · 1h · SMS · Wed 7:00 PM ET
+#### FC1-11 · 1h · SMS · Wed 7:00 PM ET · [T]
 ```sms
 Affiliate Launchpad: 1 hour to go, {{contact.first_name}}. Free class starts 8PM ET sharp. Join here: https://class.affiliate-launchpad.com/live (Zoom app works best on phone)
 ```
@@ -321,19 +341,19 @@ Affiliate Launchpad: 1 hour to go, {{contact.first_name}}. Free class starts 8PM
 ```
 {{contact.first_name}}, we start in 60 minutes.
 
-Join here: {{custom_values.join_link}}
+Join here: {{custom_values.class_join_link}}
 
 Doors open about 7:55PM ET. Say hi in the chat and tell us where you're watching from.
 
 Karl + the Affiliate Launchpad team
 ```
 
-#### FC1-13 · 15m · SMS · Wed 7:45 PM ET (informational only. See quiet-hours note.)
+#### FC1-13 · 15m · SMS · Wed 7:45 PM ET (informational only. See quiet-hours note.) · [T]
 ```sms
 Affiliate Launchpad: 15 min, {{contact.first_name}}! Doors are opening. Tap to join: https://class.affiliate-launchpad.com/live
 ```
 
-#### FC1-14 · We're live · SMS · Wed 8:00 PM ET
+#### FC1-14 · We're live · SMS · Wed 8:00 PM ET · [T]
 ```sms
 Affiliate Launchpad: We're LIVE now. Join here: https://class.affiliate-launchpad.com/live
 ```
@@ -345,14 +365,14 @@ Affiliate Launchpad: We're LIVE now. Join here: https://class.affiliate-launchpa
 ```
 We're live right now.
 
-Join: {{custom_values.join_link}}
+Join: {{custom_values.class_join_link}}
 
 Karl + the Affiliate Launchpad team
 ```
 
-#### FC1-16 · +10 min, hop in · SMS · Wed 8:10 PM ET (only if NOT tagged `clicked-live`)
+#### FC1-16 · +10 min, hop in · SMS · Wed 8:10 PM ET (only if NOT tagged `clicked-live`) · [T]
 ```sms
-Affiliate Launchpad: {{contact.first_name}}, we started 10 min ago and you're not too late. The live build is still ahead. Hop in: https://class.affiliate-launchpad.com/live
+Affiliate Launchpad: {{contact.first_name}}, we started 10 min ago and there's plenty of class left. Hop in: https://class.affiliate-launchpad.com/live
 ```
 
 #### FC1-17 · +10 min · EMAIL · Wed 8:10 PM ET (only if NOT `clicked-live`)
@@ -360,10 +380,10 @@ Affiliate Launchpad: {{contact.first_name}}, we started 10 min ago and you're no
 **Preview:** The good part is still coming
 
 ```
-{{contact.first_name}}, we kicked off 10 minutes ago. The live AI build
-and Q&A are still ahead.
+{{contact.first_name}}, we kicked off 10 minutes ago. Most of the class,
+including Q&A, is still ahead.
 
-Jump in: {{custom_values.join_link}}
+Jump in: {{custom_values.class_join_link}}
 ```
 
 **End of FC1** → at about 9:30 PM ET, the contact moves to the post-class split (Section 3).
@@ -371,7 +391,8 @@ Jump in: {{custom_values.join_link}}
 ---
 
 ### WORKFLOW FC1b: Late registration (registered on Wed Dec 9)
-**Trigger:** Registration form submitted AND date = Wed Dec 9 (ET). Add `reg-dec9` + `late-reg-wed`. **Exclude from FC1** (or have FC1's first If/Else hand off to FC1b).
+> **Naming clash:** in GHL, the existing draft called "FC1b" is *Weekly Class Reminders* (audit §4), which should stay unpublished for Dec 9. Either build this late-reg path as a branch inside FC1, or as a new workflow (e.g. "FC1-late"). Whatever you choose, **a contact must never be in both this path and FC1's pre-class steps.**
+**Trigger:** Registration form submitted AND date = Wed Dec 9 (ET). Add `fc-registered` + `late-reg-wed`. **Exclude from FC1** (or have FC1's first If/Else hand off to FC1b).
 
 **Branch by registration time:**
 
@@ -396,12 +417,12 @@ Perfect timing. The free live class is TONIGHT:
 "Get Paid Every Time a Stranger Fills Out a Form, Using AI"
 Today, Wednesday Dec 9, 8:00 PM ET (5 PM PT)
 
-Join link: {{custom_values.join_link}}
+Join link: {{custom_values.class_join_link}}
 
 Before tonight:
 1) Add it to your calendar: {{custom_values.calendar_link}}
 2) Set a 7:55PM alarm on your phone
-3) Do your 2-minute seat setup so Karl knows what you need:
+3) Do your 2-minute seat setup so we can point you to the right resources:
    {{custom_values.survey_link}}
 
 Free Telegram group: {{custom_values.telegram_link}}
@@ -410,24 +431,24 @@ See you tonight,
 Karl + the Affiliate Launchpad team
 ```
 
-#### FC1b-02 · Tonight confirmation · SMS · immediately (registered before 7PM)
+#### FC1b-02 · Tonight confirmation · SMS · immediately (registered before 7PM) · [T]
 ```sms
-Affiliate Launchpad: You're in, {{contact.first_name}}! The free AI pay-per-lead class is TONIGHT at 8PM ET. Reply YES and we'll text you the moment we go live. Msg&data rates may apply. Reply STOP to opt out, HELP for help.
+Affiliate Launchpad: You're in, {{contact.first_name}}! Your free live AI class is TONIGHT at 8PM ET. Reply YES to confirm you'll be there. Msg&data rates may apply. Reply STOP to opt out, HELP for help.
 ```
 
-#### FC1b-03 · Link-now confirmation · SMS · immediately (registered 7:00–7:59 PM)
+#### FC1b-03 · Link-now confirmation · SMS · immediately (registered 7:00–7:59 PM) · [T]
 ```sms
 Affiliate Launchpad: You're in, {{contact.first_name}}! We start at 8PM ET, minutes from now. Your join link: https://class.affiliate-launchpad.com/live Msg&data rates may apply. Reply STOP to opt out, HELP for help.
 ```
 
-#### FC1b-04 · Registered during class · SMS · immediately (8:00–9:15 PM)
+#### FC1b-04 · Registered during class · SMS · immediately (8:00–9:15 PM) · [T]
 ```sms
 Affiliate Launchpad: You're in, {{contact.first_name}}, and we're LIVE right now. Jump in: https://class.affiliate-launchpad.com/live Msg&data rates may apply. Reply STOP to opt out, HELP for help.
 ```
 **EMAIL (same moment). Subject:** We're live right now: join
 ```
 {{contact.first_name}}, you signed up right as we went live. Jump in now:
-{{custom_values.join_link}}
+{{custom_values.class_join_link}}
 ```
 
 #### FC1b-05 · Registered after class · EMAIL · immediately (after 9:15 PM)
@@ -438,7 +459,7 @@ Affiliate Launchpad: You're in, {{contact.first_name}}, and we're LIVE right now
 Hey {{contact.first_name}},
 
 The live class just wrapped. You're registered, so we'll email you the
-replay as soon as it's processed (usually within an hour). It stays up
+replay as soon as it's ready. It stays up
 until {{custom_values.replay_deadline}}.
 
 Karl + the Affiliate Launchpad team
@@ -449,8 +470,8 @@ Karl + the Affiliate Launchpad team
 ## 3. Post-class
 
 ### WORKFLOW NO-SHOW / REPLAY
-**Trigger:** About 9:30 PM ET Wed (class end) AND tag `reg-dec9` AND NOT (`clicked-live` OR `attended-dec9` OR `bought-skool`). Add `noshow-dec9`.
-**Window:** Replay up from about 10:00 PM Wed until **Fri Dec 11, 10:00 PM ET** (48h). **Actually take the page down at the deadline**; don't fake it. If you'd rather keep it up, delete the deadline language.
+**Trigger:** About 9:30 PM ET Wed (class end) AND tag `fc-registered` AND NOT (`clicked-live` OR `attended-live` OR `bought-skool`). Add `fc-no-show`.
+**Window:** Replay up from about 10:00 PM Wed until **Fri Dec 11, 10:00 PM ET** (48h). If the replay publishes late, move the deadline (and every hardcoded "Fri 10PM ET" in the NS and PC copy) so the window is still 48h. **Actually take the page down at the deadline**; don't fake it. If you'd rather keep it up, delete the deadline language.
 
 #### NS-01 · Replay · EMAIL · within 1 hour of class end (target 10:00–10:30 PM ET Wed)
 **Subject:** Replay: Get Paid Every Time a Stranger Fills Out a Form
@@ -466,10 +487,10 @@ Here's the replay:
 
 It's up until {{custom_values.replay_deadline}}, then it comes down.
 
-Worth skipping to:
-- The pay-per-lead model explained (start)
-- The live AI build (the middle section)
-- The Q&A (the end): a lot of beginner questions got answered there
+Worth skipping to [EDIT AFTER CLASS: add real timestamps]:
+- The pay-per-lead model explained
+- The live AI build
+- The Q&A at the end
 
 At the end Karl explains the Affiliate Launchpad community
 ($97/month or $497/year) for people who want ongoing help. Totally optional.
@@ -480,9 +501,9 @@ Results are not typical and there's no guarantee of earnings.
 ```
 > No SMS at 10PM. The first replay text goes out late next morning (NS-02), inside quiet hours everywhere.
 
-#### NS-02 · Replay reminder 1 · SMS · Thu Dec 10, 11:00 AM ET
+#### NS-02 · Replay reminder 1 · SMS · Thu Dec 10, 11:00 AM ET · [T]
 ```sms
-Affiliate Launchpad: {{contact.first_name}}, the replay of last night's free AI pay-per-lead class is up until Fri 10PM ET: {{custom_values.replay_link}} Reply STOP to opt out.
+Affiliate Launchpad: {{contact.first_name}}, the replay of last night's free AI class is up until Fri 10PM ET: {{custom_values.replay_link}} Reply STOP to opt out.
 ```
 
 #### NS-03 · Replay reminder 1 · EMAIL · Thu Dec 10, 12:00 PM ET (skip if replay page visited, if trackable)
@@ -519,7 +540,7 @@ at the end of the video.
 Karl + the Affiliate Launchpad team
 ```
 
-#### NS-05 · Replay reminder 2 · SMS · Fri Dec 11, 4:00 PM ET
+#### NS-05 · Replay reminder 2 · SMS · Fri Dec 11, 4:00 PM ET · [T]
 ```sms
 Affiliate Launchpad: Last call, {{contact.first_name}}. The class replay comes down tonight at 10PM ET: {{custom_values.replay_link}}
 ```
@@ -529,7 +550,7 @@ Affiliate Launchpad: Last call, {{contact.first_name}}. The class replay comes d
 ---
 
 ### WORKFLOW POST-CLASS: Attendee non-buyer (3 touches, honest deadline)
-**Trigger:** About 9:30 PM ET Wed AND (`clicked-live` OR `attended-dec9`) AND NOT `bought-skool`. Exit on purchase.
+**Trigger:** About 9:30 PM ET Wed AND (`clicked-live` OR `attended-live`) AND NOT `bought-skool`. Exit on purchase.
 
 **About the deadline (read this).** The brief gives no bonus or price change, so this copy uses **{{custom_values.offer_deadline}} as a placeholder.** Use it only if something real changes at that time, for example:
 - a real class-only bonus that's removed at the deadline, or
@@ -549,7 +570,7 @@ Thanks for hanging out live tonight. Here's everything in one place:
 Replay (up until {{custom_values.replay_deadline}}):
 {{custom_values.replay_link}}
 
-Quick recap:
+Quick recap [EDIT AFTER CLASS: confirm these match what Karl taught]:
 1) Pay-per-lead offers can pay when someone completes a form, no sale needed
 2) AI helps with the slow parts: drafting the page, scripts and posts
 3) Consistency and offer approval matter more than any single trick
@@ -579,7 +600,8 @@ results depend on your effort, offers, traffic and market conditions.
 ```
 Hey {{contact.first_name}},
 
-The three questions that came up most after class:
+Three questions people often ask about this [EDIT AFTER CLASS: swap in
+the real top questions from the chat]:
 
 "I'm brand new. Can I do this?"
 The class was built for beginners. The community exists so you're not
@@ -587,8 +609,8 @@ figuring out the setup, offer approval and content alone. It still takes
 work, and results vary a lot from person to person.
 
 "How much time does it take?"
-It depends on your goals. Most members start with a small daily block.
-We'd rather you go slow and consistent than burn out in week one.
+It depends on your goals and schedule. [CONFIRM: what the community
+recommends for weekly time.] Slow and consistent beats burning out in week one.
 
 "Monthly or yearly?"
 Monthly ($97) if you want to try it. Yearly ($497) if you know you're
@@ -601,14 +623,14 @@ Karl + the Affiliate Launchpad team
 
 Results are not typical and there's no guarantee of income.
 ```
-**Conditional block. Only for contacts tagged `budget-2k-plus` and NOT `call-booked`; insert before the sign-off:**
+**Conditional block. Only for contacts tagged `fc-call-path` and NOT `call-booked`; insert before the sign-off:**
 ```
 You mentioned in your seat setup you're ready to invest more seriously.
 If you'd like to talk through a plan one-on-one, book a strategy call:
 {{custom_values.book_call_link}}
 ```
 
-#### PC-03 · Same-day nudge · SMS · Thu Dec 10, 2:00 PM ET
+#### PC-03 · Same-day nudge · SMS · Thu Dec 10, 2:00 PM ET · [M]
 ```sms
 Affiliate Launchpad: Thanks for coming live, {{contact.first_name}}. Replay + community link are in your email. Questions about whether it's a fit? Just reply here and our team will answer. Reply STOP to opt out.
 ```
@@ -641,11 +663,11 @@ Karl + the Affiliate Launchpad team
 Results are not typical; no income is guaranteed.
 ```
 
-#### PC-05 · Final touch · SMS · Fri Dec 11, 4:00 PM ET
+#### PC-05 · Final touch · SMS · Fri Dec 11, 4:00 PM ET · [M]
 ```sms
 Affiliate Launchpad: {{contact.first_name}}, final reminder: the class replay comes down at 10PM ET tonight. Community link + replay are in your email. Reply with any question.
 ```
-> PC-03 and PC-05 = 3 touches over 3 days counting PC-01. Hold PC-05 if the contact replied to PC-03 and a human is mid-conversation.
+> 3 touches: **Touch 1** = PC-01 (Wed). **Touch 2** = PC-02 + PC-03 (Thu). **Touch 3** = PC-04 + PC-05 (Fri). Hold PC-05 if the contact replied to PC-03 and a human is mid-conversation.
 
 ---
 
@@ -680,7 +702,7 @@ Karl + the Affiliate Launchpad team
 [PLACEHOLDER: refund/cancellation terms exactly as stated at checkout]
 ```
 
-#### BW-02 · Welcome · SMS · immediately
+#### BW-02 · Welcome · SMS · immediately · [T]
 ```sms
 Affiliate Launchpad: Welcome in, {{contact.first_name}}! Check your email for your Skool login + first 3 steps. Any access issues, just reply here. Reply STOP to opt out of texts.
 ```
@@ -693,7 +715,7 @@ start lesson 1? If anything is stuck, reply and we'll sort it out.
 {{custom_values.skool_link}}
 ```
 
-#### BW-04 · Onboarding nudge · SMS · +72h, 11AM–7PM ET
+#### BW-04 · Onboarding nudge · SMS · +72h, 11AM–7PM ET · [T]
 ```sms
 Affiliate Launchpad: Hey {{contact.first_name}}, how's the first lesson going? If you're stuck anywhere, reply and our team will help.
 ```
@@ -704,12 +726,12 @@ Affiliate Launchpad: Hey {{contact.first_name}}, how's the first lesson going? I
 ## 4. Survey abandon + bridge nudges
 
 ### WORKFLOW FC2 / ABANDON: Seat-setup not finished within 30 min
-**Trigger:** `reg-dec9` added → Wait 30 min → If NOT `survey-complete` → tag `survey-abandoned` → send FC2-01/02.
-**Window rules:** if the 30-min mark falls between 9PM and 9AM ET, hold the SMS until 10AM ET (send the email immediately). Wed registrants: skip after 6PM ET.
+**Trigger:** `fc-registered` added → Wait 30 min → If NOT `fc-survey-done` → tag `survey-abandoned` → send FC2-01/02.
+**Window rules:** if the 30-min mark falls between 9PM and 9AM ET, hold the SMS until 11AM ET, which is 8AM PT (send the email immediately). Wed registrants: skip after 6PM ET.
 
-#### FC2-01 · Survey abandon · SMS
+#### FC2-01 · Survey abandon · SMS · [T]
 ```sms
-Affiliate Launchpad: {{contact.first_name}}, your class seat setup is almost done, just 7 quick taps. It helps Karl tailor the live examples: https://class.affiliate-launchpad.com/seat-setup
+Affiliate Launchpad: {{contact.first_name}}, your class seat setup is almost done, just 7 quick taps. It helps us send you the right resources: https://class.affiliate-launchpad.com/seat-setup
 ```
 
 #### FC2-02 · Survey abandon · EMAIL
@@ -724,22 +746,22 @@ setup isn't finished yet.
 
 Finish it here (about 2 minutes): {{custom_values.survey_link}}
 
-Why it matters: your answers tell Karl what to focus on live, and
-you'll get the right resources for where you're starting.
+Why it matters: your answers help us send you the right resources
+for where you're starting.
 
-Your join link for Wednesday: {{custom_values.join_link}}
+Your join link for Wednesday: {{custom_values.class_join_link}}
 
 Karl + the Affiliate Launchpad team
 ```
 
-#### FC2-03 · Survey still not done · SMS · next day 11:00 AM ET (only once; skip on Wed if class is under 3h away)
+#### FC2-03 · Survey still not done · SMS · next day 11:00 AM ET (only once; skip on Wed if class is under 3h away) · [M]
 ```sms
-Affiliate Launchpad: Quick one, {{contact.first_name}}. Still want help picking your first pay-per-lead offer? Finish setup here: https://class.affiliate-launchpad.com/seat-setup Plus a $27 Starter Kit if you want a head start: https://class.affiliate-launchpad.com/starter-kit
+Affiliate Launchpad: Quick one, {{contact.first_name}}. Your class seat setup is still open. Finish here: https://class.affiliate-launchpad.com/seat-setup Plus a $27 Starter Kit if you want a head start: https://class.affiliate-launchpad.com/starter-kit
 ```
 > This follows the system plan rule: "Text the Starter Kit link to anyone who abandons the survey."
 
 ### Starter Kit nudge (skipped the bridge offer)
-**Trigger:** Contact reached /starter-kit (page-view or survey-routing tag) AND no `bought-starter-kit` within 2 hours AND NOT `budget-2k-plus` → tag `starter-kit-skipped`.
+**Trigger:** Contact reached /starter-kit (page-view or survey-routing tag) AND no `bought-starter-kit` within 2 hours AND NOT `fc-call-path` → tag `starter-kit-skipped`.
 **Send:** email at +2h; SMS at 11AM–7PM ET next window. One SMS max.
 
 #### SK-01 · Starter Kit nudge · EMAIL
@@ -759,34 +781,34 @@ Grab it here: {{custom_values.starter_kit_link}}
 Prefer something smaller? The AI Prompt Pack is $17:
 {{custom_values.prompt_pack_link}}
 
-Either way, see you Wednesday at 8PM ET: {{custom_values.join_link}}
+Either way, see you Wednesday at 8PM ET: {{custom_values.class_join_link}}
 
 Karl + the Affiliate Launchpad team
 
 No guarantee of results; results are not typical.
 ```
 
-#### SK-02 · Starter Kit nudge · SMS
+#### SK-02 · Starter Kit nudge · SMS · [M]
 ```sms
 Affiliate Launchpad: {{contact.first_name}}, totally optional, but if you want a head start before Wed's class, the $27 Starter Kit is here: https://class.affiliate-launchpad.com/starter-kit See you at 8PM ET.
 ```
 
 ### Book-call nudge ($2,000+ budget, didn't book)
-**Trigger:** `budget-2k-plus` AND NOT `call-booked` 1 hour after the survey.
+**Trigger:** `fc-call-path` AND NOT `call-booked` 1 hour after the survey.
 
-#### BC-01 · SMS (11AM–7PM ET window)
+#### BC-01 · SMS (11AM–7PM ET window) · [M]
 ```sms
-Affiliate Launchpad: {{contact.first_name}}, based on your seat setup, you qualify for a free strategy call with our team. Pick a time here: https://class.affiliate-launchpad.com/book-call
+Affiliate Launchpad: {{contact.first_name}}, based on your seat setup, you can book a strategy call with our team. Pick a time here: https://class.affiliate-launchpad.com/book-call
 ```
 #### BC-02 · EMAIL
 **Subject:** Your strategy call link
 ```
 Hey {{contact.first_name}},
 
-Based on your seat setup answers, you can book a free one-on-one strategy
-call to map out a plan. Pick a time: {{custom_values.book_call_link}}
+Based on your seat setup answers, you can book a one-on-one strategy
+call [CONFIRM: free?] to map out a plan. Pick a time: {{custom_values.book_call_link}}
 
-You're still registered for Wednesday's class: {{custom_values.join_link}}
+You're still registered for Wednesday's class: {{custom_values.class_join_link}}
 
 Karl + the Affiliate Launchpad team
 ```
@@ -803,9 +825,9 @@ Karl + the Affiliate Launchpad team
 - **Ask before you send the link.** It converts better and reads less like spam to Instagram's filters.
 - **Who's typing (compliance):**
   - If **Karl** is replying, he can write as himself.
-  - If a **setter** is replying from Karl's account: never claim to be Karl. If asked "is this Karl?", answer: *"it's [Name] on Karl's team, he reads these too but I help him keep up"*.
+  - If a **setter** is replying from Karl's account: never claim to be Karl. If asked "is this Karl?", answer: *"it's [Name] on Karl's team, I help him keep up with messages"*.
   - If a **bot/automation** is replying: if asked, say *"I'm Karl's automated assistant. I can get you to a real person on the team if you want."* (per the system plan).
-- **Meta messaging window:** automated messages are allowed within **24 hours of the person's last message**. Outside 24h, only a human agent may reply (Meta's Human Agent tag allows up to 7 days, and only for messages a real person sends). So the 2h follow-up can be automated; the next-day follow-up must land **inside 24h of their last message** if automated (schedule it about 20h after their last reply), or be **sent by a human**. Never mass-message people who didn't reply.
+- **Meta messaging window:** automated messages are allowed within **24 hours of the person's last message**. Meta's Human Agent tag (7 days) is for live staff resolving a user's issue, not for promotional nudges, so don't use it for follow-ups. The 2h follow-up is fine. Send the "next-day" follow-up **about 20h after their last message**, still inside 24h. If more than 24h has passed, stop and wait for them to write back. Never mass-message people who didn't reply.
 - **Track it:** each account uses its own tracked link, e.g. `https://class.affiliate-launchpad.com/?src=ig-story-[account]`.
 - **Stop at once** if they say no, not interested, or stop.
 
@@ -849,7 +871,7 @@ When the signup lands (tag appears in GHL):
 Alternate:
 > "hey just making sure that link didn't get buried class is Wed 8pm ET if you want in"
 
-### Step 5: Follow-up, next day (inside 24h of their last message if automated; otherwise human only)
+### Step 5: Follow-up, next day (about 20h after their last message, still inside the 24h window)
 > "morning! last nudge from me, the free class is [tomorrow / tonight] at 8pm ET. here's the link again if you want it: [link]. if it's not your thing, totally fine"
 
 Then **stop** until they write back.
@@ -867,7 +889,7 @@ Then **stop** until they write back.
 4. Slider: "How comfortable are you using AI tools? (nervous to robot)"
 5. Quiz: "True or false: you need to SELL something to make affiliate money." (Answer: false, with pay-per-lead)
 6. Screen-record of an AI tool drafting a page, captioned "want to see the full build Wed? reply 'AI'"
-7. "What would you do with an extra few hundred a month?" Results vary. Frame it as a dream question, not a promise.
+7. Question box: "If AI could take one boring task off your plate, what would it be?"
 8. This-or-that: "TikTok or Instagram for getting leads?" (poll)
 9. Behind the scenes: "Prepping Wednesday's free class. What's one question you want answered live?"
 10. Countdown sticker: "Free live class Wed 8PM ET. Tap the countdown + reply 'IN' if you're coming"
@@ -928,7 +950,7 @@ Then **stop** until they write back.
 - [ ] Mention the Starter Kit ($27) as a smaller first step for people not ready, after the main offer and Q&A, not before.
 
 ### Within 60 minutes after class
-- [ ] Export the Zoom participants → tag `attended-dec9` (plus `clicked-live` from trigger links).
+- [ ] Export the Zoom participants → tag `attended-live` (plus `clicked-live` from trigger links).
 - [ ] Publish the replay page → fire the no-show workflow (NS-01) and attendee workflow (PC-01).
 - [ ] Mark buyers `bought-skool` (remove them from sales follow-ups).
 - [ ] Log: registrations, live peak, unique attendees, buyers (monthly/yearly), bridge sales, calls booked. Compare against the targets honestly.
