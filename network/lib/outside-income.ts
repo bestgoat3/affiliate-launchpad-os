@@ -56,7 +56,7 @@ export async function recordOutsideIncome(o: { partnerId: string; offerId: strin
   conversions: number; totalCents: number; key: string; adminId: string | null; adminEmail: string }): Promise<void> {
   await tx(async (t) => {
     const w = await monthWindow(t, o.month);
-    const payoutId = await addPayout(t, o.partnerId, o.totalCents, `${o.network} · ${o.month} (outside income)`, w.e, o.adminId);
+    const payoutId = o.totalCents > 0 ? await addPayout(t, o.partnerId, o.totalCents, `${o.network} · ${o.month} (outside income)`, w.e, o.adminId) : null;
     await insertIncome(t, { ...o, w, payoutId });
   });
 }

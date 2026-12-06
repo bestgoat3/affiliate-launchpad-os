@@ -26,12 +26,14 @@ async function addOutsideIncome(fd: FormData) {
   const conversions = Math.floor(Number(fd.get('conversions')));
   let total: number;
   try { total = parseDollars(String(fd.get('amount') ?? '')); } catch { redirect('/admin/my-portal/outside-income?error=amount'); }
-  if (!/^\d{4}-\d{2}$/.test(month) || !(clicks > 0 && clicks <= 100000) || !(conversions > 0 && conversions <= clicks) || !(total! > 0))
+  if (!/^\d{4}-\d{2}$/.test(month) || !(clicks > 0 && clicks <= 100000) || !(conversions >= 0 && conversions <= clicks) || !(total! >= 0) || (total! > 0) !== (conversions > 0))
     redirect('/admin/my-portal/outside-income?error=input');
   const offer = await one<{ id: string }>(`select id from offers where slug=$1`, [offerSlug]);
   if (!offer) redirect('/admin/my-portal/outside-income?error=offer');
   const key = `ext:${network.toLowerCase().replace(/[^a-z0-9]+/g, '-')}:${month}:${offerSlug}`;
   if (await one(`select 1 from conversions where dedupe_key like $1 limit 1`, [`${key}:%`])) redirect('/admin/my-portal/outside-income?error=dup');
+  // Clicks-only entries (no money) are guarded by an identical-entry check on the clicks themselves.
+  if (conversions === 0 && await one(`select 1 from clicks where partner_id=$1 and offer_id=$2 and utm->>'external'=$3 and to_char(ts at time zone report_tz(), 'YYYY-MM')=$4 limit 1`, [me!.id, offer!.id, network, month])) redirect('/admin/my-portal/outside-income?error=dup');
 
   await recordOutsideIncome({ partnerId: me!.id, offerId: offer!.id, network, month, clicks, conversions, totalCents: total!, key, adminId: admin.id, adminEmail: admin.email });
   await audit(admin, 'owner.outside_income', me!.id, { network, month, offer: offerSlug, clicks, conversions, total: total! });
@@ -82,7 +84,7 @@ export default async function OutsideIncome({ searchParams }: { searchParams: Pr
         <Field label="Offer"><select name="offer" defaultValue="high-yield-savings" className="input">{offers.map((o) => <option key={o.slug} value={o.slug}>{o.name}</option>)}</select></Field>
         <Field label="Amount earned ($)"><input name="amount" inputMode="decimal" className="input" required /></Field>
         <Field label="Clicks"><input name="clicks" type="number" min={1} className="input" required /></Field>
-        <Field label="Conversions"><input name="conversions" type="number" min={1} className="input" required /></Field>
+        <Field label="Conversions"><input name="conversions" type="number" min={0} className="input" required /></Field>
         <button className="btn-primary">Add to my portal</button>
       </form>
       {prior.length > 0 && <div className="card p-5 text-sm space-y-1">{prior.map((p) => <div key={p.reference}>{p.reference}: {fmt(p.amount_cents, { cents: true })}</div>)}</div>}

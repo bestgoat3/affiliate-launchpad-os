@@ -60,3 +60,15 @@ describe('owner AdsByMoney house import', () => {
     expect((await houseMonthSummary('2031-03')).totalCents).toBe(49235);
   });
 });
+
+describe('clicks-only outside entry', () => {
+  it('adds clicks with no money and no payout', async () => {
+    const p = await makePartner({ cut: 0 });
+    const o = (await one(`select * from offers where slug='high-yield-savings'`)) ?? await offer();
+    await recordOutsideIncome({ partnerId: p.id, offerId: o.id, network: 'AdsByMoney extra clicks', month: '2026-11', clicks: 27, conversions: 0,
+      totalCents: 0, key: `ext:c:${p.id}`, adminId: null, adminEmail: 'x' });
+    expect((await one<{ n: number }>(`select count(*)::int n from clicks where partner_id=$1`, [p.id]))!.n).toBe(27);
+    expect((await one<{ n: number }>(`select count(*)::int n from ledger where partner_id=$1`, [p.id]))!.n).toBe(0);
+    expect((await one<{ n: number }>(`select count(*)::int n from payouts where partner_id=$1`, [p.id]))!.n).toBe(0);
+  });
+});
