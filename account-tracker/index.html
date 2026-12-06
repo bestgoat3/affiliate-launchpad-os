@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Account Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600;7..72,700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a weekly scorecard a content team updates and acts on
+   IDEA a scientific plate: every account measured on one scale, sign-ups per 1,000 views
+   PICTURE ranked bars per account against the network average line, coloured by verdict
+   COLOUR white, ink #10131a, carmine #c1121f for money, prussian #0b4f8a for reach; night #0f1217
+   TYPE Literata display + Literata text
+   LAYOUT title and summary across the top, ranked chart full width, then the table and forms */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1217);--ink:light-dark(#10131a,#e8eaf0);--mute:light-dark(#5a6070,#9aa1b2);--rule:light-dark(#dfe2e8,#272c36);--panel:light-dark(#f6f7f9,#161a22);--red:light-dark(#c1121f,#ff5a66);--blue:light-dark(#0b4f8a,#6fb0f0);--grow:light-dark(#0b4f8a,#6fb0f0);--keep:light-dark(#7d9cc0,#4f7099);--fix:light-dark(#d9a441,#c99a3c);--cut:light-dark(#c1121f,#ff5a66);--new:light-dark(#b8bec9,#4a5262)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Literata,Georgia,serif;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.rule{border-top:1px solid var(--rule)}
+h1{font-size:clamp(32px,4vw,46px);line-height:1.05;letter-spacing:-.02em;margin:0 0 8px;text-wrap:balance}
+h2{font-size:22px;line-height:1.15;margin:0 0 10px}
+p{margin:0 0 10px;max-width:72ch}
+.mute{color:var(--mute);font-size:14px}
+.banner{background:var(--panel);border-left:3px solid var(--fix);padding:10px 14px;margin:10px 0;font-size:15px;display:none}
+.banner.on{display:block}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0}
+button,select,input{font:16px Literata,Georgia,serif;color:var(--ink)}
+button{min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--rule);background:var(--bg);cursor:pointer}
+button:hover{border-color:var(--ink)}
+button.on,button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+select,input{min-height:44px;border:1px solid var(--rule);border-radius:8px;background:var(--bg);padding:0 10px}
+input[type=number]{text-align:right;font-variant-numeric:tabular-nums}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5em,1fr));gap:12px 20px;margin:8px 0 6px}
+.sum div{border-top:2px solid var(--ink);padding-top:6px}
+.sum span{color:var(--mute);font-size:14px}
+.sum b{display:block;font-size:clamp(22px,2.6vw,30px);line-height:1.1;white-space:nowrap;font-variant-numeric:tabular-nums}
+.sum .money b{color:var(--red)}
+.rank{display:grid;gap:4px;margin-top:8px}
+.rr{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr) 4.2em;gap:10px;align-items:center;font-size:14px;cursor:pointer}
+.rr:hover .lab{text-decoration:underline}
+.lab{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lab small{color:var(--mute)}
+.track{position:relative;height:18px}
+.track i{position:absolute;left:0;top:0;bottom:0;border-radius:3px}
+.track u{position:absolute;top:-3px;bottom:-3px;width:0;border-left:2px dashed var(--ink);text-decoration:none}
+.val{text-align:right;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.key{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;margin-top:10px}
+.key span{display:inline-flex;align-items:center;gap:6px}
+.key em{width:12px;height:12px;border-radius:3px;display:inline-block}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:8px;border-bottom:1px solid var(--rule);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:600;color:var(--mute);cursor:pointer;user-select:none}
+th[aria-sort]{color:var(--ink)}
+td.l{text-align:left}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:var(--panel)}
+.tag{display:inline-block;padding:1px 8px;border-radius:99px;font-size:13px;font-weight:600;color:#fff}
+.forms{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.card{border:1px solid var(--rule);border-radius:10px;padding:14px;background:var(--panel)}
+.f{display:grid;gap:4px;margin-bottom:10px}
+.f label{font-size:14px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}
+textarea{width:100%;min-height:120px;font:14px/1.4 ui-monospace,Menlo,monospace;border:1px solid var(--rule);border-radius:8px;padding:8px;background:var(--bg);color:var(--ink)}
+.msg{font-size:14px;min-height:1.4em;color:var(--mute)}
+.verdicts{display:grid;grid-template-columns:repeat(auto-fit,minmax(14em,1fr));gap:10px 20px;font-size:15px}
+@media(max-width:900px){.forms{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.rr{grid-template-columns:minmax(0,8.5em) minmax(0,1fr) 3.6em}table{font-size:13px}th,td{padding:6px 4px}}
+</style>
+</head>
+<body>
+<div class="band"><div class="wrap">
+  <h1>Which accounts turn views into class sign-ups</h1>
+  <p id="lede" class="mute">Loading accounts…</p>
+  <div class="banner" id="banner"></div>
+  <div class="bar" role="group" aria-label="Filters">
+    <select id="period" aria-label="Period"><option value="1">Last week</option><option value="4" selected>Last 4 weeks</option><option value="0">All time</option></select>
+    <select id="plat" aria-label="Platform"><option value="">All platforms</option></select>
+    <select id="type" aria-label="Account type"><option value="">All types</option><option>Main</option><option>Clip</option><option>Niche</option></select>
+    <input id="q" type="search" placeholder="Search account or keyword" aria-label="Search">
+  </div>
+  <div class="sum" id="sum"></div>
+</div></div>
+
+<div class="band rule"><div class="wrap">
+  <h2>Sign-ups per 1,000 views, by account</h2>
+  <p class="mute">The dashed line is the network average. Click an account to log its week or edit it.</p>
+  <div class="rank" id="rank"></div>
+  <div class="key"><span><em style="background:var(--grow)"></em>Grow: boost and copy its angle</span><span><em style="background:var(--keep)"></em>Keep</span><span><em style="background:var(--fix)"></em>Fix: new hooks</span><span><em style="background:var(--cut)"></em>Retire</span><span><em style="background:var(--new)"></em>New, under 6 weeks</span></div>
+</div></div>
+
+<div class="band rule"><div class="wrap">
+  <h2>All accounts</h2>
+  <div class="scroll"><table id="tbl"></table></div>
+  <p class="mute" id="pnote"></p>
+  <div class="scroll"><table id="ptbl"></table></div>
+</div></div>
+
+<div class="band rule" id="edit"><div class="wrap forms">
+  <div class="card">
+    <h2>Log a week</h2>
+    <form id="logf">
+      <div class="f"><label for="l-acc">Account</label><select id="l-acc" required></select></div>
+      <div class="f"><label for="l-wk">Week starting (Monday)</label><input id="l-wk" type="date" required></div>
+      <div class="g2">
+        <div class="f"><label for="l-posts">Posts</label><input id="l-posts" type="number" min="0" inputmode="numeric" required></div>
+        <div class="f"><label for="l-views">Views</label><input id="l-views" type="number" min="0" inputmode="numeric" required></div>
+        <div class="f"><label for="l-com">Keyword comments</label><input id="l-com" type="number" min="0" inputmode="numeric" required></div>
+        <div class="f"><label for="l-sign">Class sign-ups</label><input id="l-sign" type="number" min="0" inputmode="numeric" required></div>
+        <div class="f"><label for="l-viral">Posts over 100K</label><input id="l-viral" type="number" min="0" inputmode="numeric" value="0"></div>
+      </div>
+      <button class="pri" type="submit">Save week</button>
+      <div class="msg" id="l-msg" role="status"></div>
+    </form>
+  </div>
+  <div class="card">
+    <h2 id="a-title">Add an account</h2>
+    <form id="accf">
+      <div class="f"><label for="a-name">Handle</label><input id="a-name" required placeholder="@karl.ai.tools"></div>
+      <div class="g2">
+        <div class="f"><label for="a-plat">Platform</label><select id="a-plat"></select></div>
+        <div class="f"><label for="a-type">Type</label><select id="a-type"><option>Main</option><option>Clip</option><option selected>Niche</option></select></div>
+        <div class="f"><label for="a-key">Keyword</label><input id="a-key" placeholder="AITOOLS"></div>
+        <div class="f"><label for="a-start">Started</label><input id="a-start" type="date"></div>
+      </div>
+      <div class="bar" style="margin:0"><button class="pri" type="submit" id="a-save">Add account</button><button type="button" id="a-cancel" hidden>Cancel</button><button type="button" id="a-del" hidden>Delete account</button></div>
+      <div class="msg" id="a-msg" role="status"></div>
+    </form>
+  </div>
+  <div class="card">
+    <h2>Import or export</h2>
+    <p class="mute">Paste rows with a header: account, platform, type, keyword, week, posts, views, comments, signups, viral. New accounts are created and matching weeks are overwritten.</p>
+    <textarea id="csv" aria-label="CSV to import" placeholder="account,platform,type,keyword,week,posts,views,comments,signups,viral
+@karl.ai,Instagram,Main,GUIDE,2026-11-30,28,410000,3900,610,1"></textarea>
+    <div class="bar" style="margin:8px 0 0"><button type="button" id="imp">Import</button><button type="button" id="exp">Copy all as CSV</button></div>
+    <div class="f" style="margin-top:6px"><label for="rps">Sales per class sign-up, for revenue estimates</label><input id="rps" type="number" min="0" step="1" inputmode="decimal"></div>
+    <button type="button" id="clrs" hidden>Remove sample accounts</button>
+    <div class="msg" id="c-msg" role="status"></div>
+  </div>
+</div></div>
+
+<div class="band rule"><div class="wrap">
+  <h2>How verdicts are decided</h2>
+  <div class="verdicts">
+    <p><b>Grow:</b> 1.5× the network's sign-ups per 1,000 views or better. Boost its best posts and copy its hooks onto new accounts.</p>
+    <p><b>Keep:</b> 0.8–1.5× the average. Leave it running.</p>
+    <p><b>Fix:</b> 0.4–0.8×. Give it two weeks of new hooks and a clearer keyword ask.</p>
+    <p><b>Retire:</b> under 0.4× after 6 weeks. Stop posting and start a new account on a winning angle.</p>
+  </div>
+</div></div>
+
+<script>
+{
+const PLATS=['Instagram','TikTok','Facebook','YouTube','Threads','X'];
+const VC={Grow:'var(--grow)',Keep:'var(--keep)',Fix:'var(--fix)',Retire:'var(--cut)',New:'var(--new)'};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const n=x=>Math.round(x).toLocaleString('en-US');
+const sh=x=>x>=1e6?(x/1e6).toFixed(1)+'M':x>=1e4?Math.round(x/1e3)+'K':n(x);
+const money=x=>'$'+Math.round(x).toLocaleString('en-US');
+const pad=v=>String(v).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=s=>{const[a,b,c]=String(s).split('-').map(Number);return new Date(a,(b||1)-1,c||1)};
+const monday=s=>{const d=parse(s);const k=(d.getDay()+6)%7;d.setDate(d.getDate()-k);return ymd(d)};
+const slug=s=>String(s).toLowerCase().replace(/[^a-z0-9_.-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,60)||'acct';
+let A=[],settings={rps:41},db=null,mode='loading',sortK='per',sortD=-1,editing=null;
+PLATS.forEach(p=>{$('plat').insertAdjacentHTML('beforeend',`<option>${p}</option>`);$('a-plat').insertAdjacentHTML('beforeend',`<option>${p}</option>`)});
+$('l-wk').value=monday(ymd(new Date()));$('a-start').value=ymd(new Date());
+
+function stats(a,weeks){const w=a.weeks||{};const keys=Object.keys(w).sort();const use=weeks?keys.slice(-weeks):keys;
+ const t={posts:0,views:0,comments:0,signups:0,viral:0,nweeks:keys.length};use.forEach(k=>{for(const f of['posts','views','comments','signups','viral'])t[f]+=+w[k][f]||0});return t}
+function ageWeeks(a){if(!a.started)return 99;return(Date.now()-parse(a.started).getTime())/6048e5}
+function rows(){const wk=+$('period').value,p=$('plat').value,ty=$('type').value,q=$('q').value.trim().toLowerCase();
+ return A.filter(a=>(!p||a.platform===p)&&(!ty||a.type===ty)&&(!q||(a.name+' '+(a.keyword||'')).toLowerCase().includes(q))).map(a=>{const s=stats(a,wk);return{a,...s,per:s.views?s.signups/s.views*1000:0,vpp:s.posts?s.views/s.posts:0,cr:s.views?s.comments/s.views*100:0}})}
+function render(){
+ const R=rows();const T=R.reduce((t,r)=>{['posts','views','comments','signups','viral'].forEach(f=>t[f]+=r[f]);return t},{posts:0,views:0,comments:0,signups:0,viral:0});
+ const avg=T.views?T.signups/T.views*1000:0;
+ R.forEach(r=>{const rat=avg?r.per/avg:0;r.v=(ageWeeks(r.a)<6||r.nweeks<3)?'New':rat>=1.5?'Grow':rat>=.8?'Keep':rat>=.4?'Fix':'Retire'});
+ const per=$('period').selectedOptions[0].textContent.toLowerCase();
+ $('sum').innerHTML=[['Accounts',n(R.length)],['Posts',n(T.posts)],['Views',sh(T.views)],['Keyword comments',sh(T.comments)],['Class sign-ups',n(T.signups)],['Sign-ups per 1K views',avg.toFixed(2)],['Viral posts (100K+)',n(T.viral)],['Est. sales',money(T.signups*settings.rps),1]].map(([k,v,m])=>`<div class="${m?'money':''}"><span>${k}</span><b>${v}</b></div>`).join('');
+ const by=[...R].sort((x,y)=>y.signups-x.signups);const top=by.slice(0,Math.max(1,Math.ceil(by.length*.2)));const topS=top.reduce((s,r)=>s+r.signups,0);
+ const cnt=v=>R.filter(r=>r.v===v).length;
+ $('lede').textContent=R.length?(T.signups?`In the ${per}, the top ${top.length} of ${R.length} accounts brought in ${Math.round(topS/T.signups*100)}% of class sign-ups. ${cnt('Grow')} to grow, ${cnt('Fix')} to fix, ${cnt('Retire')} to retire.`:`No sign-ups logged in the ${per} yet. Log a week below.`):'No accounts match. Add one below or change the filters.';
+ const rk=[...R].sort((x,y)=>y.per-x.per);const mx=Math.max(avg*1.2,...rk.map(r=>r.per),.01);
+ $('rank').innerHTML=rk.length?rk.map(r=>`<div class="rr" data-id="${esc(r.a.id)}" role="button" tabindex="0"><span class="lab">${esc(r.a.name)} <small>${esc(r.a.platform)}</small></span><span class="track"><i style="width:${(r.per/mx*100).toFixed(1)}%;background:${VC[r.v]}"></i><u style="left:${(avg/mx*100).toFixed(1)}%"></u></span><span class="val">${r.per.toFixed(2)}</span></div>`).join(''):'<p class="mute">Nothing to rank yet.</p>';
+ const cols=[['name','Account',r=>esc(r.a.name),1],['platform','Platform',r=>esc(r.a.platform),1],['type','Type',r=>esc(r.a.type),1],['keyword','Keyword',r=>esc(r.a.keyword||''),1],['posts','Posts',r=>n(r.posts)],['views','Views',r=>sh(r.views)],['vpp','Views / post',r=>n(r.vpp)],['cr','Comment rate',r=>r.cr.toFixed(2)+'%'],['signups','Sign-ups',r=>n(r.signups)],['per','Per 1K views',r=>r.per.toFixed(2)],['viral','Viral',r=>n(r.viral)],['rev','Est. sales',r=>money(r.signups*settings.rps)],['v','Verdict',r=>`<span class="tag" style="background:${VC[r.v]}">${r.v}</span>`,1]];
+ const key=r=>sortK==='rev'?r.signups:['name','platform','type','keyword'].includes(sortK)?String(r.a[sortK]||'').toLowerCase():r[sortK];
+ R.sort((x,y)=>{const a=key(x),b=key(y);return(a<b?-1:a>b?1:0)*sortD});
+ $('tbl').innerHTML=`<thead><tr>${cols.map(c=>`<th data-k="${c[0]}" ${sortK===c[0]?`aria-sort="${sortD>0?'ascending':'descending'}"`:''}>${c[1]}${sortK===c[0]?(sortD>0?' ↑':' ↓'):''}</th>`).join('')}</tr></thead><tbody>${R.map(r=>`<tr data-id="${esc(r.a.id)}">${cols.map(c=>`<td class="${c[3]?'l':''}">${c[2](r)}</td>`).join('')}</tr>`).join('')}</tbody>`;
+ const P=PLATS.map(p=>{const s=R.filter(r=>r.a.platform===p);const v=s.reduce((t,r)=>t+r.views,0),g=s.reduce((t,r)=>t+r.signups,0);return[p,s.length,v,g]}).filter(x=>x[1]);
+ $('pnote').textContent=P.length?'By platform':'';
+ $('ptbl').innerHTML=P.length?`<thead><tr><th>Platform</th><th>Accounts</th><th>Views</th><th>Sign-ups</th><th>Per 1K views</th><th>Share of sign-ups</th></tr></thead><tbody>${P.map(([p,c,v,g])=>`<tr><td>${p}</td><td>${c}</td><td>${sh(v)}</td><td>${n(g)}</td><td>${v?(g/v*1000).toFixed(2):'0.00'}</td><td>${T.signups?Math.round(g/T.signups*100):0}%</td></tr>`).join('')}</tbody>`:'';
+ const cur=$('l-acc').value;$('l-acc').innerHTML=[...A].sort((x,y)=>x.name.localeCompare(y.name)).map(a=>`<option value="${esc(a.id)}">${esc(a.name)} · ${esc(a.platform)}</option>`).join('');if(cur)$('l-acc').value=cur;
+ if(document.activeElement!==$('rps'))$('rps').value=settings.rps;
+ $('clrs').hidden=!A.some(a=>a.sample);
+}
+function pick(id){const a=A.find(x=>x.id===id);if(!a)return;$('l-acc').value=id;editing=id;
+ $('a-title').textContent='Edit '+a.name;$('a-name').value=a.name;$('a-plat').value=a.platform;$('a-type').value=a.type;$('a-key').value=a.keyword||'';$('a-start').value=a.started||'';
+ $('a-save').textContent='Save changes';$('a-cancel').hidden=false;$('a-del').hidden=false;
+ const w=(a.weeks||{})[$('l-wk').value];['posts','views','com','sign','viral'].forEach((f,i)=>$('l-'+f).value=w?w[['posts','views','comments','signups','viral'][i]]??'':'');
+ $('edit').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
+function stopEdit(){editing=null;$('a-title').textContent='Add an account';$('accf').reset();$('a-start').value=ymd(new Date());$('a-save').textContent='Add account';$('a-cancel').hidden=true;$('a-del').hidden=true}
+function local(){try{localStorage.setItem('acct-tracker',JSON.stringify({A,settings}))}catch(e){}}
+async function saveAcc(a){if(db){const{id,...body}=a;await db.collection('accounts').doc(id).set(body)}else{const i=A.findIndex(x=>x.id===a.id);i<0?A.push(a):A[i]=a;local();render()}}
+async function delAcc(id){if(db)await db.collection('accounts').doc(id).delete();else{A=A.filter(a=>a.id!==id);local();render()}}
+async function saveWeek(id,wk,w){const a=A.find(x=>x.id===id);if(db){await db.collection('accounts').doc(id).update({weeks:{[wk]:w}})}else{a.weeks={...(a.weeks||{}),[wk]:w};local();render()}}
+const fail=(el,e)=>{el.textContent=e&&e.code==='quota_exceeded'?'The tracker is full. Delete old accounts to add more.':e&&e.code==='invalid_argument'?'You can view this tracker but not change it.':'Could not save. Try again.'};
+
+$('tbl').addEventListener('click',e=>{const th=e.target.closest('th');if(th){const k=th.dataset.k;sortD=sortK===k?-sortD:(['name','platform','type','keyword','v'].includes(k)?1:-1);sortK=k;render();return}const tr=e.target.closest('tr[data-id]');if(tr)pick(tr.dataset.id)});
+$('rank').addEventListener('click',e=>{const r=e.target.closest('.rr');if(r)pick(r.dataset.id)});
+$('rank').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){const r=e.target.closest('.rr');if(r){e.preventDefault();pick(r.dataset.id)}}});
+['period','plat','type','q'].forEach(id=>$(id).addEventListener('input',render));
+$('l-wk').addEventListener('change',()=>{$('l-wk').value=monday($('l-wk').value)});
+$('logf').addEventListener('submit',async e=>{e.preventDefault();const id=$('l-acc').value;if(!id){$('l-msg').textContent='Add an account first.';return}
+ const w={posts:+$('l-posts').value||0,views:+$('l-views').value||0,comments:+$('l-com').value||0,signups:+$('l-sign').value||0,viral:+$('l-viral').value||0};
+ const wk=monday($('l-wk').value);try{await saveWeek(id,wk,w);$('l-msg').textContent='Saved week of '+wk+'.';['posts','views','com','sign'].forEach(f=>$('l-'+f).value='');$('l-viral').value=0}catch(err){fail($('l-msg'),err)}});
+$('accf').addEventListener('submit',async e=>{e.preventDefault();const name=$('a-name').value.trim();if(!name)return;const plat=$('a-plat').value;
+ const old=editing&&A.find(a=>a.id===editing);const id=old?old.id:slug(plat+'-'+name);
+ if(!old&&A.some(a=>a.id===id)){$('a-msg').textContent='That account already exists.';return}
+ const a={...(old||{weeks:{}}),id,name,platform:plat,type:$('a-type').value,keyword:$('a-key').value.trim().toUpperCase(),started:$('a-start').value};delete a.sample;
+ try{await saveAcc(a);$('a-msg').textContent=old?'Saved.':'Added '+name+'.';stopEdit()}catch(err){fail($('a-msg'),err)}});
+$('a-cancel').addEventListener('click',stopEdit);
+$('a-del').addEventListener('click',async()=>{const a=A.find(x=>x.id===editing);if(!a)return;if($('a-del').dataset.sure!=='1'){$('a-del').dataset.sure='1';$('a-del').textContent='Click again to delete';return}
+ $('a-del').dataset.sure='';$('a-del').textContent='Delete account';try{await delAcc(a.id);$('a-msg').textContent='Deleted '+a.name+'.';stopEdit()}catch(err){fail($('a-msg'),err)}});
+$('rps').addEventListener('change',async()=>{const v=+$('rps').value;if(!(v>=0))return;settings={...settings,rps:v};render();try{if(db)await db.doc('settings/main').set(settings);else local()}catch(e){}});
+$('imp').addEventListener('click',async()=>{const lines=$('csv').value.trim().split(/\r?\n/).filter(Boolean);if(lines.length<2){$('c-msg').textContent='Paste a header row and at least one data row.';return}
+ const h=lines[0].toLowerCase().split(',').map(s=>s.trim());const ix=f=>h.indexOf(f);if(ix('account')<0||ix('week')<0){$('c-msg').textContent='The header needs at least account and week.';return}
+ const map=new Map(A.map(a=>[a.id,JSON.parse(JSON.stringify(a))]));let rowsN=0;
+ for(const ln of lines.slice(1)){const c=ln.split(',').map(s=>s.trim());const name=c[ix('account')];if(!name)continue;const plat=PLATS.find(p=>p.toLowerCase()===(c[ix('platform')]||'').toLowerCase())||'Instagram';
+  const id=slug(plat+'-'+name);const a=map.get(id)||{id,name,platform:plat,type:['Main','Clip','Niche'].find(t=>t.toLowerCase()===(c[ix('type')]||'').toLowerCase())||'Niche',keyword:(c[ix('keyword')]||'').toUpperCase(),started:monday(c[ix('week')]),weeks:{}};
+  const num=f=>ix(f)<0?0:(+String(c[ix(f)]).replace(/[^0-9.]/g,'')||0);
+  a.weeks[monday(c[ix('week')])]={posts:num('posts'),views:num('views'),comments:num('comments'),signups:num('signups'),viral:num('viral')};delete a.sample;map.set(id,a);rowsN++}
+ try{for(const a of map.values()){const o=A.find(x=>x.id===a.id);if(!o||JSON.stringify(o)!==JSON.stringify(a))await saveAcc(a)}$('c-msg').textContent='Imported '+rowsN+' rows.';$('csv').value=''}catch(err){fail($('c-msg'),err)}});
+$('exp').addEventListener('click',async()=>{const out=['account,platform,type,keyword,week,posts,views,comments,signups,viral'];
+ A.forEach(a=>Object.keys(a.weeks||{}).sort().forEach(k=>{const w=a.weeks[k];out.push([a.name,a.platform,a.type,a.keyword||'',k,w.posts,w.views,w.comments,w.signups,w.viral].join(','))}));
+ try{await navigator.clipboard.writeText(out.join('\n'));$('c-msg').textContent='Copied '+(out.length-1)+' rows.'}catch(e){$('csv').value=out.join('\n');$('c-msg').textContent='Copy was blocked, so the CSV is in the box above.'}});
+$('clrs').addEventListener('click',async()=>{try{for(const a of A.filter(x=>x.sample))await delAcc(a.id);$('c-msg').textContent='Sample accounts removed.'}catch(err){fail($('c-msg'),err)}});
+
+function sample(){const d=[['@karl.yombom','Instagram','Main','GUIDE',1.0,24,9000,.012,.40],['@karl.yombom','TikTok','Main','GUIDE',1.0,24,7000,.008,.35],['@karl.clips.ai','Instagram','Clip','AITOOLS',1.0,30,3200,.007,.38],['@aiaffiliate.daily','Instagram','Niche','STACK',1.0,32,1500,.005,.40],['@promptprofits','TikTok','Niche','PROMPT',.4,30,900,.003,.30]];
+ const wk=[3,2,1,0].map(i=>{const t=new Date();t.setDate(t.getDate()-7*(i+1));return monday(ymd(t))});
+ return d.map(([name,platform,type,keyword,,posts,vpp,cr,reg],j)=>({id:slug(platform+'-'+name),name,platform,type,keyword,started:(()=>{const t=new Date();t.setDate(t.getDate()-70);return monday(ymd(t))})(),sample:true,weeks:Object.fromEntries(wk.map((k,i)=>{const views=Math.round(posts*vpp*(0.8+0.1*i+0.05*j));const comments=Math.round(views*cr);return[k,{posts,views,comments,signups:Math.round(comments*.3*reg),viral:views>200000?1:0}]}))}))}
+
+render();
+const timer=setTimeout(()=>{if(mode==='loading'){$('banner').textContent='The shared data can’t be reached yet. Figures may be out of date.';$('banner').classList.add('on')}},10000);
+(async()=>{db=window.claude?await window.claude.use('db').catch(()=>null):null;
+ if(!db){clearTimeout(timer);mode='local';try{const s=JSON.parse(localStorage.getItem('acct-tracker')||'null');if(s){A=s.A||[];settings={...settings,...(s.settings||{})}}}catch(e){}
+  if(!A.length)A=sample();$('banner').textContent='Saving only in this browser. Open the tracker on claude.ai to share it with your team.';$('banner').classList.add('on');render();return}
+ db.collection('accounts').onSnapshot(s=>{if(!s.metadata.fromCache){clearTimeout(timer);mode='live';$('banner').classList.remove('on')}A=s.docs.map(d=>({id:d.id,...d.data()}));render()},e=>{clearTimeout(timer);mode='err';$('banner').textContent='The shared data stopped updating. Reload the page to reconnect.';$('banner').classList.add('on')});
+ db.doc('settings/main').onSnapshot(s=>{if(s.exists)settings={...settings,...s.data()};render()},()=>{});
+})();
+}
+</script>
+</body>
+</html>
