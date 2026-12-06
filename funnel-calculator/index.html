@@ -112,8 +112,9 @@ td.neg{color:var(--mute)}
   <div>
     <h2>How to read this</h2>
     <p>The default rates are rough industry rules of thumb, not your data. Replace them with your real numbers after a week or two of tracking.</p>
-    <p>The $397 figure is cash expected: payment-plan buyers pay $247 twice, and some miss the second payment.</p>
-    <p>Calls are where most of the money is. One more point of close rate usually beats any change to the $27 or $17 offers.</p>
+    <p>Sales figures are cash expected. $397 plan buyers pay $247 twice and some miss the second payment. $3.6K sales lose the financing fee and missed in-house plan payments.</p>
+    <p>Team payroll grows with volume: one coach per set number of active members, one CSM, closer and setter per their load, on top of the core team.</p>
+    <p>The $3.6K offer is where most of the money is. One more point of close rate usually beats any change to the $27 or $17 offers.</p>
     <p>Keep the setter, class and calls free of income promises, and include earnings disclaimers.</p>
   </div>
 </div></div>
@@ -122,43 +123,71 @@ td.neg{color:var(--mute)}
 {
 const F=[
  {g:'Traffic and DMs',items:[
-  ['views','Views per month','',1500000,'',1],
-  ['cr','Comment rate','comment the keyword',1,'%',.1],
-  ['reply','Reply to DMs','instant DM + voice note',35,'%',1],
+  ['views','Organic views per month','all platforms',25000000,'',100000],
+  ['dm','Views on DM platforms','Instagram, Facebook, TikTok',85,'%',1],
+  ['cr','Keyword comment rate','of DM-platform views',.5,'%',.1],
+  ['reply','Reply to DMs','of comments',30,'%',1],
   ['reg','Setter books the class','of people who reply',40,'%',1]]},
+ {g:'YouTube long-form',items:[
+  ['ytv','Long-form views','per month',150000,'',1000],
+  ['ytc','Click the description link','of views',1.5,'%',.1],
+  ['ytl','Sign up on the class page','of clicks',40,'%',1]]},
  {g:'Class and low-ticket',items:[
+  ['show','Show up live','of registrants',30,'%',1],
   ['kit','$27 starter kit take rate','of registrants',8,'%',1],
   ['kitP','Starter kit price','',27,'$',1],
   ['bump','$17 prompt tool','of kit buyers',30,'%',1],
-  ['bumpP','Prompt tool price','',17,'$',1],
-  ['show','Show up live','of registrants',30,'%',1]]},
+  ['bumpP','Prompt tool price','',17,'$',1]]},
  {g:'$397 offer',items:[
   ['conv','Buy in class','of live attendees',10,'%',1],
   ['midP','Pay-in-full price','',397,'$',1],
   ['planP','Plan payment (×2)','',247,'$',1],
   ['plan','Choose the plan','of buyers',40,'%',1],
   ['def','Miss 2nd payment','of plan buyers',12,'%',1]]},
- {g:'Backend upsell',items:[
-  ['up','Backend upsell take rate','of all registrants, via replay + follow-up',4,'%',.5],
-  ['upP','Backend upsell price','',197,'$',1]]},
- {g:'$3.6K calls',items:[
+ {g:'$3.6K inner circle: calls',items:[
   ['apply','Book a call','of live attendees',10,'%',1],
   ['held','Calls that happen','of booked',70,'%',1],
-  ['close','Close rate','of held calls',30,'%',1],
-  ['htP','High-ticket price','',3600,'$',100],
-  ['comm','Closer commission','of high-ticket sales',12,'%',1]]},
- {g:'Refunds and costs',items:[
-  ['refund','Refunds','of all sales',7,'%',1],
-  ['cost','Monthly costs','tools, setter, team',1500,'$',100]]}
+  ['close','Close rate','of held calls, with financing',35,'%',1],
+  ['htP','Inner circle price','',3600,'$',100],
+  ['comm','Closer commission','of $3.6K sales after refunds',12,'%',1]]},
+ {g:'How $3.6K buyers pay',items:[
+  ['full','Pay in full','of buyers',40,'%',1],
+  ['fin','Financing or BNPL','of buyers',35,'%',1],
+  ['fee','Financing / BNPL fee','taken by the provider',8,'%',.5],
+  ['hdef','Miss an in-house plan payment','of plan buyers; plan total = price',10,'%',1]]},
+ {g:'Quarterly challenge',items:[
+  ['cm','Community size','months of $397 buyers',6,'',1],
+  ['part','Join the challenge','of community, each quarter',40,'%',1],
+  ['upg','Upgrade to $3.6K','of challenge members',8,'%',.5]]},
+ {g:'Optional backend upsell',items:[
+  ['up','Upsell take rate','of registrants; 0 to turn off',0,'%',.5],
+  ['upP','Upsell price','',197,'$',1]]},
+ {g:'Delivery and team',items:[
+  ['wk','Program length','weeks',12,'',1],
+  ['pc','Members per coach','5 pods of 20 at 100',100,'',5],
+  ['cpay','Pod coach pay','per month',5000,'$',100],
+  ['pcsm','Members per CSM','',300,'',10],
+  ['csmpay','CSM pay','per month',4500,'$',100],
+  ['hpc','Held calls per closer','per month',100,'',5],
+  ['cbase','Closer base pay','plus commission',1000,'$',100],
+  ['rps','DM replies per human setter','per month',12000,'',500],
+  ['spay','Setter pay','per month',2500,'$',100],
+  ['core','Core team','content lead, QC, account health, head coach, ops, support, finance',30500,'$',500]]},
+ {g:'Refunds and other costs',items:[
+  ['refund','Refunds on low-ticket','$27, $17, $397, upsell',7,'%',1],
+  ['refHT','Refunds on $3.6K','',5,'%',1],
+  ['cf','Card fees','of all sales',3,'%',.1],
+  ['tools','Tools and AI','ManyChat, CRM, webinar, AI agents, editing',8500,'$',100],
+  ['ads','Ads and other costs','0 for organic only',0,'$',500]]}
 ];
 const P={
- low:{cr:.5,reply:25,reg:30,kit:5,bump:25,show:25,conv:6,plan:45,def:15,apply:5,held:60,close:20,refund:10,up:2},
- base:{cr:1,reply:35,reg:40,kit:8,bump:30,show:30,conv:10,plan:40,def:12,apply:10,held:70,close:30,refund:7,up:4},
- high:{cr:2,reply:45,reg:50,kit:12,bump:40,show:40,conv:12,plan:35,def:10,apply:15,held:80,close:35,refund:5,up:6}
+ low:{cr:.3,reply:25,reg:30,ytc:1,ytl:35,show:25,kit:5,bump:25,conv:6,plan:45,def:15,apply:5,held:60,close:25,hdef:15,part:30,upg:5,refund:10,refHT:8},
+ base:{cr:.5,reply:30,reg:40,ytc:1.5,ytl:40,show:30,kit:8,bump:30,conv:10,plan:40,def:12,apply:10,held:70,close:35,hdef:10,part:40,upg:8,refund:7,refHT:5},
+ high:{cr:.7,reply:40,reg:45,ytc:2,ytl:45,show:35,kit:10,bump:35,conv:12,plan:35,def:10,apply:12,held:75,close:40,hdef:7,part:50,upg:10,refund:5,refHT:4}
 };
 const D={};F.forEach(g=>g.items.forEach(i=>D[i[0]]=i[3]));
 let S={...D};
-try{const s=JSON.parse(localStorage.getItem('funnelcalc')||'null');if(s)S={...D,...s}}catch(e){}
+try{const s=JSON.parse(localStorage.getItem('funnelcalc2')||'null');if(s)S={...D,...s}}catch(e){}
 const $=id=>document.getElementById(id);
 const money=n=>(n<0?'-':'')+'$'+Math.round(Math.abs(n)).toLocaleString('en-US');
 const num=n=>Math.round(n).toLocaleString('en-US');
@@ -166,22 +195,30 @@ const short=n=>n>=1e6?(n/1e6).toFixed(n>=1e7?0:1)+'M':n>=1e4?Math.round(n/1e3)+'
 
 $('inputs').innerHTML=F.map(g=>`<fieldset><legend>${g.g}</legend>${g.items.map(([k,l,s,d,u,st])=>`
  <div class="row"><label for="f-${k}">${l}${s?`<small>${s}</small>`:''}</label>
- <div class="in">${u==='$'?'<span>$</span>':''}<input id="f-${k}" data-k="${k}" type="number" inputmode="decimal" min="0" step="${st}">${u==='%'?'<span>%</span>':''}</div></div>`).join('')}</fieldset>`).join('');
+ <div class="in">${u==='$'?'<span>$</span>':''}<input id="f-${k}" data-k="${k}" type="number" inputmode="decimal" min="0" step="${st}">${u==='%'?'<span>%</span>':''}</div></div>`).join('')}${g.g==='How $3.6K buyers pay'?'<p class="note" id="planNote"></p>':''}</fieldset>`).join('');
 
 function calc(v){
  const p=x=>v[x]/100;
- const comments=v.views*p('cr'),replies=comments*p('reply'),regs=replies*p('reg');
+ const comments=v.views*p('dm')*p('cr'),replies=comments*p('reply'),dmRegs=replies*p('reg'),ytRegs=v.ytv*p('ytc')*p('ytl'),regs=dmRegs+ytRegs;
  const kitB=regs*p('kit'),kitR=kitB*v.kitP,bumpB=kitB*p('bump'),bumpR=bumpB*v.bumpP;
  const att=regs*p('show'),midS=att*p('conv');
  const midAvg=(1-p('plan'))*v.midP+p('plan')*(v.planP+v.planP*(1-p('def')));
  const midR=midS*midAvg;
  const upS=regs*p('up'),upR=upS*v.upP;
- const apps=att*p('apply'),held=apps*p('held'),htS=held*p('close'),htR=htS*v.htP;
- const gross=kitR+bumpR+midR+upR+htR,ref=gross*p('refund'),com=htR*(1-p('refund'))*p('comm');
- const net=gross-ref-com-v.cost;
- return {upS,upR,comments,replies,regs,kitB,kitR,bumpB,bumpR,att,midS,midAvg,midR,apps,held,htS,htR,gross,ref,com,net};
+ const planShare=Math.max(0,1-p('full')-p('fin'));
+ const htCash=v.htP*(p('full')+p('fin')*(1-p('fee'))+planShare*(1-p('hdef')));
+ const apps=att*p('apply'),held=apps*p('held'),htS=held*p('close'),htR=htS*htCash;
+ const community=v.cm*midS,icS=community*p('part')*p('upg')/3,icR=icS*htCash;
+ const active=(htS+icS)*v.wk/4,pods=Math.ceil(active/20);
+ const setters=Math.max(1,Math.ceil(replies/Math.max(v.rps,1))),closers=Math.max(1,Math.ceil(held/Math.max(v.hpc,1)));
+ const coaches=Math.max(1,Math.ceil(active/Math.max(v.pc,1))),csm=Math.max(1,Math.ceil(active/Math.max(v.pcsm,1)));
+ const payroll=v.core+setters*v.spay+closers*v.cbase+(coaches-1)*v.cpay+csm*v.csmpay;
+ const low=kitR+bumpR+midR+upR,high=htR+icR,gross=low+high;
+ const ref=low*p('refund')+high*p('refHT'),com=high*(1-p('refHT'))*p('comm'),fees=gross*p('cf');
+ const net=gross-ref-com-fees-payroll-v.tools-v.ads;
+ return {comments,replies,dmRegs,ytRegs,regs,kitB,kitR,bumpB,bumpR,att,midS,midAvg,midR,upS,upR,planShare,htCash,apps,held,htS,htR,community,icS,icR,active,pods,setters,closers,coaches,csm,payroll,gross,ref,com,fees,net};
 }
-const COLS=[['kitR','$27 kit','#e8a0a6'],['bumpR','$17 tool','#d9707a'],['midR','$397 offer','var(--blue)'],['upR','Backend upsell','#6f93c4'],['htR','$3.6K calls','var(--red)']];
+const COLS=[['kitR','$27 kit','#e8a0a6'],['bumpR','$17 tool','#d9707a'],['midR','$397 offer','var(--blue)'],['upR','Upsell','#6f93c4'],['htR','$3.6K calls','var(--red)'],['icR','$3.6K challenge','#8a0d17']];
 
 function render(){
  for(const k in S){const el=$('f-'+k);if(el&&document.activeElement!==el)el.value=S[k]}
@@ -189,32 +226,32 @@ function render(){
  $('net').textContent=money(r.net);
  const tot=r.gross||1;
  $('stack').innerHTML=COLS.map(([k,,c])=>`<i style="width:${(r[k]/tot*100).toFixed(2)}%;background:${c}"></i>`).join('');
- $('legend').innerHTML=COLS.map(([k,l,c])=>`<span><em style="background:${c}"></em>${l} ${money(r[k])}</span>`).join('');
- $('figs').innerHTML=[['Gross sales',money(r.gross)],['Refunds + commission',money(r.ref+r.com)],['Per class registrant',money(r.regs?r.gross/r.regs:0)],['Per 1,000 views',money(S.views?r.gross/S.views*1000:0)],['Registrants',num(r.regs)],['High-ticket sales',r.htS.toFixed(1)]]
+ $('legend').innerHTML=COLS.filter(([k])=>r[k]>0).map(([k,l,c])=>`<span><em style="background:${c}"></em>${l} ${money(r[k])}</span>`).join('');
+ $('figs').innerHTML=[['Gross sales',money(r.gross)],['Refunds, commission, fees',money(r.ref+r.com+r.fees)],['Team payroll',money(r.payroll)],['Cash per $3.6K sale',money(r.htCash)],['Class registrants',num(r.regs)],['New $3.6K members',(r.htS+r.icS).toFixed(1)],['Active members',num(r.active)+' · '+r.pods+' pods'],['Per 1,000 views',money(S.views?r.gross/S.views*1000:0)]]
   .map(([a,b])=>`<div><span class="k">${a}</span><b>${b}</b></div>`).join('');
- const st=[['Views',S.views,null,0],['Comments',r.comments,S.cr,0],['Reply in DMs',r.replies,S.reply,0],['Register for class',r.regs,S.reg,0],['Show up live',r.att,S.show,0],['Buy $397',r.midS,S.conv,1],['Buy backend upsell',r.upS,S.up,1],['Book a call',r.apps,S.apply,0],['Calls held',r.held,S.held,0],['Buy $3.6K',r.htS,S.close,1]];
+ $('planNote').textContent=`In-house 3-payment plan: ${Math.round(r.planShare*100)}% of buyers.`+(S.full+S.fin>100?' Pay in full plus financing is over 100%.':'');
+ const st=[['Views',S.views,null,0],['Keyword comments',r.comments,S.cr,0],['Reply in DMs',r.replies,S.reply,0],['Register for class',r.regs,null,0],['Show up live',r.att,S.show,0],['Buy $397',r.midS,S.conv,1],['Book a call',r.apps,S.apply,0],['Calls held',r.held,S.held,0],['Buy $3.6K on a call',r.htS,S.close,1],['Upgrade in challenge',r.icS,null,1]];
  const mx=Math.log10(Math.max(S.views,10));
  $('funnel').innerHTML=st.map(([l,n,rt,m])=>{const w=n<1?Math.max(n,0)*3:Math.max(3,Math.log10(n+1)/mx*100);
   return `<div class="st${m?' money':''}"><span>${l}</span><div class="bar"><i style="width:${Math.min(100,w).toFixed(1)}%"></i></div><span class="n">${n<10&&n>0?n.toFixed(1):short(n)} <span class="r">${rt==null?'':rt+'%'}</span></span></div>`}).join('');
- const share=r.gross?Math.round(r.htR/r.gross*100):0;
- $('lede').innerHTML=`At these rates, <b>${short(S.views)} views</b> turn into about <b>${num(r.regs)} class registrants</b> and <b>${money(r.gross)}</b> in sales a month. High-ticket calls bring in <b>${share}%</b> of it.`;
+ const share=r.gross?Math.round((r.htR+r.icR)/r.gross*100):0;
+ $('lede').innerHTML=`At these rates, <b>${short(S.views)} views</b> turn into about <b>${num(r.regs)} class registrants</b> and <b>${money(r.gross)}</b> in sales a month. The $3.6K inner circle brings in <b>${share}%</b> of it, delivered by ${r.coaches} coach${r.coaches===1?'':'es'} and ${r.csm} CSM${r.csm===1?'':'s'}.`;
  const rows=['low','base','high'].map(k=>[k,calc({...S,...P[k]})]);
- const lines=[['Registrants',x=>num(x.regs)],['Live attendees',x=>num(x.att)],['$27 + $17 sales',x=>money(x.kitR+x.bumpR)],['$397 sales',x=>money(x.midR)],['Backend upsell',x=>money(x.upR)],['$3.6K sales',x=>money(x.htR)],['Gross sales',x=>money(x.gross)],['Refunds + commission',x=>'-'+money(x.ref+x.com)],['Costs',()=>'-'+money(S.cost)],['Take-home',x=>money(x.net)]];
+ const lines=[['Registrants',x=>num(x.regs)],['Live attendees',x=>num(x.att)],['$27 + $17 sales',x=>money(x.kitR+x.bumpR)],['$397 sales',x=>money(x.midR)],['Upsell',x=>money(x.upR)],['$3.6K from calls',x=>money(x.htR)],['$3.6K from challenge',x=>money(x.icR)],['Gross sales',x=>money(x.gross)],['Refunds, commission, fees',x=>'-'+money(x.ref+x.com+x.fees)],['Team payroll',x=>'-'+money(x.payroll)],['Tools, ads, other',()=>'-'+money(S.tools+S.ads)],['Take-home',x=>money(x.net)]];
  $('scen').innerHTML=`<thead><tr><th></th><th>Conservative</th><th>Base</th><th>Strong</th><th>You</th></tr></thead><tbody>`+
   lines.map(([l,f],i)=>`<tr class="${i===lines.length-1?'tot':''}"><td>${l}</td>${rows.map(([,x])=>`<td>${f(x)}</td>`).join('')}<td>${f(r)}</td></tr>`).join('')+'</tbody>';
- try{localStorage.setItem('funnelcalc',JSON.stringify(S))}catch(e){}
+ try{localStorage.setItem('funnelcalc2',JSON.stringify(S))}catch(e){}
 }
 function mark(k){document.querySelectorAll('[data-p]').forEach(b=>b.classList.toggle('on',b.dataset.p===k))}
 $('inputs').addEventListener('input',e=>{const k=e.target.dataset.k;if(!k)return;const v=parseFloat(e.target.value);S[k]=isFinite(v)&&v>=0?v:0;mark('');render()});
 document.querySelectorAll('[data-p]').forEach(b=>b.addEventListener('click',()=>{S={...S,...P[b.dataset.p]};mark(b.dataset.p);render()}));
 $('reset').addEventListener('click',()=>{S={...D};mark('base');render()});
 $('copy').addEventListener('click',async()=>{const r=calc(S);const t=`Funnel estimate (monthly)
-Views: ${num(S.views)} | Comments: ${num(r.comments)} | DM replies: ${num(r.replies)}
-Class registrants: ${num(r.regs)} | Live: ${num(r.att)}
-$27 kit: ${money(r.kitR)} | $17 tool: ${money(r.bumpR)}
-$397 offer: ${money(r.midR)} (${r.midS.toFixed(1)} sales)
-Backend upsell: ${money(r.upR)} (${r.upS.toFixed(1)} sales)
-$3.6K calls: ${money(r.htR)} (${r.htS.toFixed(1)} sales from ${num(r.held)} held calls)
+Views: ${num(S.views)} | Keyword comments: ${num(r.comments)} | DM replies: ${num(r.replies)}
+Class registrants: ${num(r.regs)} (${num(r.dmRegs)} from DMs, ${num(r.ytRegs)} from YouTube) | Live: ${num(r.att)}
+$27 kit: ${money(r.kitR)} | $17 tool: ${money(r.bumpR)} | $397 offer: ${money(r.midR)} (${r.midS.toFixed(1)} sales)
+$3.6K calls: ${money(r.htR)} (${r.htS.toFixed(1)} sales) | $3.6K challenge: ${money(r.icR)} (${r.icS.toFixed(1)} sales)
+Active members: ${num(r.active)} in ${r.pods} pods | Team payroll: ${money(r.payroll)}
 Gross: ${money(r.gross)} | Take-home: ${money(r.net)}`;
  const b=$('copy');try{await navigator.clipboard.writeText(t);b.textContent='Copied'}catch(e){b.textContent='Copy blocked'}setTimeout(()=>b.textContent='Copy summary',1600)});
 render();
