@@ -155,7 +155,7 @@ Do these 3 things now (2 minutes):
 1) Add it to your calendar: {{custom_values.calendar_link}}
    The invite already has the join link inside, so it's on your phone.
 
-2) Finish your seat setup (7 quick questions):
+2) Finish your seat setup (5 quick taps):
    {{custom_values.survey_link}}
    Your answers help us point you to the right resources for where you're starting.
 
@@ -744,12 +744,12 @@ Affiliate Launchpad: Hey {{contact.first_name}}, how's the first lesson going? I
 
 #### FC2-01 · Survey abandon · SMS · [T]
 ```sms
-Affiliate Launchpad: {{contact.first_name}}, your class seat setup is almost done, just 7 quick taps. It helps us send you the right resources: https://class.affiliate-launchpad.com/seat-setup
+Affiliate Launchpad: {{contact.first_name}}, your class seat setup is almost done, just 5 quick taps. It helps us send you the right resources: https://class.affiliate-launchpad.com/seat-setup
 ```
 
 #### FC2-02 · Survey abandon · EMAIL
 **Subject:** Your seat setup isn't finished
-**Preview:** 7 quick questions (about 2 minutes)
+**Preview:** 5 quick taps (about 30 seconds)
 
 ```
 Hey {{contact.first_name}},
@@ -757,7 +757,7 @@ Hey {{contact.first_name}},
 You're registered for Wednesday's class (8PM ET), but your seat
 setup isn't finished yet.
 
-Finish it here (about 2 minutes): {{custom_values.survey_link}}
+Finish it here (about 30 seconds): {{custom_values.survey_link}}
 
 Why it matters: your answers help us send you the right resources
 for where you're starting.
