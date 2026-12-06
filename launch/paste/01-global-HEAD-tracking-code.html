@@ -1,0 +1,42 @@
+<!-- AL: force custom domain -->
+<script>(function(){try{var D='class.affiliate-launchpad.com',h=location.hostname;if(h===D||!/leadconnectorhq\.com$|msgsndr\.com$/.test(h))return;if(/gohighlevel|app\.leadconnector/.test(document.referrer)||/[?&]nr=1/.test(location.search))return;var M={'IKgQkANxLpDdFqUOkLRh':'free-class','dWTPZ5Asin76KOYNDrdA':'seat-setup','Co4KnO1pQWs0lGLovkH4':'starter-kit','mujQxlVhYhUCPJKU0mZG':'prompt-pack','6FPitsAmg7AudRyNw9sp':'youre-in','4ierKHzk2M87j6l5MktN':'book-call','TZcoWgfYyJySqdCnTE9i':'call-confirmed','spBV4C5rxhY7Vv324S9t':'privacy-policy','lxlVX1K3WzlvTq8fC8Wa':'terms'};var id=(location.pathname.match(/([A-Za-z0-9]{20})/)||[])[1];var p=M[id];if(p)location.replace('https://'+D+'/'+p+location.search+location.hash);}catch(e){}})();</script>
+<!-- AL: class date engine v2 (single source of truth: window.AL_CLASS / AL_STATE) -->
+<script>(function(){
+/* ===== EDIT HERE =====
+   FIRST: the next class you are promoting (a Wednesday, YYYY-MM-DD).
+   SKIP:  Wednesdays with no class. After a class ends (+LIVE_MIN) the date rolls to the next Wednesday not in SKIP.
+   If there is NO class on Dec 16, add '2026-12-16' to SKIP before 9:30PM ET Dec 9. */
+var FIRST='2026-12-09',SKIP=[],HOUR=20,LIVE_MIN=90;
+function fmt(o,t){return new Intl.DateTimeFormat('en-US',Object.assign({timeZone:'America/New_York'},o)).format(new Date(t));}
+function etUTC(y,m,d,h){for(var o=4;o<=5;o++){var t=Date.UTC(y,m,d,h+o);if(+fmt({hour:'numeric',hour12:false},t)%24===h)return t;}return Date.UTC(y,m,d,h+5);}
+function etParts(t){var s=new Intl.DateTimeFormat('en-CA',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(t)).split('-');return {y:+s[0],m:s[1]-1,d:+s[2],k:s.join('-')};}
+function next(){var now=Date.now(),f=FIRST.split('-'),t=etUTC(+f[0],f[1]-1,+f[2],HOUR),g=0;
+ while((t+LIVE_MIN*60000<=now||SKIP.indexOf(etParts(t).k)>-1)&&g++<520){var p=etParts(t),n=new Date(Date.UTC(p.y,p.m,p.d+7));t=etUTC(n.getUTCFullYear(),n.getUTCMonth(),n.getUTCDate(),HOUR);}return t;}
+var T=next();
+window.AL_CLASS=T;window.AL_LIVE_MIN=LIVE_MIN;
+window.AL_STATE=function(n){n=n||Date.now();return n<T?'pre':(n<T+LIVE_MIN*60000?'live':'post');};
+var L={
+ up:fmt({weekday:'short',month:'short',day:'numeric'},T).toUpperCase(),      /* WED, DEC 9 */
+ short:fmt({weekday:'short',month:'short',day:'numeric'},T).replace(',',''), /* Wed Dec 9 */
+ mid:fmt({weekday:'long',month:'short',day:'numeric'},T),                    /* Wednesday, Dec 9 */
+ long:fmt({weekday:'long',month:'long',day:'numeric'},T)                     /* Wednesday, December 9 */
+};window.AL_LABEL=L;
+/* Back-compat for any block not yet replaced: old code calls Date.UTC(2026,10,19,1,0,0) for the class time. */
+var oUTC=Date.UTC;Date.UTC=function(y,m,d,h,mi,s){if(y===2026&&m===10&&d===19&&h===1&&!mi&&!s&&arguments.length>=4)return T;return oUTC.apply(Date,arguments);};
+function z(t){return new Date(t).toISOString().replace(/[-:]/g,'').replace(/\.\d+Z$/,'Z');}
+var S=z(T),E=z(T+LIVE_MIN*60000),SI=new Date(T).toISOString().replace(/\.\d+Z$/,'Z'),EI=new Date(T+LIVE_MIN*60000).toISOString().replace(/\.\d+Z$/,'Z');
+function fix(s){if(typeof s!=='string')return s;return s.replace(/2026111?9T010000Z/g,S).replace(/20261119T023000Z/g,E).replace(/2026-11-19T01:00:00Z/g,SI).replace(/2026-11-19T02:30:00Z/g,EI).replace(/YouTube/g,'Zoom');}
+window.AL_FIX=fix;
+var OB=window.Blob;try{window.Blob=function(parts,o){return new OB((parts||[]).map(fix),o);};window.Blob.prototype=OB.prototype;}catch(e){}
+/* Old static dates ("Wed Nov 18", "Wednesday, Dec 9", ...) still in un-replaced blocks get rewritten */
+var MS=['January','February','March','April','May','June','July','August','September','October','November','December'],P=etParts(T);
+var RX=/\b(Tue(?:sday)?|Wed(?:nesday)?)(,?\s+)(Nov(?:ember)?|Dec(?:ember)?)(\.?\s+)(18|9)\b/gi;
+function rep(m,w,a,mo,b){var wd=w.length>3?'Wednesday':'Wed';if(w===w.toUpperCase())wd=wd.toUpperCase();var name=mo.length>4?MS[P.m]:MS[P.m].slice(0,3);if(mo===mo.toUpperCase())name=name.toUpperCase();return wd+a+name+b+P.d;}
+function paint(){if(!document.body)return;
+ document.querySelectorAll('[data-al-date]').forEach(function(e){var v=L[e.getAttribute('data-al-date')];if(v&&e.textContent!==v)e.textContent=v;});
+ var it=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,null),n;while(n=it.nextNode()){var v=n.nodeValue;if(!v||v.length>400)continue;var w=v.replace(RX,rep).replace(/YouTube/g,'Zoom').replace(/\bTuesday\b/g,'Wednesday');if(w!==v)n.nodeValue=w;}
+ document.querySelectorAll('a[href]').forEach(function(a){var h=a.getAttribute('href'),f=fix(h);if(f!==h)a.setAttribute('href',f);});}
+window.AL_PAINT=paint;
+paint();document.addEventListener('DOMContentLoaded',paint);window.addEventListener('load',paint);
+[600,1500,3000,6000].forEach(function(ms){setTimeout(paint,ms);});
+})();</script>

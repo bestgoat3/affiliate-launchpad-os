@@ -1,0 +1,231 @@
+<link rel="preconnect" href="https://assets.cdn.filesafe.space" crossorigin><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+.al{font-family:Inter,Arial,sans-serif}
+.al h1,.al h2,.al h3{font-family:'Space Grotesk',Arial,sans-serif;letter-spacing:-.03em}
+.al h1 span,.al h2 span{font-family:'Instrument Serif',Georgia,serif;font-style:italic;font-weight:400;letter-spacing:-.01em;font-size:1.12em}
+.al .eyebrow,.al .ok{position:relative;display:inline-flex;align-items:center;gap:10px;background:linear-gradient(135deg,rgba(255,184,119,.16),rgba(255,184,119,.06));color:#FFB877;border:1px solid rgba(255,184,119,.45);box-shadow:0 0 0 4px rgba(255,184,119,.06),inset 0 1px 0 rgba(255,255,255,.12);font-family:'Space Grotesk',sans-serif;letter-spacing:.16em;padding:10px 18px 10px 14px;overflow:hidden}
+.al .eyebrow:after,.al .ok:after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,246,238,.28),transparent);animation:alsh 3.6s ease-in-out infinite}
+.al .dot{width:9px;height:9px;border-radius:50%;background:#FFB877;animation:alpu 1.6s infinite;flex:none}
+@keyframes alpu{0%{box-shadow:0 0 0 0 rgba(255,184,119,.7)}70%{box-shadow:0 0 0 10px rgba(255,184,119,0)}100%{box-shadow:0 0 0 0 rgba(255,184,119,0)}}
+@keyframes alsh{0%{left:-60%}55%,100%{left:130%}}
+.al .alcd .lab{display:flex;align-items:center;gap:8px;font:600 12px 'Space Grotesk',sans-serif;letter-spacing:.2em;color:#CDB8E8;margin:6px 0 10px;text-transform:uppercase}
+.al .alcd .lab:before{content:"";width:22px;height:1px;background:#FFB877}
+.al .count{gap:12px}
+.al .count>div{position:relative;min-width:78px;padding:14px 12px 12px;border-radius:16px;background:linear-gradient(160deg,rgba(255,255,255,.09),rgba(255,255,255,.02));border:1px solid rgba(255,184,119,.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 12px 30px rgba(0,0,0,.25)}
+.al .count b{font-family:'Space Grotesk',sans-serif;font-size:34px;font-variant-numeric:tabular-nums;color:#FFB877;text-shadow:0 0 22px rgba(255,184,119,.35);display:block;line-height:1.05}
+.al .count small{display:block;margin-top:6px;font-size:10px;letter-spacing:.22em;color:#CDB8E8}
+.al .count b.tk{animation:altk .45s ease}@keyframes altk{0%{transform:translateY(-6px);opacity:.35}100%{transform:none;opacity:1}}
+.al .algo{display:inline-flex;align-items:center;gap:10px;margin-top:22px;background:#FFB877;color:#2A0F4A;font:700 18px 'Space Grotesk',sans-serif;padding:17px 28px;border-radius:14px;text-decoration:none;box-shadow:0 14px 34px rgba(255,184,119,.35),inset 0 -3px 0 rgba(42,15,74,.18);transition:transform .2s}
+.al .algo:hover{transform:translateY(-2px)}
+.al .alnote{margin-top:12px;font-size:13px;color:#CDB8E8}.al .alnote b{color:#FFF6EE}
+.al .cta{box-shadow:0 14px 34px rgba(255,184,119,.35),inset 0 -3px 0 rgba(42,15,74,.18);font-family:'Space Grotesk',sans-serif}
+.al .card{box-shadow:0 0 0 2px #FFB877,0 30px 70px rgba(0,0,0,.35)!important}
+.al .card h3{font-size:30px!important}
+.al .alsb{position:fixed;left:12px;right:12px;bottom:12px;z-index:9998;display:flex;align-items:center;justify-content:space-between;gap:12px;background:rgba(42,15,74,.95);border:1px solid rgba(255,184,119,.4);border-radius:16px;padding:10px 10px 10px 16px;box-shadow:0 18px 40px rgba(0,0,0,.4);transition:transform .35s ease}
+.al .alsb.off{transform:translateY(150%)}
+.al .alsb .t{color:#FFF6EE;font:600 13px Inter,sans-serif;line-height:1.3}.al .alsb .t b{display:block;color:#FFB877;font:700 16px 'Space Grotesk',sans-serif;font-variant-numeric:tabular-nums}
+.al .alsb a{flex:none;background:#FFB877;color:#2A0F4A;font:700 15px 'Space Grotesk',sans-serif;padding:13px 16px;border-radius:12px;text-decoration:none}
+@media(min-width:901px){.al .alsb{left:auto;right:24px;bottom:24px;max-width:430px}}
+.al .alv{position:relative;aspect-ratio:16/9;border-radius:18px;overflow:hidden;background:#1E0A36;box-shadow:0 20px 50px rgba(0,0,0,.3);width:100%}
+.al .hero .alv.ins{max-width:760px;margin:22px auto 24px}
+.al .alv video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000;display:block}
+.al .alv .pb{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,rgba(30,10,54,.05) 35%,rgba(30,10,54,.6));border:0;cursor:pointer;padding:0;width:100%;height:100%;z-index:2}
+.al .alv .pb span{width:76px;height:76px;border-radius:50%;background:#FFB877;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 10px rgba(255,184,119,.28)}
+.al .alv .pb em{position:absolute;left:14px;bottom:16px;color:#FFF6EE;font:700 12px Inter,Arial,sans-serif;letter-spacing:.08em;font-style:normal;background:rgba(42,15,74,.8);padding:6px 11px;border-radius:99px}
+.al .alv .pg{position:absolute;left:0;right:0;bottom:0;height:6px;background:rgba(255,255,255,.18);z-index:3}
+.al .alv .pg i{display:block;height:100%;width:0;background:#FFB877;transition:width .25s linear}
+.al .alv .tp{position:absolute;inset:0 0 6px;z-index:1;background:none;border:0;cursor:pointer}
+.al .alv .mu{position:absolute;right:12px;top:12px;z-index:3;background:rgba(42,15,74,.8);color:#FFF6EE;border:0;border-radius:99px;font:700 12px Inter,sans-serif;padding:7px 11px;cursor:pointer;display:none}
+.al .alv .ln{position:absolute;right:12px;bottom:14px;z-index:3;color:#FFF6EE;font:700 12px Inter,sans-serif;background:rgba(42,15,74,.8);padding:5px 10px;border-radius:99px;display:none}
+@media(max-width:640px){.al .count>div{min-width:0;flex:1}.al .count b{font-size:28px}.al .algo{width:100%;justify-content:center}}
+</style>
+<script>(function(){
+var B='https://assets.cdn.filesafe.space/REQwBsCwXqc6VaIckc83/media/',T=Date.UTC(2026,11,10,1,0,0);
+var P=['IKgQkANxLpDdFqUOkLRh','Co4KnO1pQWs0lGLovkH4','mujQxlVhYhUCPJKU0mZG','6FPitsAmg7AudRyNw9sp','4ierKHzk2M87j6l5MktN','TZcoWgfYyJySqdCnTE9i'];
+function go(){var R=document.querySelector('.al');if(!R||R.getAttribute('data-v2'))return;R.setAttribute('data-v2','1');var t=R.innerText;
+/* prefetch the other funnel pages so the next step opens fast */
+if(/\/preview\//.test(location.pathname))P.forEach(function(id){if(location.pathname.indexOf(id)<0){var l=document.createElement('link');l.rel='prefetch';l.href='/preview/'+id;document.head.appendChild(l);}});
+/* keep every funnel link in this same window */
+R.querySelectorAll('a[target="_blank"]').forEach(function(a){if(/leadconnectorhq|\/preview\/|^\//.test(a.getAttribute('href')||''))a.removeAttribute('target');});
+R.querySelectorAll('.eyebrow,.ok').forEach(function(e){if(!e.querySelector('.dot')){var d=document.createElement('span');d.className='dot';e.insertBefore(d,e.firstChild);}});
+var reg=!!R.querySelector('#al-form'),c=R.querySelector('.hero .count');
+if(c&&!c.parentNode.classList.contains('alcd')){var w=document.createElement('div');w.className='alcd';c.parentNode.insertBefore(w,c);w.innerHTML='<div class="lab">'+(reg?'Class starts in':'We go live in')+'</div>';w.appendChild(c);
+if(reg){var a=document.createElement('a');a.className='algo';a.href='#al-form';a.innerHTML='Save my free seat <i style="font-style:normal">&rarr;</i>';w.appendChild(a);var n=document.createElement('div');n.className='alnote';n.innerHTML='<b>100% free.</b> Live-only bonus for everyone who shows up.';w.appendChild(n);}}
+['al-d','al-h','al-m','al-s'].forEach(function(id){var b=document.getElementById(id);if(!b)return;new MutationObserver(function(){b.classList.remove('tk');void b.offsetWidth;b.classList.add('tk');}).observe(b,{childList:true,characterData:true,subtree:true});});
+function toForm(e){var f=document.getElementById('al-form');if(f){e.preventDefault();f.scrollIntoView({behavior:'smooth',block:'start'});}}
+R.querySelectorAll('a[href="#al-form"]').forEach(function(a){a.addEventListener('click',toForm);});
+if(reg){var sb=document.createElement('div');sb.className='alsb';sb.innerHTML='<div class="t">Free live class &middot; Wed 8PM ET<b id="al-sbt">&nbsp;</b></div><a href="#al-form">Save my seat &rarr;</a>';R.appendChild(sb);sb.querySelector('a').addEventListener('click',toForm);
+function tick(){var s=Math.max(0,Math.floor(((window.AL_CLASS||T)-Date.now())/1000)),d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60),x=s%60;var e=document.getElementById('al-sbt');if(e)e.textContent=s?'Starts in '+(d?d+'d ':'')+('0'+h).slice(-2)+':'+('0'+m).slice(-2)+':'+('0'+x).slice(-2):'We are live now';}tick();setInterval(tick,1000);
+var f=document.getElementById('al-form');function vis(){var r=f.getBoundingClientRect(),inView=r.top<window.innerHeight*0.6&&r.bottom>window.innerHeight*0.3;sb.classList.toggle('off',inView);}window.addEventListener('scroll',vis,{passive:true});window.addEventListener('resize',vis);vis();}
+/* videos */
+var S,L,TL;if(/YOUR CALL IS BOOKED/i.test(t)){S='6af0f4071ac4234dcd00142f';L='WATCH THIS FIRST';TL='0:54';}
+else if(/YOU'?RE REGISTERED/i.test(t)){S='6af0f3fbaf2d4b8b2ffe6a57';L='WATCH THIS FIRST';TL='1:30';}
+else if(R.querySelector('#al-vsl')&&/Prompt Pack/i.test(t)&&!/Starter Kit/i.test(t.slice(0,600))){S='6af0f3d84b6e00bd1b4626f4';L='WATCH';TL='0:40';}
+else if(R.querySelector('#al-vsl')){S='6af0f3ea1ac4234dcd0011b1';L='WATCH';TL='1:36';}
+if(!S)return;var box=R.querySelector('#al-vsl');if(!box){var wh=R.querySelector('.hero .when');if(!wh)return;box=document.createElement('div');box.className='ins';wh.parentNode.insertBefore(box,wh);}
+box.classList.add('alv');box.innerHTML='<video playsinline webkit-playsinline preload="auto" src="'+B+S+'.mp4#t=0.1"></video><button class="tp" type="button" aria-label="Pause or play"></button><button class="pb" type="button" aria-label="Play video"><span><svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="#2A0F4A"/></svg></span><em>'+L+' &middot; '+TL+'</em></button><button class="mu" type="button">Sound on</button><span class="ln">'+TL+'</span><div class="pg"><i></i></div>';
+var v=box.querySelector('video'),pb=box.querySelector('.pb'),tp=box.querySelector('.tp'),bar=box.querySelector('.pg i'),ln=box.querySelector('.ln');
+function prog(){var d=v.duration||1,x=Math.min(1,v.currentTime/d);bar.style.width=(v.ended?100:(1-Math.pow(1-x,2))*100)+'%';}
+v.addEventListener('timeupdate',prog);v.addEventListener('ended',function(){bar.style.width='100%';pb.style.display='flex';});
+function play(){pb.style.display='none';ln.style.display='block';var p=v.play();if(p&&p.catch)p.catch(function(){});
+if('mediaSession' in navigator){try{navigator.mediaSession.metadata=new MediaMetadata({title:'Affiliate Launchpad',artist:'Karl'});navigator.mediaSession.setActionHandler('play',function(){v.play();});navigator.mediaSession.setActionHandler('pause',function(){v.pause();});}catch(e){}}}
+pb.onclick=play;tp.onclick=function(){if(v.paused)play();else{v.pause();pb.style.display='flex';}};
+var was=false;document.addEventListener('visibilitychange',function(){if(document.hidden){was=!v.paused;}else if(was&&v.paused){v.play().catch(function(){});}});
+}
+if(document.readyState!=='loading')go();document.addEventListener('DOMContentLoaded',go);window.addEventListener('load',go);setTimeout(go,1500);})();</script>
+<style>
+.alx{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(20,6,38,.72);backdrop-filter:blur(6px);opacity:0;pointer-events:none;transition:opacity .25s}
+.alx.on{opacity:1;pointer-events:auto}
+.alx .bx{position:relative;max-width:440px;width:100%;background:linear-gradient(160deg,#2A0F4A,#1E0A36);border:1px solid rgba(255,184,119,.45);border-radius:22px;padding:30px 26px 24px;text-align:center;color:#FFF6EE;font-family:Inter,Arial,sans-serif;box-shadow:0 30px 80px rgba(0,0,0,.5);transform:translateY(14px) scale(.97);transition:transform .3s}
+.alx.on .bx{transform:none}
+.alx .x{position:absolute;top:10px;right:12px;background:none;border:0;color:#CDB8E8;font-size:26px;cursor:pointer;line-height:1}
+.alx .k{font:600 12px 'Space Grotesk',sans-serif;letter-spacing:.2em;color:#FFB877;text-transform:uppercase}
+.alx h3{font:700 28px/1.15 'Space Grotesk',sans-serif;letter-spacing:-.03em;margin:10px 0 8px}
+.alx h3 span{font-family:'Instrument Serif',Georgia,serif;font-style:italic;font-weight:400;font-size:1.12em}
+.alx p{color:#CDB8E8;font-size:15px;line-height:1.5;margin:0 0 16px}
+.alx .tm{font:700 22px 'Space Grotesk',sans-serif;color:#FFB877;font-variant-numeric:tabular-nums;margin-bottom:18px}
+.alx .go{display:block;background:#FFB877;color:#2A0F4A;font:700 17px 'Space Grotesk',sans-serif;padding:16px;border-radius:14px;text-decoration:none;box-shadow:0 14px 34px rgba(255,184,119,.35)}
+.alx .no{display:block;margin-top:12px;background:none;border:0;color:#9C86B8;font-size:13px;cursor:pointer;width:100%}
+</style>
+<script>(function(){var done=false,shown=false;
+function ss(k,v){try{if(v===undefined)return sessionStorage.getItem(k);sessionStorage.setItem(k,v);}catch(e){return null;}}
+function init(){var R=document.querySelector('.al'),F=document.getElementById('al-form');if(done||!R||!F)return;done=true;
+var o=document.createElement('div');o.className='alx';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');
+o.innerHTML='<div class="bx"><button class="x" type="button" aria-label="Close">&times;</button><div class="k">Wait &mdash; before you go</div><h3>Your free seat is <span>still open</span></h3><p>It takes 20 seconds. Everyone who shows up live gets the live-only bonus.</p><div class="tm" id="al-xt"></div><a class="go" href="#al-form">Save my free seat &rarr;</a><button class="no" type="button">No thanks, I&rsquo;ll figure it out alone</button></div>';
+document.body.appendChild(o);
+var T=Date.UTC(2026,11,10,1,0,0);function tk(){var s=Math.max(0,Math.floor(((window.AL_CLASS||T)-Date.now())/1000)),d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60),x=s%60;var e=document.getElementById('al-xt');if(e)e.textContent=s?'Starts in '+(d?d+'d ':'')+('0'+h).slice(-2)+':'+('0'+m).slice(-2)+':'+('0'+x).slice(-2):'We are live now';}
+function close(){o.classList.remove('on');}
+function show(){if(shown||ss('alx')||Date.now()-t0<6000)return;var r=F.getBoundingClientRect();if(r.top<window.innerHeight&&r.bottom>0&&document.activeElement&&F.contains(document.activeElement))return;shown=true;ss('alx','1');tk();setInterval(tk,1000);o.classList.add('on');}
+o.querySelector('.x').onclick=close;o.querySelector('.no').onclick=close;o.addEventListener('click',function(e){if(e.target===o)close();});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')close();});
+o.querySelector('.go').onclick=function(e){e.preventDefault();close();F.scrollIntoView({behavior:'smooth',block:'start'});setTimeout(function(){var i=F.querySelector('input');if(i)try{i.focus({preventScroll:true});}catch(_){}},700);};
+var t0=Date.now();
+document.addEventListener('mouseout',function(e){if(!e.relatedTarget&&e.clientY<=8)show();});
+var ly=window.scrollY,lt=Date.now();window.addEventListener('scroll',function(){var y=window.scrollY,n=Date.now(),v=(ly-y)/Math.max(1,n-lt);if(y>400&&v>1.6)show();ly=y;lt=n;},{passive:true});
+var idle;function rs(){clearTimeout(idle);idle=setTimeout(show,45000);}['touchstart','scroll','mousemove','keydown'].forEach(function(ev){window.addEventListener(ev,rs,{passive:true});});rs();
+var ot=document.title,fl;document.addEventListener('visibilitychange',function(){if(document.hidden){var a=0;fl=setInterval(function(){document.title=(a++%2)?ot:'⏰ Your free seat is waiting';},1500);}else{clearInterval(fl);document.title=ot;setTimeout(show,600);}});
+}
+if(document.readyState!=='loading')init();document.addEventListener('DOMContentLoaded',init);window.addEventListener('load',init);setTimeout(init,1500);})();</script>
+<style>
+.al .chips.alx3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:4px 0 30px;max-width:640px}
+.al .alc{position:relative;display:flex;flex-direction:column;gap:10px;padding:16px 16px 15px;border-radius:18px;background:linear-gradient(160deg,#3B1767,#250A41 70%) padding-box,linear-gradient(140deg,rgba(255,184,119,.75),rgba(255,184,119,.08) 45%,rgba(205,184,232,.35)) border-box;border:1px solid transparent;box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 16px 34px rgba(0,0,0,.28);backdrop-filter:blur(10px);overflow:hidden;opacity:0;transform:translateY(10px);animation:alcin .6s cubic-bezier(.2,.7,.2,1) forwards;transition:transform .25s,box-shadow .25s}
+.al .alc:nth-child(2){animation-delay:.12s}.al .alc:nth-child(3){animation-delay:.24s}
+.al .alc:hover{transform:translateY(-3px);box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 22px 44px rgba(0,0,0,.35),0 0 0 4px rgba(255,184,119,.07)}
+.al .alc:before{content:"";position:absolute;top:-40%;right:-30%;width:120px;height:120px;border-radius:50%;background:radial-gradient(circle,rgba(255,184,119,.22),transparent 70%);pointer-events:none}
+.al .alc .ic{width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:linear-gradient(145deg,#FFC995,#FF9F5A);box-shadow:0 8px 20px rgba(255,159,90,.35),inset 0 1px 0 rgba(255,255,255,.5);color:#2A0F4A;font:700 15px 'Space Grotesk',sans-serif;flex:none}
+.al .alc .ic svg{width:19px;height:19px}
+.al .alc b{display:block;color:#FFF6EE;font:700 16px/1.2 'Space Grotesk',sans-serif;letter-spacing:-.01em}
+.al .alc small{display:block;margin-top:4px;color:#CDB8E8;font:500 12.5px/1.35 Inter,sans-serif}
+.al .alc .lv{position:absolute;top:16px;right:16px;display:flex;align-items:center;gap:6px;font:700 10px 'Space Grotesk',sans-serif;letter-spacing:.16em;color:#FFB877}
+.al .alc .lv i{width:7px;height:7px;border-radius:50%;background:#FF6B4A;box-shadow:0 0 0 0 rgba(255,107,74,.7);animation:alpu2 1.4s infinite}
+@keyframes alpu2{0%{box-shadow:0 0 0 0 rgba(255,107,74,.7)}70%{box-shadow:0 0 0 8px rgba(255,107,74,0)}100%{box-shadow:0 0 0 0 rgba(255,107,74,0)}}
+@keyframes alcin{to{opacity:1;transform:none}}
+@media(max-width:640px){.al .chips.alx3{grid-template-columns:1fr;gap:10px}.al .alc{flex-direction:row;align-items:center;gap:14px;padding:13px 14px}.al .alc{padding:12px 14px}.al .alc .lv{position:static;display:inline-flex;margin-left:8px;vertical-align:2px}.al .alc b{display:flex;align-items:center}}
+@media(prefers-reduced-motion:reduce){.al .alc{animation:none;opacity:1;transform:none}}
+</style>
+<script>(function(){function cx(){var c=document.querySelector('.al .chips');if(!c||c.classList.contains('alx3'))return;c.classList.add('alx3');
+var ic={bolt:'<svg viewBox="0 0 24 24" fill="#2A0F4A"><path d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg>',star:'<svg viewBox="0 0 24 24" fill="#2A0F4A"><path d="M10 3.5l1.6 4.4 4.4 1.6-4.4 1.6L10 15.5l-1.6-4.4L4 9.5l4.4-1.6zM17.5 13l.9 2.4 2.4.9-2.4.9-.9 2.4-.9-2.4-2.4-.9 2.4-.9z"/></svg>'};
+c.innerHTML='<div class="alc"><span class="ic">'+ic.bolt+'</span><div><b>Live AI demo<span class="lv"><i></i>LIVE</span></b><small>Watch the whole system get built on screen</small></div></div>'+
+'<div class="alc"><span class="ic">$0</span><div><b>$0 ad budget path</b><small>Start free with organic content. Ads optional</small></div></div>'+
+'<div class="alc"><span class="ic">'+ic.star+'</span><div><b>Beginner friendly</b><small>No experience, product or tech skills</small></div></div>';}
+if(document.readyState!=='loading')cx();document.addEventListener('DOMContentLoaded',cx);window.addEventListener('load',cx);setTimeout(cx,1500);})();</script>
+<style>
+.al .card#al-form{position:relative;background:linear-gradient(180deg,#FFFDFA,#FFF8F1) padding-box,linear-gradient(150deg,#FFC995,rgba(255,184,119,.25) 40%,#CDB8E8) border-box!important;border:1.5px solid transparent!important;border-radius:26px!important;padding:26px 24px 14px!important;box-shadow:0 40px 90px rgba(10,2,22,.45),0 0 0 8px rgba(255,184,119,.06)!important;overflow:hidden}
+.al .card#al-form:before{content:"";position:absolute;top:-120px;right:-90px;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,rgba(255,184,119,.28),transparent 70%);pointer-events:none}
+.al .card .alfh{position:relative;display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border-radius:99px;background:#2A0F4A;color:#FFB877;font:700 10.5px 'Space Grotesk',sans-serif;letter-spacing:.16em;text-transform:uppercase;margin-bottom:16px}
+.al .card .alfh i{width:7px;height:7px;border-radius:50%;background:#FF6B4A;animation:alpu2 1.4s infinite}
+.al .card#al-form h3{position:relative;font:700 32px/1.05 'Space Grotesk',sans-serif!important;letter-spacing:-.035em!important;color:#2A0F4A!important;margin:0 0 10px!important}
+.al .card#al-form h3 span{font-family:'Instrument Serif',Georgia,serif;font-style:italic;font-weight:400;font-size:1.14em;letter-spacing:-.01em;background:linear-gradient(120deg,#FF9A52,#E0702A);-webkit-background-clip:text;background-clip:text;color:transparent}
+.al .card#al-form>p{position:relative;font:500 14.5px/1.5 Inter,sans-serif!important;color:#6B5A80!important;margin:0 0 6px!important}
+.al .card .alfm{display:flex;flex-wrap:wrap;gap:8px 14px;margin:12px 0 4px;padding-bottom:16px;border-bottom:1px solid #F0E3D5}
+.al .card .alfm span{display:inline-flex;align-items:center;gap:6px;font:600 12.5px Inter,sans-serif;color:#2A0F4A}
+.al .card .alfm svg{width:15px;height:15px;flex:none}
+.al .card#al-form iframe{margin-top:10px}
+.al .card .alft{display:flex;align-items:center;justify-content:center;gap:8px;margin:2px 0 6px;font:500 12px Inter,sans-serif;color:#9C86B8}
+.al .card .alft svg{width:13px;height:13px}
+@media(max-width:640px){.al .card#al-form{padding:22px 16px 10px!important;border-radius:22px!important}.al .card#al-form h3{font-size:28px!important}}
+</style>
+<script>(function(){function cf(){var c=document.querySelector('.al .card#al-form');if(!c||c.getAttribute('data-alf'))return;c.setAttribute('data-alf','1');var h=c.querySelector('h3'),p=c.querySelector('p'),f=c.querySelector('iframe');
+var ck='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#FFB877"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#2A0F4A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+var b=document.createElement('div');b.className='alfh';b.innerHTML='<i></i>Free &middot; Live <span data-al-date="short">Wed Dec 9</span> &middot; 8PM ET';c.insertBefore(b,h);if(window.AL_PAINT)window.AL_PAINT();
+if(h)h.innerHTML='Save your <span>free seat</span>';
+if(p){p.textContent='Takes 20 seconds. Your private join link goes straight to your phone and inbox.';var m=document.createElement('div');m.className='alfm';m.innerHTML='<span>'+ck+'100% free</span><span>'+ck+'Live AI demo</span><span>'+ck+'Live-only bonus</span>';p.parentNode.insertBefore(m,p.nextSibling);}
+if(f){var t=document.createElement('div');t.className='alft';t.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="#9C86B8" stroke-width="2.2" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Your info stays private. No spam, ever.';f.parentNode.insertBefore(t,f.nextSibling);}}
+if(document.readyState!=='loading')cf();document.addEventListener('DOMContentLoaded',cf);window.addEventListener('load',cf);setTimeout(cf,1500);})();</script>
+<style>
+.al .card.alsv{position:relative;background:linear-gradient(180deg,#FFFDFA,#FFF8F1) padding-box,linear-gradient(150deg,#FFC995,rgba(255,184,119,.25) 40%,#CDB8E8) border-box!important;border:1.5px solid transparent!important;border-radius:26px!important;padding:22px 20px 10px!important;box-shadow:0 40px 90px rgba(10,2,22,.45),0 0 0 8px rgba(255,184,119,.06)!important;overflow:hidden}
+.al .card.alsv:before{content:"";position:absolute;top:-120px;right:-90px;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,rgba(255,184,119,.26),transparent 70%);pointer-events:none}
+.al .card.alsv .alsvh{position:relative;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:0 4px 16px;margin-bottom:6px;border-bottom:1px solid #F0E3D5}
+.al .card.alsv .alsvh .t{display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border-radius:99px;background:#2A0F4A;color:#FFB877;font:700 10.5px 'Space Grotesk',sans-serif;letter-spacing:.16em;text-transform:uppercase}
+.al .card.alsv .alsvh .t i{width:7px;height:7px;border-radius:50%;background:#FF6B4A;animation:alpu2 1.4s infinite}
+.al .card.alsv .alsvh .g{display:inline-flex;align-items:center;gap:7px;font:600 12.5px Inter,sans-serif;color:#6B4E8F}
+.al .card.alsv .alsvh .g svg{width:16px;height:16px}
+.al .card.alsv iframe{position:relative;background:transparent}
+.al .note{font-family:Inter,sans-serif}
+@media(max-width:640px){.al .card.alsv{padding:18px 12px 8px!important;border-radius:22px!important}}
+</style>
+<script>(function(){function sv(){var f=document.querySelector('.al .card iframe[src*="/widget/survey/"]');if(!f)return;var c=f.closest('.card');if(!c||c.classList.contains('alsv'))return;c.classList.add('alsv');var h=document.createElement('div');h.className='alsvh';h.innerHTML='<span class="t"><i></i>7 questions &middot; ~60 sec</span><span class="g"><svg viewBox="0 0 24 24" fill="#FFB877"><path d="M12 2l2.4 5.6L20 9l-4.4 3.9L17 19l-5-3-5 3 1.4-6.1L4 9l5.6-1.4z"/></svg>Unlocks your matching bonus</span>';c.insertBefore(h,c.firstChild);}
+if(document.readyState!=='loading')sv();document.addEventListener('DOMContentLoaded',sv);window.addEventListener('load',sv);setTimeout(sv,1500);})();</script>
+<!-- AL: $17 Prompt Pack checkout + mini course player -->
+<script>(function(){
+var PP='https://whop.com/checkout/plan_y9xgSWk4oQoWo/';
+function pp(){if(!/\/prompt-pack/.test(location.pathname))return;document.querySelectorAll('a.btn').forEach(function(a){if(/prompt pack/i.test(a.textContent)&&a.getAttribute('href')!==PP){a.setAttribute('href',PP);a.removeAttribute('target');}});}
+document.addEventListener('click',function(e){if(!/\/prompt-pack/.test(location.pathname))return;var a=e.target.closest&&e.target.closest('a.btn');if(a&&/prompt pack/i.test(a.textContent)){e.preventDefault();e.stopPropagation();location.href=PP;}},true);
+/* ---- Mini course: paste each new video URL into "u" and it goes live ---- */
+var VIDS=[
+{t:'The Form That Pays You',d:'4:16',u:'https://assets.cdn.filesafe.space/REQwBsCwXqc6VaIckc83/media/6af25e39169f2204a59ec6b0.mp4',p:'https://assets.cdn.filesafe.space/REQwBsCwXqc6VaIckc83/media/6af25e39169f2204a59ec6bc.jpg'},
+{t:'Where The Money Comes From',d:'2:23',u:'https://files.leadconnectorhq.com/file/6af37a2a923b4bc10963bc2d/ala-mini-course-video-2-where-the-money-comes-from.mp4',p:'https://files.leadconnectorhq.com/file/6af37a2a512d2edab6830c79/ala-video-2-poster.jpg'},
+{t:'Why AI Changes Everything',d:'2:43',u:'https://files.leadconnectorhq.com/file/6af37a2a1c208a123b4a4ffe/ala-mini-course-video-3-why-ai-changes-everything.mp4',p:'https://files.leadconnectorhq.com/file/6af37a2a1141542bb4824a52/ala-video-3-poster.jpg'},
+{t:'The Honest Answers',d:'3:54',u:'https://files.leadconnectorhq.com/file/6af3cd22fbdd54a827a7df5b/ala-mini-course-video-4-the-honest-answers.mp4',p:'https://files.leadconnectorhq.com/file/6af3cd22fbdd54a827a7df5a/ala-video-4-poster.jpg'},
+{t:'What Happens Wednesday',d:'2:00',u:'https://files.leadconnectorhq.com/file/6af3cd21fbdd54a827a7df54/ala-mini-course-video-5-what-happens-wednesday.mp4',p:'https://files.leadconnectorhq.com/file/6af3cd221141542bb48b2242/ala-video-5-poster.jpg'}];
+function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}}
+function mc(){var box=document.getElementById('al-vids');if(!box||box.getAttribute('data-mc'))return;box.setAttribute('data-mc','1');
+var st=document.createElement('style');st.textContent='.almc{margin:18px 0 14px;border-radius:18px;overflow:hidden;background:#140726;box-shadow:0 24px 60px rgba(42,15,74,.28),0 0 0 1px rgba(255,184,119,.25);position:relative}.almc video{display:block;width:100%;aspect-ratio:16/9;background:#140726;object-fit:contain}.almc .cap{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;background:linear-gradient(135deg,#2A0F4A,#3B1766);color:#fff;font:600 14px Inter,Arial,sans-serif}.almc .cap .alt{display:block!important;flex:1;min-width:0}.almc .cap .alt b,.almc .cap .alt em{display:block!important;width:auto!important;height:auto!important;background:none!important;border:0!important;padding:0!important;font-style:normal!important}.almc .cap .alt em{color:#fff!important;font:600 15px Inter,Arial,sans-serif!important;line-height:1.3!important}.almc .cap .alnum{font-style:normal!important;display:inline!important;background:none!important;color:inherit!important;width:auto!important;height:auto!important}@media(max-width:560px){.almc .cap{flex-direction:column;align-items:stretch}.almc .nx{width:100%}}.almc .cap b{margin:0 0 4px!important;font-family:"Space Grotesk",sans-serif;font-weight:700;color:#FFB877;letter-spacing:.14em;font-size:11px;margin-right:8px}.almc .nx{background:linear-gradient(135deg,#FFCB97,#FF9A52);color:#2A0F4A;border:0;border-radius:10px;padding:8px 14px;font:700 13px "Space Grotesk",sans-serif;cursor:pointer;white-space:nowrap}.almc .nx[disabled]{opacity:.45;cursor:default}#al-vids a.on{border-color:#FFB877!important;background:linear-gradient(135deg,#FFF6EC,#FFEEDD)!important}#al-vids a.live{cursor:pointer}#al-vids a.live em{color:#E07A2E!important;font-style:normal;font-weight:700}#al-vids a.done em{color:#2E9E6A!important}';document.head.appendChild(st);
+var w=document.createElement('div');w.className='almc';w.innerHTML='<video controls playsinline preload="metadata"></video><div class="cap"><span class="alt"><b>VIDEO <i class="alnum">1</i> OF 5</b><em class="tt"></em></span><button class="nx" type="button">Next video →</button></div>';box.parentNode.insertBefore(w,box);
+var v=w.querySelector('video'),links=box.querySelectorAll('a'),cur=0;
+function live(i){return VIDS[i]&&VIDS[i].u&&VIDS[i].u.indexOf('__')!==0}
+function paint(){links.forEach(function(a,i){var x=VIDS[i];if(!x)return;var em=a.querySelector('em');a.classList.toggle('on',i===cur);if(live(i)){a.classList.add('live');var tn=a.childNodes;for(var k=0;k<tn.length;k++){if(tn[k].nodeType===3&&tn[k].textContent.trim()){tn[k].textContent=x.t;break}}if(em)em.textContent=ls('alv'+i)?'✓ Watched':(i===cur?'▶ Now playing':'▶ Watch'+(x.d?' · '+x.d:''));a.classList.toggle('done',!!ls('alv'+i)&&i!==cur);}else if(em){em.textContent='Coming soon';}});
+var nxt=-1;for(var j=cur+1;j<VIDS.length;j++){if(live(j)){nxt=j;break}}var b=w.querySelector('.nx');b.disabled=nxt<0;b.textContent=nxt<0?'All 5 watched — see you Wednesday':'Next video →';b.onclick=function(){if(nxt>=0)load(nxt,true)};}
+function load(i,play){if(!live(i))return;cur=i;var x=VIDS[i];v.src=x.u;if(x.p&&x.p.indexOf('__')!==0)v.poster=x.p;w.querySelector('.alnum').textContent=i+1;w.querySelector('.tt').textContent=x.t;paint();if(play){v.play().catch(function(){});w.scrollIntoView({behavior:'smooth',block:'center'})}}
+links.forEach(function(a,i){a.addEventListener('click',function(e){e.preventDefault();if(live(i))load(i,true)})});
+v.addEventListener('timeupdate',function(){if(v.duration&&v.currentTime/v.duration>.9&&!ls('alv'+cur)){ls('alv'+cur,'1');paint()}});
+v.addEventListener('ended',function(){for(var j=cur+1;j<VIDS.length;j++){if(live(j)){load(j,true);return}}});
+var first=0;for(var i=0;i<VIDS.length;i++){if(live(i)&&!ls('alv'+i)){first=i;break}}if(!live(first))first=0;
+if(!live(0)){w.style.display='none';return}load(first,false);}
+function run(){pp();mc()}
+if(document.readyState!=='loading')run();document.addEventListener('DOMContentLoaded',run);window.addEventListener('load',run);setTimeout(run,1500);setTimeout(run,3500);
+})();</script>
+
+<!-- AL: legal pages + footer links -->
+<script>(function(){var P="<style>.alg{max-width:760px;margin:0 auto;padding:56px 22px 80px;font-family:Inter,Arial,sans-serif;color:#2A0F4A;line-height:1.65;font-size:16px}.alg h1{font-family:'Space Grotesk',Arial,sans-serif;font-size:38px;letter-spacing:-.02em;margin:0 0 6px}.alg .d{color:#7A6A8C;font-size:14px;margin:0 0 28px}.alg h2{font-family:'Space Grotesk',Arial,sans-serif;font-size:19px;margin:28px 0 6px}.alg a{color:#B5541C}.alg .top{display:flex;align-items:center;gap:10px;margin-bottom:34px;font-family:'Space Grotesk',Arial,sans-serif;font-weight:700}.alg .top span{width:34px;height:34px;border-radius:9px;background:#4B1C7A;display:inline-flex;align-items:center;justify-content:center;color:#FFB877}.alg .f{margin-top:44px;padding-top:18px;border-top:1px solid #EADCCB;font-size:13px;color:#7A6A8C}</style><link href=\"https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@700&family=Inter:wght@400;600&display=swap\" rel=\"stylesheet\"><div class=\"alg\"><div class=\"top\"><span>&#8593;</span>Affiliate Launchpad</div><h1>Privacy Policy</h1><p class=\"d\">Affiliate Launchpad LLC &middot; Last updated: November 10, 2026</p>\n<p>Affiliate Launchpad LLC (\"Affiliate Launchpad,\" \"we,\" \"us\") runs https://class.affiliate-launchpad.com. This policy explains what we collect and how we use it.</p>\n<h2>Information we collect</h2><p>Your name, email address and phone number when you register for a class, book a call, take a survey or buy a product. We also collect basic site data (browser, pages visited) through cookies and analytics.</p>\n<h2>How we use it</h2><p>To register you for classes, send reminders and join links, deliver what you bought, answer support questions and, if you opt in, send updates about our own courses and offers.</p>\n<h2>SMS / text messaging</h2><p>If you check an SMS consent box, we text the number you gave us. Message frequency varies. Message and data rates may apply. Reply HELP for help or STOP to opt out at any time. Consent to receive texts is never a condition of purchase or registration.</p>\n<h2>No sharing of mobile information</h2><p>No mobile information will be shared with third parties or affiliates for marketing or promotional purposes. Information sharing with subcontractors that support our services, such as customer service and message delivery providers, is permitted. All other categories in this policy exclude text messaging originator opt-in data and consent; this information will not be shared with any third parties.</p>\n<h2>Other sharing</h2><p>We use service providers to run our business (CRM, email and SMS delivery, payment processing, video hosting). They may only use your data to provide services to us. We do not sell your personal information.</p>\n<h2>Your choices</h2><p>Unsubscribe from emails with the link in any email. Stop texts by replying STOP. Ask us to access, correct or delete your data at <a href=\"mailto:Karl@affiliate-launchpad.com\">Karl@affiliate-launchpad.com</a>.</p>\n<h2>Security</h2><p>We use reasonable safeguards, but no system is 100% secure.</p>\n<h2>Children</h2><p>Our services are for adults 18+. We do not knowingly collect data from children under 13.</p>\n<h2>Changes</h2><p>We may update this policy and will post the new date above.</p>\n<h2>Contact</h2><p>Affiliate Launchpad LLC, 2506 Red Oak Dr, Plainfield, IL 60586 &middot; <a href=\"mailto:Karl@affiliate-launchpad.com\">Karl@affiliate-launchpad.com</a></p><div class=\"f\">&copy; 2026 Affiliate Launchpad LLC &middot; <a href=\"https://class.affiliate-launchpad.com/privacy-policy\">Privacy Policy</a> &middot; <a href=\"https://class.affiliate-launchpad.com/terms\">Terms</a> &middot; <a href=\"https://class.affiliate-launchpad.com/free-class\">Free class</a></div></div>",T="<style>.alg{max-width:760px;margin:0 auto;padding:56px 22px 80px;font-family:Inter,Arial,sans-serif;color:#2A0F4A;line-height:1.65;font-size:16px}.alg h1{font-family:'Space Grotesk',Arial,sans-serif;font-size:38px;letter-spacing:-.02em;margin:0 0 6px}.alg .d{color:#7A6A8C;font-size:14px;margin:0 0 28px}.alg h2{font-family:'Space Grotesk',Arial,sans-serif;font-size:19px;margin:28px 0 6px}.alg a{color:#B5541C}.alg .top{display:flex;align-items:center;gap:10px;margin-bottom:34px;font-family:'Space Grotesk',Arial,sans-serif;font-weight:700}.alg .top span{width:34px;height:34px;border-radius:9px;background:#4B1C7A;display:inline-flex;align-items:center;justify-content:center;color:#FFB877}.alg .f{margin-top:44px;padding-top:18px;border-top:1px solid #EADCCB;font-size:13px;color:#7A6A8C}</style><link href=\"https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@700&family=Inter:wght@400;600&display=swap\" rel=\"stylesheet\"><div class=\"alg\"><div class=\"top\"><span>&#8593;</span>Affiliate Launchpad</div><h1>Terms &amp; Conditions</h1><p class=\"d\">Affiliate Launchpad LLC &middot; Last updated: November 10, 2026</p>\n<p>By using https://class.affiliate-launchpad.com or joining our classes, you agree to these terms.</p>\n<h2>Education only</h2><p>Our classes and products teach digital marketing. Results vary and are not typical. We do not guarantee any income. Your results depend on your effort, skills and market conditions.</p>\n<h2>Purchases</h2><p>Prices and refund terms are shown at checkout. Payments are processed by our payment providers.</p>\n<h2>SMS Terms</h2><ol>\n<li><b>Program:</b> Affiliate Launchpad texts. Non-marketing texts cover class registration, reminders, join links, replays and support. If you check the separate marketing box, we also text updates and offers for our own courses.</li>\n<li><b>Opt-in:</b> You join by checking an SMS consent box on our form. Consent is optional and not required to register or buy.</li>\n<li><b>Opt-out:</b> Reply <b>STOP</b> at any time. We'll send one confirmation, then no more texts. Reply <b>START</b> to rejoin.</li>\n<li><b>Help:</b> Reply <b>HELP</b> or email <a href=\"mailto:Karl@affiliate-launchpad.com\">Karl@affiliate-launchpad.com</a>.</li>\n<li><b>Frequency:</b> Message frequency varies.</li>\n<li><b>Cost:</b> Message and data rates may apply.</li>\n<li><b>Carriers:</b> Carriers are not liable for delayed or undelivered messages.</li>\n<li><b>Privacy:</b> See our <a href=\"https://class.affiliate-launchpad.com/privacy-policy\">Privacy Policy</a>. We never share or sell your mobile number or SMS consent.</li></ol>\n<h2>Contact</h2><p>Affiliate Launchpad LLC, 2506 Red Oak Dr, Plainfield, IL 60586 &middot; <a href=\"mailto:Karl@affiliate-launchpad.com\">Karl@affiliate-launchpad.com</a></p><div class=\"f\">&copy; 2026 Affiliate Launchpad LLC &middot; <a href=\"https://class.affiliate-launchpad.com/privacy-policy\">Privacy Policy</a> &middot; <a href=\"https://class.affiliate-launchpad.com/terms\">Terms</a> &middot; <a href=\"https://class.affiliate-launchpad.com/free-class\">Free class</a></div></div>";
+function lg(){var p=location.pathname;var h=/^\/privacy-policy/.test(p)?P:(/^\/terms/.test(p)?T:null);
+if(h&&!document.getElementById('al-legal')){var w=document.createElement('div');w.id='al-legal';w.innerHTML=h;document.body.style.background='#FFF6EE';var tgt=document.querySelector('#__nuxt')||document.body;tgt.insertBefore(w,tgt.firstChild);document.title=(/privacy/.test(p)?'Privacy Policy':'Terms & Conditions')+' | Affiliate Launchpad';}
+document.querySelectorAll('a').forEach(function(a){var t=(a.textContent||'').trim().toLowerCase();var hr=a.getAttribute('href')||'';if(hr==='#'||hr===''||/example\.com/.test(hr)){if(t.indexOf('privacy')===0)a.setAttribute('href','/privacy-policy');else if(t.indexOf('terms')===0)a.setAttribute('href','/terms');}});}
+if(document.readyState!=='loading')lg();document.addEventListener('DOMContentLoaded',lg);window.addEventListener('load',lg);setTimeout(lg,1500);setTimeout(lg,3500);})();</script>
+
+<!-- AL: class date + join link + calendar + live mode (v2, reads window.AL_CLASS from the header code) -->
+<script>(function(){var LIVE='https://class.affiliate-launchpad.com/live',TITLE='Affiliate Launchpad Free Live Class',MIN=90;
+var D='Free live class with Karl: how to get paid per lead using AI. Join on Zoom: '+LIVE+' . Results vary and are not typical.';
+function C(){return window.AL_CLASS||Date.UTC(2026,11,10,1,0,0);}
+function ST(){var n=Date.now(),t=C();return n<t?'pre':(n<t+MIN*6e4?'live':'post');}
+function z(t){return new Date(t).toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'');}
+function label(){return (window.AL_LABEL&&window.AL_LABEL.mid)||new Date(C()).toLocaleDateString('en-US',{timeZone:'America/New_York',weekday:'long',month:'short',day:'numeric'});}
+function ics(){var S=C(),E=S+MIN*6e4,k=z(S).slice(0,8);return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Affiliate Launchpad//Class//EN','METHOD:PUBLISH','BEGIN:VEVENT','UID:al-class-'+k+'@affiliate-launchpad.com','DTSTAMP:'+z(Date.now()),'DTSTART:'+z(S),'DTEND:'+z(E),'SUMMARY:'+TITLE,'DESCRIPTION:'+D.replace(/,/g,'\\,'),'LOCATION:'+LIVE,'URL:'+LIVE,'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Class starts in 1 hour','TRIGGER:-PT1H','END:VALARM','BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Class starts in 10 minutes','TRIGGER:-PT10M','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');}
+function fix(){var S=C(),E=S+MIN*6e4;
+ document.querySelectorAll('.when').forEach(function(w){var c=w.children;if(c[0])c[0].textContent=label();if(c[1])c[1].textContent='8:00 PM Eastern';if(c[2])c[2].textContent='Live on Zoom';
+  if(!document.getElementById('al-join')){var j=document.createElement('div');j.id='al-join';j.style.cssText='margin:12px auto 0;font:600 14px Inter,Arial,sans-serif;color:inherit;opacity:.9;text-align:center';j.innerHTML='Your join link: <a href="'+LIVE+'" style="color:#FF9A52;font-weight:700">class.affiliate-launchpad.com/live</a>';w.parentNode.insertBefore(j,w.nextSibling);}});
+ document.querySelectorAll('a').forEach(function(a){var t=(a.textContent||'').toLowerCase();
+  if(/google/.test(t)){a.href='https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(TITLE)+'&dates='+z(S)+'/'+z(E)+'&details='+encodeURIComponent(D)+'&location='+encodeURIComponent(LIVE);a.target='_blank';a.rel='noopener';}
+  else if(/outlook/.test(t)){a.href='https://outlook.live.com/calendar/0/deeplink/compose?subject='+encodeURIComponent(TITLE)+'&startdt='+new Date(S).toISOString()+'&enddt='+new Date(E).toISOString()+'&body='+encodeURIComponent(D)+'&location='+encodeURIComponent(LIVE)+'&path=%2Fcalendar%2Faction%2Fcompose&rru=addevent';a.target='_blank';a.rel='noopener';}});}
+document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a');if(!a)return;var t=(a.textContent||'').toLowerCase();if(/apple|iphone/.test(t)){e.preventDefault();e.stopImmediatePropagation();var b=new Blob([ics()],{type:'text/calendar'});var u=URL.createObjectURL(b);var x=document.createElement('a');x.href=u;x.download='affiliate-launchpad-class.ics';document.body.appendChild(x);x.click();setTimeout(function(){x.remove();URL.revokeObjectURL(u)},1000)}},true);
+var reg=function(){return !!document.getElementById('al-form');};
+function live(){var st=ST();
+ /* registration page: change the countdown label, keep the form */
+ var lab=document.querySelector('.alcd .lab');if(lab){var want=st==='live'?'We are live right now':(reg()?'Class starts in':'We go live in');if(lab.textContent!==want)lab.textContent=want;}
+ if(st!=='live')return;
+ /* every other funnel page: swap the countdown for a big Join button + top bar */
+ if(!reg()){document.querySelectorAll('.count').forEach(function(c){if(c.getAttribute('data-live'))return;c.setAttribute('data-live','1');c.style.display='block';c.innerHTML='<a href="'+LIVE+'" style="display:block;text-align:center;background:#FFB877;color:#2A0F4A;font:700 19px \'Space Grotesk\',Arial,sans-serif;padding:18px 22px;border-radius:14px;text-decoration:none;box-shadow:0 14px 34px rgba(255,184,119,.35)">We are LIVE now. Join the class &rarr;</a>';});}
+ if(!document.getElementById('al-livebar')&&!reg()){var b=document.createElement('a');b.id='al-livebar';b.href=LIVE;b.style.cssText='position:fixed;top:0;left:0;right:0;z-index:99998;display:block;text-align:center;background:#FF6B4A;color:#fff;font:700 15px Inter,Arial,sans-serif;padding:12px 10px;text-decoration:none';b.innerHTML='&#9679; We are live on Zoom right now. Tap to join &rarr;';document.body.appendChild(b);}}
+function cd(){var d=document.getElementById('al-d');live();if(!d)return;var s=Math.floor(Math.max(0,C()-Date.now())/1e3);d.textContent=Math.floor(s/86400);var h=document.getElementById('al-h'),m=document.getElementById('al-m'),q=document.getElementById('al-s');if(h)h.textContent=Math.floor(s%86400/3600);if(m)m.textContent=Math.floor(s%3600/60);if(q)q.textContent=s%60;}
+function run(){fix();cd();}if(document.readyState!=='loading')run();document.addEventListener('DOMContentLoaded',run);window.addEventListener('load',run);setTimeout(run,1500);setTimeout(run,3500);setInterval(cd,500);})();</script>
