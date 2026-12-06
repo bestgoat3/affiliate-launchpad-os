@@ -434,6 +434,7 @@ language sql stable security definer set search_path = public as $$
       count(*) filter (where l.kind = 'commission' and not l.sync_adj and l.status <> 'reversed') as conv
     from partners p
     left join ledger l on l.partner_id = p.id and l.occurred_at >= (date_trunc('month', now() at time zone report_tz()) at time zone report_tz()) and l.occurred_at < posted_cutoff()
+      and (not l.is_demo or p.is_demo) -- the owner's outside income (is_demo rows on a real partner) never ranks
     where (p.leaderboard_opt_in or p.id = app_partner_id()) and p.status = 'active'
       and p.is_demo = (select is_demo from partners where id = app_partner_id())
     group by p.id

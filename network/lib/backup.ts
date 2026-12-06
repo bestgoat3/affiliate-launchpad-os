@@ -117,12 +117,12 @@ export async function buildCreatorLedger(now = new Date()): Promise<CreatorLedge
         count(*) filter (where l.kind='commission' and ${live} and l.occurred_at >= ${W.day} and l.occurred_at < ${W.tomorrow})::int conv_today,
         count(*) filter (where l.kind='commission' and ${live} and l.occurred_at >= ${W.month} and l.occurred_at < ${W.tomorrow})::int conv_mtd,
         count(*) filter (where l.kind='commission' and ${live})::int conv_lifetime
-      from ledger l where l.partner_id=p.id and l.occurred_at < $1::timestamptz) e on true
+      from ledger l where l.partner_id=p.id and not l.is_demo and l.occurred_at < $1::timestamptz) e on true
     left join lateral (select
         count(*) filter (where k.ts >= ${W.day} and k.ts < ${W.tomorrow})::int clicks_today,
         count(*) filter (where k.ts >= ${W.month} and k.ts < ${W.tomorrow})::int clicks_mtd,
         count(*)::int clicks_lifetime
-      from clicks k where k.partner_id=p.id and not k.is_bot and k.ts < $1::timestamptz) c on true
+      from clicks k where k.partner_id=p.id and not k.is_bot and not k.is_demo and k.ts < $1::timestamptz) c on true
     where not p.is_demo
     order by e.net_lifetime desc nulls last, p.display_name`, [now.toISOString()]);
   const next = nextPayoutDate(now, tz);

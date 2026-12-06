@@ -102,7 +102,7 @@ export async function dailyFeedCsv(): Promise<string> {
   const conv = new Map<string, number>();
   if (missing.length) {
     const rows = await q<{ bid: string; pid: string; n: number }>(`select b.id bid, l.partner_id pid, count(*)::int n
-      from backups b join ledger l on l.kind = 'commission' and l.status <> 'reversed' and l.occurred_at < b.taken_at
+      from backups b join ledger l on l.kind = 'commission' and l.status <> 'reversed' and not l.is_demo and l.occurred_at < b.taken_at
         and l.occurred_at >= (date_trunc('day', b.taken_at at time zone coalesce(nullif(b.data->>'report_tz',''), report_tz())) at time zone coalesce(nullif(b.data->>'report_tz',''), report_tz()))
       where b.id = any($1::uuid[]) group by 1, 2`, [missing]);
     for (const r of rows) conv.set(`${r.bid}:${r.pid}`, r.n);
