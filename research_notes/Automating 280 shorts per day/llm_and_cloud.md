@@ -112,7 +112,6 @@ Self-hosting Whisper for 23 audio-hours/day plus rendering 280 clips on serverle
 **AWS**
 - MediaConvert Basic tier pricing per normalized minute depends on output resolution, codec and frame rate. Rates start at $0.0075/min (lowest tier), with volume discounts for more minutes — [AWS MediaConvert pricing](https://aws.amazon.com/mediaconvert/pricing); [AWS M&E blog: tiered pricing](https://aws.amazon.com/blogs/media/optimize-costs-with-tiered-pricing-in-aws-elemental-mediaconvert)
 - In an AWS reference solution, a 60-minute 1080p AVC 30 fps job costs $4.23 in MediaConvert (multi-output adaptive bitrate (ABR) ladder, so not comparable to a single output) — [AWS Video on Demand solution cost](https://docs.aws.amazon.com/solutions/latest/video-on-demand-on-aws/cost.html)
-- Lambda: $0.20 per million requests — [AWS MediaConvert/Lambda search results]. The per-GB-second price was not retrieved (see Gaps).
 
 ### Inferences
 **Daily compute estimate (my estimate):**
@@ -206,10 +205,10 @@ Monthly cost at 700 audio-hours (23.3 h/day):
 
 ---
 
-## Rough all-in monthly cost (assumption-laden roll-up for the report writer)
+### Inferences: rough all-in monthly cost (assumption-laden roll-up across all sections)
 - LLM editorial (Sonnet 5.5, cached, 1–2 passes): ~$110–450 (Haiku 5.5: ~$10–30; Opus 5.5 batch: ~$225–450)
 - Vision QC (Haiku–Sonnet): ~$5–90
 - Transcription: ~$28 (Groq) to ~$180 (Deepgram)
 - Render compute (serverless CPU/GPU): ~$100–250
 - Storage (R2, 30-day retention): ~$40–110
-- **Total: roughly $300–1,000/month (~$1–3.50 per 280-video day... i.e., about $0.04–0.12 per finished short)**, excluding developer time, failures/retries, and any human review.
+- **Total: roughly $300–1,000/month (~$10–33/day, about $0.04–0.12 per finished short across ~8,400 shorts/month)**, excluding developer time, failures/retries, and any human review.
