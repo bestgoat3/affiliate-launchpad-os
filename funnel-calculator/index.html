@@ -138,6 +138,9 @@ const F=[
   ['planP','Plan payment (×2)','',247,'$',1],
   ['plan','Choose the plan','of buyers',40,'%',1],
   ['def','Miss 2nd payment','of plan buyers',12,'%',1]]},
+ {g:'Backend upsell',items:[
+  ['up','Backend upsell take rate','of all registrants, via replay + follow-up',4,'%',.5],
+  ['upP','Backend upsell price','',197,'$',1]]},
  {g:'$3.6K calls',items:[
   ['apply','Book a call','of live attendees',10,'%',1],
   ['held','Calls that happen','of booked',70,'%',1],
@@ -149,9 +152,9 @@ const F=[
   ['cost','Monthly costs','tools, setter, team',1500,'$',100]]}
 ];
 const P={
- low:{cr:.5,reply:25,reg:30,kit:5,bump:25,show:25,conv:6,plan:45,def:15,apply:5,held:60,close:20,refund:10},
- base:{cr:1,reply:35,reg:40,kit:8,bump:30,show:30,conv:10,plan:40,def:12,apply:10,held:70,close:30,refund:7},
- high:{cr:2,reply:45,reg:50,kit:12,bump:40,show:40,conv:12,plan:35,def:10,apply:15,held:80,close:35,refund:5}
+ low:{cr:.5,reply:25,reg:30,kit:5,bump:25,show:25,conv:6,plan:45,def:15,apply:5,held:60,close:20,refund:10,up:2},
+ base:{cr:1,reply:35,reg:40,kit:8,bump:30,show:30,conv:10,plan:40,def:12,apply:10,held:70,close:30,refund:7,up:4},
+ high:{cr:2,reply:45,reg:50,kit:12,bump:40,show:40,conv:12,plan:35,def:10,apply:15,held:80,close:35,refund:5,up:6}
 };
 const D={};F.forEach(g=>g.items.forEach(i=>D[i[0]]=i[3]));
 let S={...D};
@@ -172,12 +175,13 @@ function calc(v){
  const att=regs*p('show'),midS=att*p('conv');
  const midAvg=(1-p('plan'))*v.midP+p('plan')*(v.planP+v.planP*(1-p('def')));
  const midR=midS*midAvg;
+ const upS=regs*p('up'),upR=upS*v.upP;
  const apps=att*p('apply'),held=apps*p('held'),htS=held*p('close'),htR=htS*v.htP;
- const gross=kitR+bumpR+midR+htR,ref=gross*p('refund'),com=htR*(1-p('refund'))*p('comm');
+ const gross=kitR+bumpR+midR+upR+htR,ref=gross*p('refund'),com=htR*(1-p('refund'))*p('comm');
  const net=gross-ref-com-v.cost;
- return {comments,replies,regs,kitB,kitR,bumpB,bumpR,att,midS,midAvg,midR,apps,held,htS,htR,gross,ref,com,net};
+ return {upS,upR,comments,replies,regs,kitB,kitR,bumpB,bumpR,att,midS,midAvg,midR,apps,held,htS,htR,gross,ref,com,net};
 }
-const COLS=[['kitR','$27 kit','#e8a0a6'],['bumpR','$17 tool','#d9707a'],['midR','$397 offer','var(--blue)'],['htR','$3.6K calls','var(--red)']];
+const COLS=[['kitR','$27 kit','#e8a0a6'],['bumpR','$17 tool','#d9707a'],['midR','$397 offer','var(--blue)'],['upR','Backend upsell','#6f93c4'],['htR','$3.6K calls','var(--red)']];
 
 function render(){
  for(const k in S){const el=$('f-'+k);if(el&&document.activeElement!==el)el.value=S[k]}
@@ -188,14 +192,14 @@ function render(){
  $('legend').innerHTML=COLS.map(([k,l,c])=>`<span><em style="background:${c}"></em>${l} ${money(r[k])}</span>`).join('');
  $('figs').innerHTML=[['Gross sales',money(r.gross)],['Refunds + commission',money(r.ref+r.com)],['Per class registrant',money(r.regs?r.gross/r.regs:0)],['Per 1,000 views',money(S.views?r.gross/S.views*1000:0)],['Registrants',num(r.regs)],['High-ticket sales',r.htS.toFixed(1)]]
   .map(([a,b])=>`<div><span class="k">${a}</span><b>${b}</b></div>`).join('');
- const st=[['Views',S.views,null,0],['Comments',r.comments,S.cr,0],['Reply in DMs',r.replies,S.reply,0],['Register for class',r.regs,S.reg,0],['Show up live',r.att,S.show,0],['Buy $397',r.midS,S.conv,1],['Book a call',r.apps,S.apply,0],['Calls held',r.held,S.held,0],['Buy $3.6K',r.htS,S.close,1]];
+ const st=[['Views',S.views,null,0],['Comments',r.comments,S.cr,0],['Reply in DMs',r.replies,S.reply,0],['Register for class',r.regs,S.reg,0],['Show up live',r.att,S.show,0],['Buy $397',r.midS,S.conv,1],['Buy backend upsell',r.upS,S.up,1],['Book a call',r.apps,S.apply,0],['Calls held',r.held,S.held,0],['Buy $3.6K',r.htS,S.close,1]];
  const mx=Math.log10(Math.max(S.views,10));
  $('funnel').innerHTML=st.map(([l,n,rt,m])=>{const w=n<1?Math.max(n,0)*3:Math.max(3,Math.log10(n+1)/mx*100);
   return `<div class="st${m?' money':''}"><span>${l}</span><div class="bar"><i style="width:${Math.min(100,w).toFixed(1)}%"></i></div><span class="n">${n<10&&n>0?n.toFixed(1):short(n)} <span class="r">${rt==null?'':rt+'%'}</span></span></div>`}).join('');
  const share=r.gross?Math.round(r.htR/r.gross*100):0;
  $('lede').innerHTML=`At these rates, <b>${short(S.views)} views</b> turn into about <b>${num(r.regs)} class registrants</b> and <b>${money(r.gross)}</b> in sales a month. High-ticket calls bring in <b>${share}%</b> of it.`;
  const rows=['low','base','high'].map(k=>[k,calc({...S,...P[k]})]);
- const lines=[['Registrants',x=>num(x.regs)],['Live attendees',x=>num(x.att)],['$27 + $17 sales',x=>money(x.kitR+x.bumpR)],['$397 sales',x=>money(x.midR)],['$3.6K sales',x=>money(x.htR)],['Gross sales',x=>money(x.gross)],['Refunds + commission',x=>'-'+money(x.ref+x.com)],['Costs',()=>'-'+money(S.cost)],['Take-home',x=>money(x.net)]];
+ const lines=[['Registrants',x=>num(x.regs)],['Live attendees',x=>num(x.att)],['$27 + $17 sales',x=>money(x.kitR+x.bumpR)],['$397 sales',x=>money(x.midR)],['Backend upsell',x=>money(x.upR)],['$3.6K sales',x=>money(x.htR)],['Gross sales',x=>money(x.gross)],['Refunds + commission',x=>'-'+money(x.ref+x.com)],['Costs',()=>'-'+money(S.cost)],['Take-home',x=>money(x.net)]];
  $('scen').innerHTML=`<thead><tr><th></th><th>Conservative</th><th>Base</th><th>Strong</th><th>You</th></tr></thead><tbody>`+
   lines.map(([l,f],i)=>`<tr class="${i===lines.length-1?'tot':''}"><td>${l}</td>${rows.map(([,x])=>`<td>${f(x)}</td>`).join('')}<td>${f(r)}</td></tr>`).join('')+'</tbody>';
  try{localStorage.setItem('funnelcalc',JSON.stringify(S))}catch(e){}
@@ -209,6 +213,7 @@ Views: ${num(S.views)} | Comments: ${num(r.comments)} | DM replies: ${num(r.repl
 Class registrants: ${num(r.regs)} | Live: ${num(r.att)}
 $27 kit: ${money(r.kitR)} | $17 tool: ${money(r.bumpR)}
 $397 offer: ${money(r.midR)} (${r.midS.toFixed(1)} sales)
+Backend upsell: ${money(r.upR)} (${r.upS.toFixed(1)} sales)
 $3.6K calls: ${money(r.htR)} (${r.htS.toFixed(1)} sales from ${num(r.held)} held calls)
 Gross: ${money(r.gross)} | Take-home: ${money(r.net)}`;
  const b=$('copy');try{await navigator.clipboard.writeText(t);b.textContent='Copied'}catch(e){b.textContent='Copy blocked'}setTimeout(()=>b.textContent='Copy summary',1600)});
