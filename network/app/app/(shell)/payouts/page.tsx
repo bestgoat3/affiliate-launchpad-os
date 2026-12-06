@@ -1,6 +1,6 @@
 import Link from '@/components/AppLink';
 import { requirePartner } from '@/lib/auth';
-import { asPartner } from '@/lib/db';
+import { asPartner, one } from '@/lib/db';
 import { fmt } from '@/lib/money';
 import { nextPayoutDate, fmtDate } from '@/lib/backup';
 import { Header, Panel } from '@/components/partner/Kit';
@@ -63,6 +63,8 @@ function Empty({ kind, title, body }: { kind: 'conversions' | 'payouts'; title: 
 
 export default async function Payouts() {
   const { partner } = await requirePartner();
+  // Dates in the report timezone (the server runs in UTC, which shows late-evening rows as the next day).
+  const tz = (await one<{ tz: string }>(`select report_tz() tz`))?.tz ?? 'America/Los_Angeles';
   const { rows, payouts, sums } = await asPartner(partner.id, async (t) => ({
     rows: await t.query(`select l.id, l.kind, l.net_cents, l.status, l.occurred_at, o.name offer from ledger l left join partner_offer_catalog() o on o.id=l.offer_id order by l.occurred_at desc limit 200`),
     payouts: await t.query(`select id, amount_cents, reference, paid_at from payouts order by paid_at desc`),
@@ -129,7 +131,7 @@ export default async function Payouts() {
                   return (
                     <li key={r.id} className="flex items-center gap-3 py-3">
                       <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${st.dot}`} aria-hidden />
-                      <div className="min-w-0 flex-1"><div className="truncate text-sm font-medium">{r.offer ?? 'Offer no longer listed'}</div><div className="text-xs text-muted">{new Date(r.occurred_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} · {kindLabel(r)} · {st.label}</div></div>
+                      <div className="min-w-0 flex-1"><div className="truncate text-sm font-medium">{r.offer ?? 'Offer no longer listed'}</div><div className="text-xs text-muted">{new Date(r.occurred_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: tz })} · {kindLabel(r)} · {st.label}</div></div>
                       <div className={`num text-right font-semibold ${r.net_cents < 0 ? 'text-bad' : ''}`}>{fmt(r.net_cents)}</div>
                     </li>
                   );
@@ -142,7 +144,7 @@ export default async function Payouts() {
                     const st = STATUS[r.status] ?? STATUS.pending;
                     return (
                       <tr key={r.id} className="transition-colors hover:bg-line/[.03]">
-                        <td className="num whitespace-nowrap text-muted">{new Date(r.occurred_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</td>
+                        <td className="num whitespace-nowrap text-muted">{new Date(r.occurred_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: tz })}</td>
                         <td className="font-medium">{r.offer ?? 'Offer no longer listed'}</td>
                         <td className="text-muted">{kindLabel(r)}</td>
                         <td><span className={`chip border-transparent ${st.cls}`}>{st.label}</span></td>
@@ -161,7 +163,7 @@ export default async function Payouts() {
                       return (
                         <li key={r.id} className="flex items-center gap-3 py-2.5">
                           <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${st.dot}`} aria-hidden />
-                          <div className="min-w-0 flex-1"><div className="truncate text-sm font-medium">{r.offer ?? 'Offer no longer listed'}</div><div className="text-xs text-muted">{new Date(r.occurred_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} · {kindLabel(r)} · {st.label}</div></div>
+                          <div className="min-w-0 flex-1"><div className="truncate text-sm font-medium">{r.offer ?? 'Offer no longer listed'}</div><div className="text-xs text-muted">{new Date(r.occurred_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: tz })} · {kindLabel(r)} · {st.label}</div></div>
                           <div className={`num text-right font-semibold ${r.net_cents < 0 ? 'text-bad' : ''}`}>{fmt(r.net_cents)}</div>
                         </li>
                       );
@@ -179,7 +181,7 @@ export default async function Payouts() {
                 <li key={p.id} className="relative">
                   <span aria-hidden className="absolute -left-[27px] top-1.5 grid h-3.5 w-3.5 place-items-center rounded-full bg-aqua ring-4 ring-pearl dark:ring-ink" />
                   <div className="flex items-baseline justify-between gap-3">
-                    <span className="text-sm font-medium">{new Date(p.paid_at).toLocaleDateString('en-US', { dateStyle: 'medium' })}</span>
+                    <span className="text-sm font-medium">{new Date(p.paid_at).toLocaleDateString('en-US', { dateStyle: 'medium', timeZone: tz })}</span>
                     <span className="num font-semibold">{fmt(p.amount_cents)}</span>
                   </div>
                   {p.reference && <div className="truncate text-xs text-muted">Ref {p.reference}</div>}
