@@ -1,3 +1,9 @@
+Preflight (do this before anything else, and stop if any check fails):
+1. Confirm you are running on Karl's Mac (not a cloud session) and that Claude in Chrome tools (mcp__claude-in-chrome__*) are available. If they are not, stop and tell Karl to run /chrome and connect the extension. Do not try to drive Chrome any other way.
+2. List Chrome tabs, open one NEW background tab, and confirm GHL loads logged in at location REQwBsCwXqc6VaIckc83. If it shows a login or 2FA screen, send Karl a push notification and wait.
+3. Confirm ~/networkbuild/launch-src/launch/ has 01- to 07- .md files, 05-karl-runbook.md is about 1102 lines, and paste/ has 10 .html files. If not, stop and say what is missing.
+4. Save this prompt as ~/networkbuild/launch-src/launch/00-START-PROMPT.md if it is not there already.
+
 Use Claude in Chrome to carry out the GoHighLevel launch runbook for Karl's free class (Wed Dec 9 2026, 8PM ET) in a BACKGROUND Chrome tab. Karl is logged in to GHL (location REQwBsCwXqc6VaIckc83) in his Chrome. He asked for the work to be done for him, with a ping only when it's truly unavoidable.
 
 Read first, in this order:
