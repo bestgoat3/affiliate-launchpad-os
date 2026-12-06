@@ -165,7 +165,7 @@ export async function seedDemo(): Promise<{ partners: number; clicks: number; co
 export async function wipeDemo(): Promise<void> {
   await q(`delete from fraud_flags where partner_id in (select id from partners where is_demo)`);
   await q(`delete from fraud_flags where conversion_id in (select id from conversions where is_demo)`);
-  await q(`delete from conversions where is_demo`);
+  await q(`delete from conversions where is_demo and not (raw ? 'external')`); // keep the owner's outside income
   await q(`delete from applications where is_demo`);
   const users = await q(`select user_id from partners where is_demo`);
   await q(`delete from partners where is_demo`);
