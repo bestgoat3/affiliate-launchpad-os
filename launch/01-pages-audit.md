@@ -13,9 +13,9 @@
 
 ## CRITICAL: fix before sending traffic
 
-**C1. /live (Zoom): likely capacity cap. Owner: verify.**
+**C1. /live (Zoom): capacity. Verified OK.**
 - **Evidence:** `/live` 301-redirects to `us05web.zoom.us/j/83627065539`. A standard Zoom meeting holds 100 people (Basic and Pro), and Basic also has a 40-minute limit. The targets (1000+ registrations at a 25–35% show rate) mean 250–350 people for about 90 minutes.
-- **Fix:** confirm the account has Large Meetings 500 or Zoom Webinars 500. If it is capped, this is the biggest leak in the funnel.
+- **Status:** verified OK. The account has a Zoom Webinars 500 license, which covers 250–350 attendees for 90 minutes. No action needed.
 
 **C2. Home: countdown flickers to zeros, and the first paint shows a past date.**
 - **Evidence, flicker:**
@@ -79,8 +79,8 @@
   - /book-call then asks the timeline again plus "can you invest $2,000+…". "In a few months" disqualifies the lead to the Starter Kit.
   - Extra steps before a calendar reduce bookings (judgment). This works against the 5% call target.
 - **Fix, two options:**
-  - **Default: `paste/15b` (keep the gate).** Fixes the bugs below only. Safe to paste alone.
-  - **`paste/15` (remove the gate).** Shows Calendly immediately. Use it only together with the survey-logic change in section 5.3, so "just exploring" leads still go to the Starter Kit. This is a sales decision for the owner.
+  - **Default: `paste/15` (remove the gate).** Shows Calendly immediately. Use it together with the survey-logic change in section 5.3 (`04-forms-optimization.md` §2), so "just exploring" leads still go to the Starter Kit.
+  - **`paste/15b` (keep the gate).** Fixes the bugs below only. Not recommended: it re-asks two survey questions (`04-forms-optimization.md` §3).
 
 **H2. /book-call: Calendly prefill is broken.**
 - **Evidence:**
@@ -120,18 +120,18 @@
 - **Suggestion (judgment):** move the form card higher, or shorten `.sub` on mobile.
 
 **N2. Survey: 7 questions against a 70% completion target.**
-- **Evidence:** only `investment_ready` (plus `start_timeline` if you adopt 5.3) drives routing.
-- **Suggestion:** cut "What best describes you" or "Where are you located" if you don't segment on them, and update the "7 questions · ~60 sec" label.
+- **Evidence:** only `investment_ready` and `start_timeline` (section 5.3) drive routing.
+- **Fix (decided in `04-forms-optimization.md` §2):** the survey drops to 5 taps; the "daily time" and "Where are you located" slides are removed. The "7 questions · ~60 sec" label in `paste/02` now reads "5 quick taps · ~30 sec".
 
 **N3. Home FAQ: no replay question.**
-- **Suggestion (judgment):** add "Will there be a replay? Plan to be there live; the Q&A and live-only bonus happen only in the room." This is not in the paste files, because only the owner knows whether a replay will be sent.
+- **Suggestion (judgment):** add "Will there be a replay? Yes, for 48 hours (until Fri Dec 11, 10PM ET), but plan to be there live; the Q&A happens only in the room." The replay is confirmed (`paste/20`, `03-messaging-playbook.md` §3). This is not in the paste files yet.
 
 **N4. Registration countdown label "Doors open in".**
 - **Fix:** `paste/02` changes it to "Class starts in".
 
 **N5. Calendly window.**
 - **Evidence:** bookable days run only through Dec 12 (rolling window).
-- **Suggestion:** consider blocking 7:30–10PM ET on Dec 9.
+- **Status:** class time is already blocked in Calendly, and the event type is active (`04-forms-optimization.md` §4).
 
 **N6. Exit popup "No thanks, I'll figure it out alone".**
 - This is confirm-shaming. Low risk, but softening it costs little.
@@ -221,7 +221,7 @@
 ## 4. Conversion improvements, ranked by expected impact
 
 **Show rate (25–35% target)**
-1. Zoom capacity (C1).
+1. Zoom capacity (C1): verified OK (Webinars 500).
 2. Reminder cadence in GHL workflows.
    - Send email plus SMS at signup, the day before, the morning of, at 1 h and 10 min before, at "we're live", and at "+5 min, we started".
    - This is standard webinar practice; webinar platform benchmarks (ON24 and others) commonly find most attendance is driven by last-day and last-hour reminders.
@@ -245,17 +245,17 @@
 
 ## 5. Owner-only settings (no code)
 
-1. **Zoom (C1).** Capacity of 500+ and no 40-minute limit. Waiting room off or auto-admit. Host joins 15 minutes early.
+1. **Zoom (C1).** Capacity verified OK (Webinars 500, no 40-minute limit). Waiting room off or auto-admit. Host joins 15 minutes early.
 2. **GHL SEO (C3).** In each funnel step: Settings → SEO meta data.
    - `/`
      - Title: "Free Live Class: Get Paid Per Lead With AI | Wed 8PM ET"
      - Description: "Free live Zoom class with Karl. Watch the pay-per-lead system built live with AI. No product, no experience. Save your free seat."
      - Social image: 1200x630 with "FREE LIVE CLASS · WED DEC 9 · 8PM ET".
    - Other steps: "Personalize your class | Affiliate Launchpad", "One-time offer: AI Affiliate Starter Kit", "AI Prompt Pack", "You're registered | Affiliate Launchpad", "Book your strategy call", "Your call is booked".
-3. **Survey `JWiNQOWyz1Uskp0LSwpV` (C4, H1)**
-   - Slide 7: untick **Required** on the SMS consent box.
-   - Remove or hide email and phone if GHL still links the submission to the contact. Test this with a test contact first; whether the "sticky contact" prefill is on is my inference, not a confirmed setting.
-   - Only if you use `paste/15`, set routing to: /book-call when investment is $2,000+ **and** timeline ≠ "Just exploring for now"; everything else → /starter-kit.
+3. **Survey `JWiNQOWyz1Uskp0LSwpV` (C4, H1).** Full spec: `04-forms-optimization.md` §2 (that file wins on forms).
+   - 5 taps: delete the "daily time" and "Where are you located?" slides.
+   - Last slide: delete the **Phone** field and the **T&C / SMS consent** field. Keep **Email**, prefilled by sticky contact (ON), and test once with a test contact.
+   - Routing: /book-call when investment is $2,000+ **and** timeline ≠ "Just exploring for now"; everything else → /starter-kit (also the default redirect).
    - Check whether the redirect can carry `?email=…&first_name=…&phone=…` so Calendly prefills.
 4. **Whop (C6).** For both plans, set the post-checkout redirect to `https://class.affiliate-launchpad.com/youre-in`. If Whop has no such setting, put the class date and the `/live` link in the purchase email. Then do one real test purchase and refund it.
 5. **Pixel (H5).** Add the Meta or TikTok pixel to GHL Header tracking. Fire Lead on /seat-setup page view. Fire Purchase through Whop's pixel integration or a webhook.
@@ -274,8 +274,9 @@ All are full replacements: back up the old code, select all, then paste. Any ord
 | `paste/12-starter-kit-custom-code.html` | Step /starter-kit → same element |
 | `paste/13-prompt-pack-custom-code.html` | Step /prompt-pack → same element |
 | `paste/14-youre-in-custom-code.html` | Step /youre-in → same element |
-| `paste/15b-book-call-custom-code-KEEP-GATE.html` | Step /book-call → same element. **Default.** |
-| `paste/15-book-call-custom-code.html` | Alternative to 15b: no gate. Use only with the survey-logic change in 5.3. |
+| `paste/15-book-call-custom-code.html` | Step /book-call → same element. **Default:** no gate. Use with the survey-logic change in 5.3. |
+| `paste/15b-book-call-custom-code-KEEP-GATE.html` | Alternative to 15 (keeps the 2-question gate). Not recommended (`04-forms-optimization.md` §3). |
+| `paste/20-replay-page.html` | New step /replay → one Custom Code element (see the comment at the top of the file). |
 
 **After pasting:**
 - On a phone, check / and /youre-in show Dec 9, Zoom, and a countdown with no zeros, and that the Starter Kit button opens the $27 Whop page.

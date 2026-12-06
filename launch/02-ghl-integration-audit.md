@@ -23,7 +23,7 @@ Third-party registrants are referred to by contact ID only.
 - Form name "Webinar Registration - Nov 18", survey "Seat Setup Survey - Nov 18", funnel "Free Class - Nov 18 Webinar" (forms.json, surveys.json, funnels.json).
 - The saved page HTML (`site/home.html`, `youre-in.html`, `sitewide.js`, etc.) still has countdowns set to `Date.UTC(2026,10,19,1,0,0)`, which is **Nov 18 8PM ET**, already in the past. home.html has 7 "Nov 18" strings, 4 "Tuesday" strings and no "Dec 9". A text-swap script replaces "Tuesday" with "Wednesday" on some pages but does not touch the dates or the countdown.
 - Unverified: whether the live rendered page shows them. The page audit should confirm. Internal names (form and survey) are cosmetic. The countdown and date text are visitor-facing.
-- **Fix:** point every countdown at `Date.UTC(2026,11,10,1,0,0)` (Dec 9 8PM ET = Dec 10 01:00 UTC). Add a custom value `{{custom_values.class_date}}` = "Wednesday, December 9 at 8PM ET" and use it in every email and SMS.
+- **Fix:** point every countdown at `Date.UTC(2026,11,10,1,0,0)` (Dec 9 8PM ET = Dec 10 01:00 UTC). Use the existing custom value `{{custom_values.class_time}}` (Wed Dec 9, 8PM ET) in every email and SMS.
 
 ### B3. Class confirmation and reminder content does not exist as templates. Partly verified
 - `GET /emails/builder` returns only 3 templates: "Final Check-In", "Business Services" and "Marketing Campaign". All have `templateSource: snapshot` and were last updated 2026-10-17. There is no class confirmation or reminder template.
@@ -54,11 +54,11 @@ Third-party registrants are referred to by contact ID only.
 - `investment_ready` matches the `hiddenFieldQueryKey` of the investment question (field id `k1L3L4aJWaelziHPoQ94`). The option strings match exactly.
 - Fallback: `formAction.actionType: "2"` (show thank-you message), `redirectUrl: ""`. If the logic fails to match (for example, if the builder expects the field id instead of the query key, or an option is renamed), the lead sees a dead-end "We appreciate your feedback!" box inside the iframe, with no path to /youre-in.
 - The redirect happens inside an iframe on /seat-setup. GHL's `form_embed.js` is loaded, which normally handles top-level redirects. Unverified.
-- **Fix:** run two live tests on the real domain (one "$1,000 to $2,000", one "$2,000 to $5,000") and confirm the whole tab lands on the right page. Consider setting the survey's default action to redirect to `/youre-in` as a safety net.
+- **Fix:** replace both rules with the `04-forms-optimization.md` §2 routing (/book-call only for $2,000+ **and** not "Just exploring for now"; everything else → /starter-kit) and set the survey's default redirect to `/starter-kit` as the safety net. Then run live tests on the real domain (one "$1,000 to $2,000", one "$2,000 to $5,000" + "Right away", one "$2,000 to $5,000" + "Just exploring for now") and confirm the whole tab lands on the right page.
 
-Path map (from survey logic and page code):
-- Under $1,000 / $1,000-$2,000 -> `/starter-kit` ($27, Whop `plan_xBabn0RvYtEAY`) -> buy, or decline -> `/prompt-pack` ($17, Whop `plan_y9xgSWk4oQoWo`) -> `/youre-in`. The starter-kit code sends to `/youre-in` after checkout.
-- $2,000-$5,000 / $5,000+ -> `/book-call` (Calendly; a 2-question gate in the page code, with a link back to `/starter-kit` for people who don't qualify) -> `/call-confirmed`.
+Path map (after the 04 routing change):
+- Under $2,000, or "Just exploring for now" at any budget -> `/starter-kit` ($27, Whop `plan_xBabn0RvYtEAY`) -> buy, or decline -> `/prompt-pack` ($17, Whop `plan_y9xgSWk4oQoWo`) -> `/youre-in`. Buyers reach `/youre-in` through the Whop post-checkout redirect (`01-pages-audit.md` C6, §5.4); the old in-page redirect was dead code.
+- $2,000-$5,000 / $5,000+ and not "Just exploring" -> `/book-call` (`paste/15`: Calendly opens immediately, no second gate) -> `/call-confirmed`.
 
 ### R2. No source capture for the 30 accounts. Verified (none captured so far), capability Unverified
 - The registration form has **no hidden fields and no UTM fields** (fields: first_name, phone, email, terms_and_conditions, submit, footer text).
@@ -67,8 +67,8 @@ Path map (from survey logic and page code):
 - The custom field `Lead Source` (`contact.lead_source`, options Instagram/TikTok/Facebook/Paid Ads/Referral/Partner) is **not on the form** and cannot hold 30 account IDs. There is also no X, Threads or YouTube option.
 - **Fix (before traffic):**
   1. Create a TEXT custom field `Source Account` (key e.g. `contact.source_account`) and optionally `Source Platform`.
-  2. Add both to the form as **Hidden** fields with query keys `utm_content` (account id, e.g. `ig4`) and `utm_source` (platform).
-  3. Tracked link format: `https://class.affiliate-launchpad.com/?utm_source=instagram&utm_medium=social&utm_campaign=fc-dec9&utm_content=ig4`.
+  2. Add the four **Hidden** fields from `04-forms-optimization.md` §1 step 7 (`utm_source`, `utm_medium`, `utm_campaign`, `utm_content`); map `utm_content` (account id, e.g. `ig4`) to `Source Account` and `utm_source` (platform) to `Source Platform`.
+  3. Tracked link format: `https://class.affiliate-launchpad.com/?utm_source=instagram&utm_medium=social&utm_campaign=dec9&utm_content=ig4` (all 30 links, plus `&utm_term=dm` variants, in `07-tracked-links.md`).
   4. Submit once yourself with that URL. Confirm the hidden field is filled on the contact **and** `attributionSource.utmContent = ig4`. If the iframe does not receive the parent query string, add a small script on the page that appends `location.search` to the iframe `src`.
   5. Add the same hidden fields to the survey so they carry through.
 
@@ -79,7 +79,7 @@ Path map (from survey logic and page code):
 
 ### R4. SMS consent: checkbox not required; A2P status unknown. Mixed
 - Form T&C field `required: false` (Verified). Wording (Verified, form.json): non-marketing: "By checking this box, I consent to receive non-marketing text messages from Affiliate Launchpad LLC about my free class registration, reminders and account updates. Message frequency varies, message & data rates may apply. Text HELP for assistance, reply STOP to opt out." Marketing (second box): "...marketing and promotional messages including special offers, discounts, new product updates among others, from Affiliate Launchpad LLC at the phone number provided..."
-- Submission values record which boxes were ticked: 28 of 29 form submissions ticked both, 1 ticked only non-marketing. In the survey, T&C is `required: true`.
+- Submission values record which boxes were ticked: 28 of 29 form submissions ticked both, 1 ticked only non-marketing. In the survey, T&C is `required: true` (`04-forms-optimization.md` §2 deletes it from the survey).
 - Risk: someone can register without SMS consent, but phone is still required. FC1 must **only text contacts whose consent value is filled**, and must send Starter Kit or Prompt Pack offer texts **only to people who ticked the marketing box**.
 - The `preview` property still contains the default placeholder "[BUSINESS NAME] ... [USE_CASE_FROM_CAMPAIGN_DESCRIPTION]". The rendered `placeholder` text is correct. Glance at the live form to confirm.
 - A2P 10DLC: **Unverified - not exposed by the API.** Tried `/phone-system/a2p/brand`, `/phone-system/a2p`, `/phone-system/numbers/location/{id}/a2p`, `/locations/{id}/a2p`, `/phone-system/compliance`, `/lc-phone/a2p/brand`. All returned 404 or empty. The number record shows `bundleSid: null` and `addressSid: null` (suggestive, not proof). **Check Settings > Phone System > Trust Center: brand and campaign must be "Approved".** If the campaign is still pending on a number added Nov 11, US carriers will filter or block reminder texts. The registered campaign's use-case description must match the consent text ("free class registration, reminders and account updates").
@@ -107,7 +107,7 @@ Path map (from survey logic and page code):
 
 ### R8. Address field: not on the form. Verified
 - `formData.form.address` (`required: true`) is a default config object sitting **outside** the `fields` array. The `fields` array has no address field, so it is not shown and does not block submission. No action needed.
-- First name is `required: false`. Consider making it required, since every message greets by first name. Use a `{{contact.first_name | default: "there"}}` fallback.
+- First name is `required: false`. Set it to Required (`04-forms-optimization.md` §1), since every message greets by first name. Use a `{{contact.first_name | default: "there"}}` fallback.
 
 ### R9. Workflow clutter. Verified
 - 12 snapshot workflows (01-06, 1.-6.) are drafts from Oct 17-18. Keep them unpublished. In particular, "03 Lead Router + Georgia Guard" and "1. New Lead Nurture" would also fire on new contacts if published by mistake.
@@ -121,11 +121,11 @@ Path map (from survey logic and page code):
 | Form post-submit redirect = `https://class.affiliate-launchpad.com/seat-setup` | form.json `formAction.actionType "1"`, `redirectUrl` as stated. (The unused `thankyouText` contains a stale preview URL; harmless while actionType=1.) |
 | Form fields | first_name (optional), phone (required), email (required), T&C (optional), submit "Save My Free Seat ->", footer links to /privacy-policy and /terms |
 | Form is embedded on the live home page | `site/home.custom.html` iframe `widget/form/c2Z9ioWYwUeLmnvK75ZS` + `form_embed.js`; recent submissions come from `https://class.affiliate-launchpad.com/` |
-| Survey: 7 questions, all required, all map to custom fields | see table below |
+| Survey: 7 questions, all required, all map to custom fields (as found; `04-forms-optimization.md` §2 cuts it to 5 taps) | see table below |
 | Survey embedded on /seat-setup | `site/seat-setup.custom.html` iframe `widget/survey/JWiNQOWyz1Uskp0LSwpV` |
 | Survey answers write to contact custom fields | e.g. contact `6wWHjIHEFjLnKWGcRQal` has all 7 values; same for registrants |
 | FC3 Whop Purchase is published | workflows.json `status: published`, v9 |
-| Custom value Class Join Link = `https://class.affiliate-launchpad.com/live` | `GET /locations/{id}/customValues` (`{{ custom_values.class_join_link }}`) |
+| Custom value Class Join Link = `https://class.affiliate-launchpad.com/live` | `GET /locations/{id}/customValues` (`{{custom_values.class_join_link}}`) |
 | Phone +18156830681 | `GET /phone-system/numbers/location/{id}`: friendlyName "Karl's number", SMS/MMS/voice, local, `isDefaultNumber: true`, origin twilio (LC Phone), added 2026-11-11T02:45Z, account `active` |
 | Funnel steps | /free-class, /seat-setup, /starter-kit, /prompt-pack, /youre-in, /book-call, /call-confirmed, /privacy-policy, /terms (funnels.json) |
 | Location timezone | America/New_York (workflow waits in ET will be correct) |
@@ -158,39 +158,39 @@ Survey questions (`GET /surveys/JWiNQOWyz1Uskp0LSwpV`, one per slide; the last s
 
 ## 4. WORKFLOW SPECS (build or verify in the GHL UI, then Publish)
 
-Conventions: all times are ET (location timezone). Class = **Wed Dec 9 2026 8:00 PM ET**. Join link = `{{custom_values.class_join_link}}`. Create custom value `class_date` = "Wednesday, Dec 9 at 8PM ET" and use it rather than typing dates. "SMS consent" means a condition on the contact: `Terms and Conditions` / consent value **is not empty** (or use GHL's DND = off for SMS). Marketing SMS also requires the value to contain "marketing and promotional".
+Conventions: all times are ET (location timezone). Class = **Wed Dec 9 2026 8:00 PM ET**. Join link = `{{custom_values.class_join_link}}`. Use the existing custom value `class_time` (Wed Dec 9, 8PM ET) rather than typing dates. **Message copy and send times come from `03-messaging-playbook.md` (it wins on copy and timing); the steps below only show the structure.** "SMS consent" means a condition on the contact: `Terms and Conditions` / consent value **is not empty** (or use GHL's DND = off for SMS). Marketing SMS also requires the value to contain "marketing and promotional".
 
 ### FC1 - Free Class Registration + Show-Up
-- **Trigger:** Form Submitted. Filter: Form **is** "Webinar Registration - Nov 18" (`c2Z9ioWYwUeLmnvK75ZS`).
+- **Trigger:** Form Submitted. Filter: form id `c2Z9ioWYwUeLmnvK75ZS` (currently named "Webinar Registration - Nov 18"; `04-forms-optimization.md` renames it "Webinar Registration - Weekly Class", so select it by the form itself, not by the old name).
 - **Settings:** Allow re-entry **off** (stops duplicates when people resubmit). Stop on response: off.
-- **Actions:**
+- **Actions** (copy and times: `03-messaging-playbook.md` §1 master timing table and §2):
   1. Add Tag `fc-registered`.
   2. (Optional) Update field `Source Account` from hidden field. This happens automatically if the hidden field is mapped to the custom field (R2).
-  3. Send Email "You're in: free class {{custom_values.class_date}}". Contents: join link, add-to-calendar link, "finish your seat setup" link to `/seat-setup`.
-  4. If/Else "SMS consent". Yes: Send SMS: "Hey {{contact.first_name}}, you're in for the free class {{custom_values.class_date}}. Join here: {{custom_values.class_join_link}} Reply STOP to opt out."
-  5. **Wait until** date/time **Tue Dec 8 2026 8:00 PM ET** (use "Wait > Event/Date: specific date"; if past, skip to the next step). Then Email + SMS (consent) "Tomorrow at 8PM ET".
-  6. **Wait until Wed Dec 9 7:00 PM ET.** Email + SMS (consent) "Starts in 1 hour" + link.
-  7. **Wait until Wed Dec 9 7:50 PM ET.** SMS (consent) "Starting in 10 min: {{link}}" (email optional).
-  8. **Wait until Wed Dec 9 8:00 PM ET.** SMS (consent) "We're live now: {{link}}".
-  9. **Wait until Wed Dec 9 9:30 PM ET.** If/Else: has tag `attended-live`? (set manually or by a Zoom integration, from the Zoom participants report). No: tag `fc-no-show`, Email + SMS replay link (within 1 hour of class end), then wait until Fri Dec 11 10:00 AM ET (replay reminder 1), wait until Fri Dec 11 7:00 PM ET ("replay closes tonight", 48 h window). Yes: offer or follow-up branch.
-  - Important: use absolute "wait until date" steps, not "wait 24 hours". A relative wait from the signup time would send "tomorrow" messages on the wrong day. Someone registering on Dec 9 at 7:30 PM should fall straight through to the 10-min and live messages.
+  3. Confirmation email FC1-01 (join link, `{{custom_values.calendar_link}}`, `{{custom_values.survey_link}}`).
+  4. If/Else "SMS consent". Yes: confirmation SMS FC1-02 (YES prompt, STOP/HELP).
+  5. **Wait until** (use "Wait > Event/Date: specific date"; if past, skip to the next step): Mon Dec 7 11:00 AM email FC1-04; Tue Dec 8 11:00 AM email FC1-05; **Tue Dec 8 7:00 PM** SMS FC1-06 and **8:00 PM** email FC1-07 ("tomorrow").
+  6. **Wed Dec 9:** 9:00 AM email FC1-08, 12:00 PM SMS FC1-09, 5:00 PM email FC1-10, **7:00 PM** SMS + email FC1-11/12 ("1 hour").
+  7. **Wait until Wed Dec 9 7:45 PM ET.** SMS FC1-13 ("15 min").
+  8. **Wait until Wed Dec 9 8:00 PM ET.** SMS + email FC1-14/15 ("We're live"). **8:10 PM:** SMS + email FC1-16/17, only if not tagged `clicked-live`.
+  9. **Wait until Wed Dec 9 9:30 PM ET.** If/Else: has tag `clicked-live` OR `attended-live` (from GHL trigger links and the Zoom participants report)? No: tag `fc-no-show` and run the NO-SHOW / REPLAY workflow (03 §3: replay email NS-01 within 1 hour of class end, then Thu Dec 10 11:00 AM SMS / 12:00 PM email, Fri Dec 11 3:00 PM email / 4:00 PM SMS; replay closes Fri Dec 11 10:00 PM ET, 48 h window). Yes: attendee POST-CLASS workflow (03 §3).
+  - Important: use absolute "wait until date" steps, not "wait 24 hours". A relative wait from the signup time would send "tomorrow" messages on the wrong day. Someone registering on Dec 9 at 7:30 PM should fall straight through to the 15-min and live messages (03 FC1b late-registration rules).
 - Each step must skip anyone with DND on. GHL does this automatically for SMS when DND is set.
 
 ### FC1b - Weekly Class Reminders (every Wed 8PM ET)
 - For later weeks. After Dec 9, either duplicate FC1 with the next date or make the waits key off a custom date field `next_class_date` that FC1 sets. Leave it as a draft for the Dec 9 launch to avoid double reminders with FC1. **Do not publish both FC1 and FC1b with overlapping Dec 9 reminders.**
 
 ### FC2 - Survey Routing (tags only; redirects are in the survey)
-- **Trigger A:** Survey Submitted. Filter: Survey **is** "Seat Setup Survey - Nov 18" (`JWiNQOWyz1Uskp0LSwpV`).
+- **Trigger A:** Survey Submitted. Filter: survey id `JWiNQOWyz1Uskp0LSwpV` (currently "Seat Setup Survey - Nov 18"; 04 renames it "Seat Setup Survey - Weekly Class").
   1. Add Tag `fc-survey-done`.
-  2. If/Else on field "If this is a fit, how much are you ready to invest..." (`k1L3L4aJWaelziHPoQ94`):
-     - is "Under $1,000" OR "$1,000 to $2,000": Add Tag `fc-starter-path`.
-     - is "$2,000 to $5,000" OR "$5,000 or more": Add Tag `fc-call-path`, internal notification to Karl (SMS/email: name, phone, answers). Then **wait 2 hours**: If no tag `call-booked`: SMS (consent) + email "grab your strategy call" link `/book-call`. Wait 1 day, repeat once. Then stop.
+  2. If/Else, mirroring the `04-forms-optimization.md` §2 routing:
+     - investment ("If this is a fit, how much are you ready to invest...", `k1L3L4aJWaelziHPoQ94`) is "$2,000 to $5,000" OR "$5,000 or more" **AND** start timeline (`nluvIxMzPIIC6h2Wc8gs`) is **not** "Just exploring for now": Add Tag `fc-call-path`, internal notification to Karl (SMS/email: name, phone, answers). Then **wait 1 hour**: if no tag `call-booked`, book-call nudge BC-01 (SMS, marketing consent, 11AM–7PM ET window) + BC-02 (email) from `03-messaging-playbook.md` §4. Then stop.
+     - everything else: Add Tag `fc-starter-path`.
   3. (Optional) Remove tag from the opposite path, in case someone resubmits.
-- **Survey-abandon follow-up** (trigger B, same workflow or a separate "FC2b"):
+- **Survey-abandon follow-up** (trigger B, same workflow or a separate "FC2b"; copy in 03 §4):
   - Trigger: Tag Added `fc-registered` (or Form Submitted, registration form).
   - Wait **30 minutes**.
-  - If/Else: contact has tag `fc-survey-done`? Yes: end. No: if marketing SMS consent, Send SMS "Here's the $27 Starter Kit you unlock with your seat: https://class.affiliate-launchpad.com/starter-kit". Email the same, plus a link back to `/seat-setup`.
-  - Wait 1 day. If still no `fc-survey-done`, send one more email. End.
+  - If/Else: contact has tag `fc-survey-done`? Yes: end. No: tag `survey-abandoned`; SMS FC2-01 (transactional consent; plain seat-setup nudge, no offer) + email FC2-02.
+  - Next day 11:00 AM ET, if still no `fc-survey-done`: SMS FC2-03 (marketing consent only; seat-setup link plus the $27 Starter Kit link). End.
   - Needs FC2 trigger A to be published first, otherwise everyone looks like an abandoner.
 
 ### FC3 - Whop Purchase (published; verify)
@@ -198,24 +198,24 @@ Conventions: all times are ET (location timezone). Class = **Wed Dec 9 2026 8:00
 - **Actions:**
   1. Create/Update Contact: email = `{{inboundWebhookRequest.data.user.email}}` (or the path in your sample payload), name if present. Match on email. Note that a buyer using a different email than at registration becomes a new contact (R3).
   2. If/Else on plan id. Field: `data.plan_id` (v1) or `data.plan.id` (v2). **Re-capture a real sample payload and pick the path that exists.**
-     - equals `plan_xBabn0RvYtEAY`: Add Tag `buyer-starter-kit`. Email "Your Starter Kit access". Remove from FC2b abandon flow.
-     - equals `plan_y9xgSWk4oQoWo`: Add Tag `buyer-prompt-pack`. Email "Your Prompt Pack".
+     - equals `plan_xBabn0RvYtEAY` ($27): Add Tag `bought-starter-kit`. Email "Your Starter Kit access". Remove from FC2b abandon flow.
+     - equals `plan_y9xgSWk4oQoWo` ($17): Add Tag `bought-prompt-pack`. Email "Your Prompt Pack".
      - else: Add Tag `buyer-whop-other`. Internal notification to Karl with the raw plan id (so mismatches are visible at once).
   3. Optional: Update field "Last Purchase Date" and a value field for the database pull.
 - **Test:** buy each product once (or use Whop's test mode), then confirm the right tag appears and that `buyer-whop-other` is **not** applied.
 
 ### FC4 - Strategy Call Booked (needs a Calendly bridge, see B5)
 - **Trigger:** Inbound Webhook from Calendly `invitee.created` (through Zapier, Make or direct). If you move to a GHL calendar instead: Appointment Status = booked, calendar = the strategy call calendar.
-- Actions: find/update contact by email. Add Tag `call-booked`. Remove from the FC2 "book a call" nudges. Update field `Next Step Date` = event start. Email + SMS (consent) confirmation. Reminders: wait until 24 h before, then 1 h before (use the event-start custom field `Next Step Date`). Notify Karl.
+- Actions: find/update contact by email. Add Tag `call-booked`. Remove from the FC2 "book a call" nudges. Update field `Next Step Date` = event start. Email + SMS (consent) confirmation. Reminders: Calendly Workflows already send SMS + email at 24 h and 1 h plus a 10-min email (`04-forms-optimization.md` §4), so don't add GHL reminders on top unless you turn those off. Notify Karl.
 
 ### FC5 - Call No-Show Rescue
 - **Trigger:** Tag Added `call-no-show`, set manually after the call or from Calendly `invitee_no_show` through the bridge, or field `Call Outcome` = "No-show".
 - Actions: Add Tag `no-show-1`. Wait 15 min, SMS (consent) "Missed you, here's a link to rebook: /book-call". Wait 1 day, email + SMS. Add Tag `no-show-2`. Wait 2 days, final email. End when `call-booked` is added again (goal step).
 
 ### Pre-publish test checklist (with a never-used email and phone)
-1. Open `https://class.affiliate-launchpad.com/?utm_source=instagram&utm_medium=social&utm_campaign=fc-dec9&utm_content=ig4`, register with both boxes ticked. Expect: lands on /seat-setup. Contact has `fc-registered`, `Source Account=ig4`, `attributionSource.utmContent=ig4`. Confirmation email and SMS arrive (check spam placement).
+1. Open `https://class.affiliate-launchpad.com/?utm_source=instagram&utm_medium=social&utm_campaign=dec9&utm_content=ig4`, register with both boxes ticked. Expect: lands on /seat-setup. Contact has `fc-registered`, `Source Account=ig4`, `attributionSource.utmContent=ig4`. Confirmation email and SMS arrive (check spam placement).
 2. Survey "$1,000 to $2,000": whole tab goes to /starter-kit. `fc-survey-done` + `fc-starter-path` applied.
-3. A second new contact answers "$5,000 or more": goes to /book-call, gets `fc-call-path`, Karl is notified. Book on Calendly: `call-booked` applied.
-4. Third new contact registers and does not do the survey: abandon SMS arrives after 30 min.
+3. A second new contact answers "$5,000 or more" + "Right away, I'm ready now": goes to /book-call, gets `fc-call-path`, Karl is notified. Book on Calendly: `call-booked` applied. A third answers "$5,000 or more" + "Just exploring for now": goes to /starter-kit and gets `fc-starter-path`.
+4. Another new contact registers and does not do the survey: `survey-abandoned` tag and abandon SMS FC2-01 arrive after 30 min.
 5. Whop test purchase of each plan: correct buyer tag.
 6. Confirm A2P campaign "Approved" and email domain verified before sending to 1000+ contacts.

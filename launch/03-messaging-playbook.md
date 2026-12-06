@@ -26,7 +26,7 @@
 | SMS content filtering | Twilio lists "get rich quick" and **affiliate marketing** as forbidden categories. Other carriers require affiliate content to be carrier-approved. | [Twilio forbidden categories](https://support.twilio.com/hc/en-us/articles/360045004974-Forbidden-Message-Categories-for-SMS-and-MMS-in-the-US-and-Canada); [8x8 disallowed content](https://help.8x8.com/docs/sms-usage-and-content-policies-for-disallowed-content) | High. GHL's LC Phone runs on Twilio. **That's why the SMS copy here never uses the class title, "get paid" or "pay-per-lead".** |
 | State quiet hours | FL, OK and MD end the window at 8PM (vs the federal 9PM). FL also caps same-subject solicitations at 3 per 24h. | [Goodwin: mini-TCPA laws](https://www.goodwinlaw.com/en/insights/publications/2023/02/02_28-mini-tcpa-laws-you-should-know); [Klaviyo: Florida mini-TCPA](https://help.klaviyo.com/hc/en-us/articles/4405332994843-Understanding-Florida-s-Mini-TCPA) | Law-firm/vendor summaries. Whether transactional reminders count is unsettled. Get counsel to confirm. |
 | Instagram DM window | Automated replies within 24h of the user's last message. The Human Agent tag allows 7 days, for live staff only, and isn't for promotional pushes. | [Meta Human Agent feature](https://developers.facebook.com/docs/features-reference/human-agent); [Meta messaging policy](https://developers.facebook.com/documentation/business-messaging/messenger-platform/policy) | Meta docs. Verify in your DM tool. |
-| Zoom capacity | Pro = 100 participants. The Large Meetings add-on raises it to 500/1,000 and must be assigned to the host before the meeting. | [Zoom Community](https://community.zoom.com/t5/Zoom-Meetings/Confusion-about-large-mertings-add-on/td-p/116365) | Forum answers. Confirm in your account. |
+| Zoom capacity | Pro = 100 participants. The Large Meetings add-on raises it to 500/1,000 and must be assigned to the host before the meeting. | [Zoom Community](https://community.zoom.com/t5/Zoom-Meetings/Confusion-about-large-mertings-add-on/td-p/116365) | Forum answers. **Verified OK for this account: Zoom Webinars 500 license.** |
 | A2P 10DLC content | Brand name in messages, STOP disclosed, HELP supported, samples that match real traffic | [Vonage 10DLC requirements](https://api.support.vonage.com/hc/en-us/articles/12132309081500-10DLC-Campaign-requirements); [Dialpad FAQ](https://help.dialpad.com/docs/text-message-campaign-registry-faqs); [AWS quickstart](https://docs.aws.amazon.com/sms-voice/latest/userguide/registration-help-quickstart.html) | Carrier and vendor docs. Confirm against your GHL/LC Phone campaign registration. |
 
 **What actually moves show-up, ranked by how strong the evidence is plus our judgment:**
@@ -38,7 +38,7 @@
 6. **Replay with a real 48h window** recovers some no-shows. It doesn't replace live attendance.
 
 **Realistic planning math** (illustrative, not a forecast):
-- 1,000 regs × 30% live = **300 live attendees**. **This exceeds a standard Zoom Pro meeting's 100-participant cap**; see Section 6.
+- 1,000 regs × 30% live = **300 live attendees**. Fits the account's Zoom Webinars 500 license (verified OK); see Section 6.
 - 300 × 15% close = 45 community sales.
 - Bridge: 8% of 1,000 = 80 Starter Kit/Prompt Pack buys. Calls: 5% = 50 bookings, which needs enough $2,000+ budget answers in the survey.
 - Story replies: 1,200 × 20–25% = 240–300 registrations, about a quarter of the goal.
@@ -63,13 +63,13 @@
 | `{{custom_values.prompt_pack_link}}` | https://class.affiliate-launchpad.com/prompt-pack |
 | `{{custom_values.book_call_link}}` | https://class.affiliate-launchpad.com/book-call |
 | `{{custom_values.telegram_link}}` | https://t.me/+aprmiiBlUyBiYTcx (**email and DMs only. Keep t.me links out of SMS.**) |
+| `{{custom_values.business_address}}` | Affiliate Launchpad LLC mailing address (Oak Park), used in the email footer |
 
 > SMS copy below shows the plain /live URL so the character counts are accurate. In GHL, insert it as the **Trigger Link** for that same URL so clicks tag `clicked-live`. The destination stays class.affiliate-launchpad.com/live.
 > If a custom value isn't configured, GHL sends a blank. Test-send each message to yourself first.
 
 ### Tags
-Existing (per `launch/02-ghl-integration-audit.md`): `fc-registered` · `fc-survey-done` · `fc-starter-path` · `fc-call-path` · `attended-live` · `fc-no-show` · `call-booked` (needs the Calendly bridge, see audit B5).
-New, suggested: `confirmed-yes` · `survey-abandoned` · `starter-kit-skipped` · `bought-starter-kit` · `bought-prompt-pack` · `clicked-live` · `bought-skool` · `late-reg-wed`
+All of these exist in GHL: `fc-registered` · `fc-survey-done` · `fc-starter-path` · `fc-call-path` · `attended-live` · `fc-no-show` · `call-booked` (needs the Calendly bridge, see audit B5) · `confirmed-yes` · `survey-abandoned` · `starter-kit-skipped` · `bought-starter-kit` · `bought-prompt-pack` · `clicked-live` · `bought-skool` · `late-reg-wed` · `replay-watched`
 
 ### Consent gate (applies to every SMS step)
 The registration form has **two optional checkboxes** (audit R4): a non-marketing box (class registration, reminders, account updates) and a marketing box (offers and promotions).
@@ -81,7 +81,7 @@ The registration form has **two optional checkboxes** (audit R4): a non-marketin
 - **No emojis in SMS.** One emoji switches the encoding and cuts a segment from 160 to 70 characters. **No link shorteners** (bit.ly etc. get filtered). Use your own domain only.
 - Keep every SMS free of income claims, and keep sales content out of texts sent after 8PM local time.
 - **Carrier content filters:** never put the class title, "get paid", "pay-per-lead", "income" or "side hustle" in an SMS. Use neutral reminder language ("your free live AI class"). The brand name contains "Affiliate", which can't be avoided, so register the 10DLC campaign honestly (education/event reminders + marketing) with samples copied from this file.
-- Tag and custom-value names follow `launch/02-ghl-integration-audit.md` (based on the GHL export). Where this playbook's timings differ from the audit's §4 FC1 sketch (e.g. 15m vs 10m), use this playbook for copy and timing.
+- Tag and custom-value names follow `launch/02-ghl-integration-audit.md` (based on the GHL export). The audit's §4 workflow specs now point to the message IDs and times in this playbook; if anything still differs, use this playbook for copy and timing.
 
 ### Standard email footer (append to EVERY email below)
 ```
@@ -422,7 +422,7 @@ Join link: {{custom_values.class_join_link}}
 Before tonight:
 1) Add it to your calendar: {{custom_values.calendar_link}}
 2) Set a 7:55PM alarm on your phone
-3) Do your 2-minute seat setup so we can point you to the right resources:
+3) Do your seat setup (5 quick taps, about 30 seconds) so we can point you to the right resources:
    {{custom_values.survey_link}}
 
 Free Telegram group: {{custom_values.telegram_link}}
@@ -844,7 +844,7 @@ Karl + the Affiliate Launchpad team
   - If a **setter** is replying from Karl's account: never claim to be Karl. If asked "is this Karl?", answer: *"it's [Name] on Karl's team, I help him keep up with messages"*.
   - If a **bot/automation** is replying: if asked, say *"I'm Karl's automated assistant. I can get you to a real person on the team if you want."* (per the system plan).
 - **Meta messaging window:** automated messages are allowed within **24 hours of the person's last message**. Meta's Human Agent tag (7 days) is for live staff resolving a user's issue, not for promotional nudges, so don't use it for follow-ups. The 2h follow-up is fine. Send the "next-day" follow-up **about 20h after their last message**, still inside 24h. If more than 24h has passed, stop and wait for them to write back. Never mass-message people who didn't reply.
-- **Track it:** each account uses its own tracked link, e.g. `https://class.affiliate-launchpad.com/?src=ig-story-[account]`.
+- **Track it:** each account uses its own tracked DM link from `07-tracked-links.md` (format per `04-forms-optimization.md` §1 step 7), e.g. `https://class.affiliate-launchpad.com/?utm_source=instagram&utm_medium=social&utm_campaign=dec9&utm_content=ig1&utm_term=dm`.
 - **Stop at once** if they say no, not interested, or stop.
 
 ### Step 1: Openers (rotate; match what they replied to)
@@ -875,8 +875,8 @@ Reflect their answer back in their words (one line), then go to Step 3:
 *(Karl's own variant: "I'm doing a free live class Wed at 8pm ET...")*
 
 When they say yes:
-> "here you go: https://class.affiliate-launchpad.com/?src=ig-story-[account]
-> takes 30 sec. after you sign up there's a quick 7-question setup, do that too so the class fits where you're at"
+> "here you go: [your account's DM link from 07-tracked-links.md]
+> takes 30 sec. after you sign up there's a quick 5-tap setup, do that too so the class fits where you're at"
 
 When the signup lands (tag appears in GHL):
 > "you're in check your texts/email for the confirmation. reply YES to the text so you get the link when we go live"
@@ -927,7 +927,7 @@ Then **stop** until they write back.
 ## 6. On-the-class checklist (protect the 15% close)
 
 ### Tech (top risk)
-- [ ] **Capacity.** Zoom Pro meetings cap at **100 participants** by default. At 1,000 registrants × 30% you need room for **300+**. Get the Large Meetings add-on (500/1,000) or a Zoom Webinars license **before Wednesday**, and confirm the cap in account settings.
+- [x] **Capacity: verified OK.** The account has a Zoom Webinars 500 license, enough for the 300+ expected at 1,000 registrants × 30%.
 - [ ] /live redirect points to the correct Zoom with the passcode embedded. Test it on iPhone, Android and desktop, logged out, Tuesday and again Wednesday at 6PM.
 - [ ] Waiting room off (or a co-host admitting fast). Join-before-host off. Cloud recording **on** (for the replay).
 - [ ] Wired internet, backup hotspot, a second device logged in as co-host.
@@ -951,7 +951,7 @@ Then **stop** until they write back.
 | 8:55 | Real member/student examples **labeled "not typical"**, with permission | Social proof without income promises |
 | 9:00 | **The offer:** what's inside the community, who it's for, who it's **not** for, both prices ($97/mo, $497/yr), how to join | Clarity converts. Confusion kills the close. |
 | 9:05 | Moderator pins the checkout link. Karl reads it aloud and shows the page on screen. | Remove friction |
-| 9:05–9:30 | **Q&A** (handle objections live). Restate the link every ~5 min. Point $2,000+ budget people to /book-call. | Most buying decisions happen during Q&A |
+| 9:05–9:30 | **Q&A** (handle objections live). Restate the link every ~5 min. Point $2,000+ budget people who are ready to start (not "just exploring") to /book-call. | Most buying decisions happen during Q&A |
 | 9:30 | Close: the honest deadline (only the real one), the replay note, thank-you | Real urgency only |
 
 ### Close protectors
