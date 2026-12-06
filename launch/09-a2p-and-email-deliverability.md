@@ -8,21 +8,25 @@ Checked Sun Dec 6 2026 from Karl's logged-in GHL and DNS.
 | A2P 10DLC (texts) | **Not registered.** GHL banner: "Your A2P 10DLC registration is incomplete/failed". Trust Center shows **"Start Registration"** (no brand or campaign on file). |
 | Effect | US carriers block unregistered 10DLC texts. **Until approved, reminder texts will not deliver.** |
 | Email domain | affiliate-launchpad.com. DNS at GoDaddy (ns01/ns02.domaincontrol.com), mail on Google Workspace |
-| SPF | `v=spf1 include:dc-aa8e722993._spfm... ~all` → resolves to Google only. **GHL's sender isn't included** |
-| DKIM | No Google DKIM key found (`google._domainkey` empty). **No GHL dedicated-domain DKIM found** |
-| DMARC | `v=DMARC1; p=none;` exists, with no reporting address |
-| GHL Email Services | No dedicated sending domain detected, so GHL sends as karl@affiliate-launchpad.com through its shared servers. That **fails DMARC alignment** and gets the "via" label: a real spam/Promotions risk |
+| GHL sending domain | **Already set up and working:** `mg.affiliate-launchpad.com` (Mailgun via LeadConnector; SPF, MX and DKIM selector `mx` all published) |
+| **Live test (Dec 6, 13:56 UTC)** | Sent from GHL via API to karl@affiliate-launchpad.com. Gmail result: **SPF pass, DKIM pass (d=mg.affiliate-launchpad.com), DMARC pass** (header.from=affiliate-launchpad.com). Landed in **Inbox** (labels INBOX, IMPORTANT, Updates), not spam, not Promotions. One-click `List-Unsubscribe` header present (meets Gmail/Yahoo bulk-sender rules). Links are tracked on your own domain (`email.mg.affiliate-launchpad.com`) |
+| Reply-To | GHL sets it to `karl@mg.affiliate-launchpad.com`, so replies land in **GHL Conversations**, not Gmail. That's expected; answer replies there |
+| Root SPF | Google only. Fine: GHL mail uses the `mg.` subdomain's own SPF |
+| Google DKIM | Not set for your normal Workspace mail (`google._domainkey` empty). Optional; it protects your personal Gmail sends, not GHL. Needs your Google Admin password |
+| DMARC | `v=DMARC1; p=none;`. Passing. Optional: add `rua=mailto:karl@affiliate-launchpad.com` for reports |
+
+**Email verdict: no fix required for launch.** Sections 1a–1c below are optional hardening; 1d (content habits) still matters.
 
 ## Honest timeline
 - No one can promise A2P approval. The carriers' vetting (The Campaign Registry) decides. We can remove every known rejection cause, below.
 - Typical time: brand approval in minutes to 2 days; **campaign vetting is often several business days, sometimes 1–3 weeks.** So **plan Wednesday's show-up without SMS** and treat texts as a bonus if approved in time.
-- Email can be fixed **today** (about 20 min of setup plus DNS propagation).
+- Email is already authenticated and inboxing (see the live test above).
 
 ---
 
-## 1. Email deliverability: do today
+## 1. Email deliverability (optional hardening; already passing)
 
-### 1a. GHL dedicated sending domain (the main fix)
+### 1a. GHL dedicated sending domain (ALREADY DONE as mg.affiliate-launchpad.com; skip)
 GHL → Settings → **Email Services** → **Dedicated Domain** (label may read "Add Domain" / "Dedicated sending domain"):
 1. Add the subdomain **`send.affiliate-launchpad.com`**. Use a subdomain so your Google Workspace mail is untouched.
 2. GHL shows 3–5 DNS records (TXT for SPF, TXT for DKIM, MX, CNAME for tracking). Copy each one **exactly**.
