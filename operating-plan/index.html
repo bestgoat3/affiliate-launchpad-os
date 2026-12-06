@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI-Run Operating Plan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600;7..72,700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: the operating plan a founder hands to a small team
+   IDEA a scientific plate: three measured cases, then the machine drawn station by station
+   PICTURE three case columns of take-home split into costs, then a route from post to graduate
+   COLOUR white, ink #10131a, carmine #c1121f for money, prussian #0b4f8a for people; night #0f1217
+   TYPE Literata display + Literata text
+   LAYOUT finding across the top, case plate full width, then ruled sections with section links */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1217);--ink:light-dark(#10131a,#e8eaf0);--mute:light-dark(#5a6070,#9aa1b2);--rule:light-dark(#dfe2e8,#272c36);--panel:light-dark(#f6f7f9,#161a22);--red:light-dark(#c1121f,#ff5a66);--blue:light-dark(#0b4f8a,#6fb0f0);--lb:light-dark(#7d9cc0,#4f7099);--grey:light-dark(#c9cdd6,#3a4150)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+html{scroll-padding-top:16px}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Literata,Georgia,serif;overflow-x:clip}
+.band{padding-block:clamp(22px,3.5vw,44px);padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+.rule{border-top:1px solid var(--rule)}
+h1{font-size:clamp(32px,4.2vw,48px);line-height:1.05;letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance;max-width:30ch}
+h2{font-size:clamp(22px,2.4vw,28px);line-height:1.15;margin:0 0 10px;letter-spacing:-.01em;text-wrap:balance}
+h3{font-size:18px;margin:14px 0 6px}
+p{margin:0 0 12px;max-width:72ch}
+.lede{font-size:17px;max-width:70ch}
+.small{color:var(--mute);font-size:14px}
+.nav{display:flex;gap:6px 18px;overflow-x:auto;padding:12px 0 0;font-size:15px;white-space:nowrap}
+.nav a{color:var(--blue);text-decoration:none;flex:none}
+.nav a:hover{text-decoration:underline}
+.plate{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;margin-top:18px}
+.sc{border-top:3px solid var(--ink);padding-top:12px}
+.sc.mid{border-color:var(--red)}
+.sc h3{margin:0;font-size:19px}
+.tk{font-size:clamp(34px,4.4vw,50px);line-height:1;font-weight:700;letter-spacing:-.03em;color:var(--red);margin:10px 0 2px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.sub{color:var(--mute);font-size:14px}
+.split{display:flex;height:24px;margin:12px 0 8px;border-radius:4px;overflow:hidden;background:var(--panel)}
+.split i{display:block;height:100%}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px;font-size:14px}
+.facts b{display:block;font-size:18px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;margin-top:12px}
+.key span{display:inline-flex;align-items:center;gap:6px}
+.key em{width:12px;height:12px;border-radius:3px;display:inline-block}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:6px 0 10px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--rule);text-align:right;font-variant-numeric:tabular-nums;vertical-align:top}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:600;color:var(--mute);font-size:14px}
+td.num,th.num{white-space:nowrap}
+tr.sec td{font-weight:700;color:var(--blue);border-bottom:1px solid var(--ink);padding-top:16px;text-align:left}
+tr.tot td{font-weight:700;border-top:2px solid var(--ink)}
+tr.tot td.num{color:var(--red)}
+td small{display:block;color:var(--mute);font-size:13px}
+.txt td,.txt th{text-align:left;white-space:normal}
+.txt td:first-child{font-weight:600;white-space:nowrap}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+ul,ol{margin:0 0 12px;padding-left:20px;max-width:72ch}
+li{margin-bottom:6px}
+.route{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0;margin:14px 0 6px;border:1px solid var(--rule);border-radius:10px;overflow:hidden}
+.st{padding:12px;border-right:1px solid var(--rule);background:var(--panel);position:relative}
+.st:last-child{border-right:0}
+.st b{display:block;font-size:15px}
+.st span{font-size:13px;color:var(--mute);display:block}
+.st strong{display:block;font-size:20px;color:var(--blue);margin-top:6px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.st.m strong{color:var(--red)}
+.ai{display:inline-block;font-size:12px;font-weight:700;padding:0 7px;border-radius:99px;background:var(--blue);color:var(--bg);margin-right:4px;vertical-align:1px}
+.hu{display:inline-block;font-size:12px;font-weight:700;padding:0 7px;border-radius:99px;background:var(--red);color:var(--bg);margin-right:4px;vertical-align:1px}
+.week{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:10px 0}
+.day{border:1px solid var(--rule);border-radius:8px;padding:10px;font-size:14px}
+.day b{display:block;font-size:15px;margin-bottom:4px}
+@media(max-width:900px){.plate,.two{grid-template-columns:minmax(0,1fr)}.route{grid-template-columns:repeat(3,minmax(0,1fr))}.st:nth-child(3){border-right:0}.st:nth-child(-n+3){border-bottom:1px solid var(--rule)}.week{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.route{grid-template-columns:repeat(2,minmax(0,1fr))}.st{border-right:1px solid var(--rule)!important;border-bottom:1px solid var(--rule)}.st:nth-child(2n){border-right:0!important}.txt td:first-child{white-space:normal}}
+</style>
+</head>
+<body>
+<div class="band"><div class="wrap">
+  <h1 id="title"></h1>
+  <p class="lede" id="lede"></p>
+  <p class="small">Monthly figures at steady state, with organic traffic only and no ads. Every rate is an industry rule of thumb, so swap in your real numbers once you have them.</p>
+  <div class="plate" id="plate"></div>
+  <div class="key"><span><em style="background:var(--red)"></em>Take-home</span><span><em style="background:var(--blue)"></em>Team</span><span><em style="background:var(--lb)"></em>Tools and AI</span><span><em style="background:var(--grey)"></em>Refunds, commission, card fees</span></div>
+  <nav class="nav" aria-label="Sections"><a href="#route">The route</a><a href="#inputs">Inputs</a><a href="#money">Revenue and costs</a><a href="#ai">AI agents and people</a><a href="#team">Team</a><a href="#steps">Step by step</a><a href="#fulfil">Fulfillment</a><a href="#churn">Churn and success</a><a href="#karl">Your week</a><a href="#risks">Rules and risks</a></nav>
+</div></div>
+
+<div class="band rule" id="route"><div class="wrap">
+  <h2>One month at 25M views, from post to inner circle member</h2>
+  <div class="route" id="routeEl"></div>
+  <p class="small">Each box is the monthly count at that step. The red boxes are where the money comes in.</p>
+</div></div>
+
+<div class="band rule" id="inputs"><div class="wrap two">
+  <div>
+    <h2>Inputs you gave me</h2>
+    <ul>
+      <li>14,400 posts a month across 6 platforms and 100+ sub-accounts, getting 20–30M organic views.</li>
+      <li>AI agents do everything they can do well. People handle the rest.</li>
+      <li>You run 3 group calls a week for the $3.6K inner circle. A full-time coach runs pods of 20.</li>
+      <li>Financing and buy-now-pay-later at checkout.</li>
+    </ul>
+  </div>
+  <div>
+    <h2>Assumptions I added (change them)</h2>
+    <ul>
+      <li><b>Inner circle length:</b> 12 weeks, so active members are about 3 months of new sales.</li>
+      <li><b>Close rate:</b> 35% of held calls with financing, against 30% without it.</li>
+      <li><b>How buyers pay:</b> 40% in full, 35% through financing or BNPL (about 8% merchant fee), 25% on an in-house plan of 3 × $1,200 with 10% missing a payment. That averages <b id="htcash"></b> in cash per $3.6K sale.</li>
+      <li><b>Coaching ratio:</b> 1 coach per 100 active members (5 pods each). The earlier Scale Plan used 60, with heavier one-on-one support. The difference is costed under Churn and success.</li>
+      <li><b>Rates:</b> everything else follows the earlier Good case. The $3.6K offer is also sold through a quarterly challenge (40% of the community join, 8% of those upgrade).</li>
+    </ul>
+  </div>
+</div></div>
+
+<div class="band rule" id="money"><div class="wrap">
+  <h2>Revenue, costs and take-home</h2>
+  <div class="scroll"><table id="mtab"></table></div>
+  <p class="small">Why margin is higher than the Scale Plan's Good case (about 72% against 61%): no ad spend, AI agents doing the posting and first-line setting that people did there, 100 members per coach instead of 60, and a 35% close rate with financing instead of 30%.</p>
+</div></div>
+
+<div class="band rule" id="ai"><div class="wrap">
+  <h2>What AI agents run, and what stays human</h2>
+  <p>A rule of thumb: AI does anything that is repeatable, measurable and recoverable if it's wrong. People keep taste, trust, money conversations and anyone at risk of quitting.</p>
+  <div class="scroll"><table class="txt" id="aitab"></table></div>
+</div></div>
+
+<div class="band rule" id="team"><div class="wrap">
+  <h2>Team and when to hire the next person</h2>
+  <div class="scroll"><table id="ttab"></table></div>
+  <p class="small">Salaries assume mostly remote or offshore staff, with senior hires for coaching and customer success. Hire one level ahead of the trigger for anything touching members.</p>
+</div></div>
+
+<div class="band rule" id="steps"><div class="wrap">
+  <h2>Every step, its owner and its target</h2>
+  <p>Run the business from this table. Each week, the first step that misses its target is where to work.</p>
+  <div class="scroll"><table class="txt" id="steptab"></table></div>
+</div></div>
+
+<div class="band rule" id="fulfil"><div class="wrap">
+  <h2>Inner circle delivery: the weekly rhythm</h2>
+  <div class="week">
+    <div class="day"><b>Monday</b>Your call 1: the week's lesson and one assignment for everyone. 60 minutes, recorded.</div>
+    <div class="day"><b>Tuesday–Thursday</b>Pod calls: each pod of 20 meets its coach for 75 minutes, to review assignments and fix blockers.</div>
+    <div class="day"><b>Wednesday</b>Your call 2: hot seats. 6–8 members get live feedback on their funnel, content or offer.</div>
+    <div class="day"><b>Friday</b>Your call 3: wins, numbers and accountability. Members post their weekly scorecard first.</div>
+    <div class="day"><b>Every day</b>AI tutor answers questions around the clock from your course material. Coaches review its hardest answers each day.</div>
+  </div>
+  <div class="two">
+    <div>
+      <h3>The 12-week path</h3>
+      <ol>
+        <li><b>Days 0–3, onboarding:</b> welcome video, a 20-minute CSM call, pod assigned, a goal set and the first assignment sent.</li>
+        <li><b>Weeks 1–2, first win:</b> niche chosen, an affiliate offer approved and the first 10 posts published.</li>
+        <li><b>Weeks 3–6, build:</b> comment-to-DM funnel live, a simple bridge page and 3–5 posts a day.</li>
+        <li><b>Week 6, check-in:</b> a CSM call with every member. Anyone behind gets a rescue plan.</li>
+        <li><b>Weeks 7–12, scale:</b> analyse numbers, double down on winners and start the first paid test if ready.</li>
+        <li><b>Week 12, graduation:</b> results review, a testimonial if earned, and an invitation to the next level or an alumni community.</li>
+      </ol>
+    </div>
+    <div>
+      <h3>Why 100 members per coach can work</h3>
+      <ul>
+        <li>Your three calls deliver the teaching to everyone at once, so pod calls are only for applying it.</li>
+        <li>The AI tutor takes routine questions, so coaches don't answer the same thing 50 times.</li>
+        <li>CSMs own onboarding, check-ins and at-risk members, which coaches would otherwise carry.</li>
+        <li>If week-6 check-ins show more than 30% of members behind, move to 60 per coach. That costs about $15K more a month at 25M views.</li>
+      </ul>
+    </div>
+  </div>
+</div></div>
+
+<div class="band rule" id="churn"><div class="wrap two">
+  <div>
+    <h2>What churn means for a one-time program</h2>
+    <p>There's no subscription, so churn shows up four ways. Track each one weekly:</p>
+    <ul>
+      <li><b>Refunds:</b> target under 5% on the $3.6K offer.</li>
+      <li><b>Missed plan payments:</b> target under 10% of in-house plans, with automatic retries and a CSM call after the second failure.</li>
+      <li><b>Chargebacks:</b> target under 0.5% of sales. Card processors start reviewing accounts at about 1%.</li>
+      <li><b>Silent drop-off:</b> members inactive for 14+ days. Target under 15% of active members.</li>
+    </ul>
+    <h3>Define success before you sell</h3>
+    <p>Pick one milestone you can measure, such as "funnel live and first 100 class sign-ups within 30 days" or "first affiliate commission within 60 days". Report the percentage who reach it. Don't promise a number; publish what actually happens.</p>
+  </div>
+  <div>
+    <h2>What weak delivery would cost at 25M views</h2>
+    <div class="scroll"><table id="sens"></table></div>
+    <p class="small">The model only captures the direct cost. Weak delivery also lowers future sales through bad reviews, fewer testimonials and fewer upgrades from the challenge.</p>
+    <h3>Health score the CSM watches</h3>
+    <ul>
+      <li>Calls attended in the last 2 weeks</li>
+      <li>Assignments submitted</li>
+      <li>Posts published (from their weekly scorecard)</li>
+      <li>Days since last activity</li>
+      <li>Payment status</li>
+    </ul>
+    <p>Two red signals in a week means a human calls within 48 hours.</p>
+  </div>
+</div></div>
+
+<div class="band rule" id="karl"><div class="wrap two">
+  <div>
+    <h2>Your week: about 25 hours</h2>
+    <div class="scroll"><table id="karltab"></table></div>
+  </div>
+  <div>
+    <h2>Where 80 new edits a day come from</h2>
+    <p>You can't film 560 takes a week yourself. Footage comes from four places:</p>
+    <ul>
+      <li><b>Batch filming:</b> about 100–150 short takes across 2 sessions, for main and clip accounts.</li>
+      <li><b>Repurposing:</b> each hour of class, group call or YouTube long-form yields 10–20 clips. Get members' permission before using their calls.</li>
+      <li><b>Faceless niche content:</b> screen recordings, tool walkthroughs and voiceovers produced by the AI agents and editors.</li>
+      <li><b>Variations:</b> new hooks and captions on proven winners, unique for each account.</li>
+    </ul>
+  </div>
+</div></div>
+
+<div class="band rule" id="risks"><div class="wrap two">
+  <div>
+    <h2>Rules that keep it safe</h2>
+    <ul>
+      <li><b>Earnings claims:</b> the FTC treats "make money with AI" coaching as a business opportunity. The setter, class, VSL, calls and challenge make no income promises. Add an earnings disclaimer and publish typical results.</li>
+      <li><b>AI disclosure:</b> the setter and the AI tutor say they're AI assistants.</li>
+      <li><b>Payment plans:</b> keep the in-house plan total at $3,600. Charging more for paying over time can count as a finance charge, which brings lending disclosure rules. Have a lawyer check your plan and financing setup.</li>
+      <li><b>Financing and BNPL:</b> each provider sets price limits, approval rates and rules for coaching programs. Check which ones accept your offer before you count on them.</li>
+      <li><b>Refund policy:</b> state it plainly at checkout and on the call.</li>
+    </ul>
+  </div>
+  <div>
+    <h2>Risks to watch</h2>
+    <ul>
+      <li><b>Accounts:</b> duplicate content across 100+ accounts can be suppressed. One person owns account health every day.</li>
+      <li><b>AI mistakes at scale:</b> a bad setter script reaches thousands of people in a day. Review 50 setter chats and 20 tutor answers every week.</li>
+      <li><b>Onboarding spikes:</b> challenge months bring about <b id="spike"></b> new members instead of the usual ~<b id="norm"></b>. Book extra CSM and coach hours for those months.</li>
+      <li><b>Dependence on you:</b> your 3 calls and the class are the product. Record everything so the head coach can cover if you're out.</li>
+    </ul>
+  </div>
+</div></div>
+
+<script>
+{
+const D={"S":{"20":{"views":20000000.0,"comments":85000.0,"dmday":2833.3,"replies":25500.0,"regs":11100.0,"att":3330.0,"kitR":23976.0,"bumpR":4528.8,"mid":333.0,"midR":141173.4,"apps":333.0,"held":233.1,"ht":81.6,"htR":278139.6,"community":1998.0,"ic":21.3,"icR":72656.9,"newIC":102.9,"active":308.7,"pods":16,"coaches":4,"csm":2,"closers":3,"setters":3,"gross":520474.6,"ref":29417.3,"comm":39990.8,"proc":15614.2,"payroll":65000,"heads":20,"tools":7500,"net":362952.3,"team":[["Karl: on camera, live class, 3 group calls a week",1,0],["Content lead: hooks, taste, final QC",1,6000],["Video QC reviewers",2,2500],["Account health manager (100+ accounts)",1,3000],["Human setters: hot leads, voice notes",3,2500],["Closers: base pay, plus 12% commission",3,1000],["Head coach: runs pods, trains coaches",1,7000],["Pod coaches",3,5000],["Customer success managers",2,4500],["Ops and automation manager",1,5000],["Support and community moderator",1,2500],["Finance and payments, part-time",1,2000]],"HT":3409.2,"challengeMonthNew":145.5},"25":{"views":25000000.0,"comments":106250.0,"dmday":3541.7,"replies":31875.0,"regs":13650.0,"att":4095.0,"kitR":29484.0,"bumpR":5569.2,"mid":409.5,"midR":173605.1,"apps":409.5,"held":286.6,"ht":100.3,"htR":342036.5,"community":2457.0,"ic":26.2,"icR":89348.3,"newIC":126.5,"active":379.6,"pods":19,"coaches":4,"csm":2,"closers":3,"setters":3,"gross":640043.1,"ref":36175.3,"comm":49177.9,"proc":19201.3,"payroll":65000,"heads":20,"tools":8500,"net":461988.6,"team":[["Karl: on camera, live class, 3 group calls a week",1,0],["Content lead: hooks, taste, final QC",1,6000],["Video QC reviewers",2,2500],["Account health manager (100+ accounts)",1,3000],["Human setters: hot leads, voice notes",3,2500],["Closers: base pay, plus 12% commission",3,1000],["Head coach: runs pods, trains coaches",1,7000],["Pod coaches",3,5000],["Customer success managers",2,4500],["Ops and automation manager",1,5000],["Support and community moderator",1,2500],["Finance and payments, part-time",1,2000]],"HT":3409.2,"challengeMonthNew":179.0},"30":{"views":30000000.0,"comments":127500.0,"dmday":4250.0,"replies":38250.0,"regs":16200.0,"att":4860.0,"kitR":34992.0,"bumpR":6609.6,"mid":486.0,"midR":206036.8,"apps":486.0,"held":340.2,"ht":119.1,"htR":405933.4,"community":2916.0,"ic":31.1,"icR":106039.8,"newIC":150.2,"active":450.5,"pods":23,"coaches":5,"csm":2,"closers":4,"setters":4,"gross":759611.6,"ref":42933.3,"comm":58364.9,"proc":22788.3,"payroll":73500,"heads":23,"tools":9500,"net":552524.9,"team":[["Karl: on camera, live class, 3 group calls a week",1,0],["Content lead: hooks, taste, final QC",1,6000],["Video QC reviewers",2,2500],["Account health manager (100+ accounts)",1,3000],["Human setters: hot leads, voice notes",4,2500],["Closers: base pay, plus 12% commission",4,1000],["Head coach: runs pods, trains coaches",1,7000],["Pod coaches",4,5000],["Customer success managers",2,4500],["Ops and automation manager",1,5000],["Support and community moderator",1,2500],["Finance and payments, part-time",1,2000]],"HT":3409.2,"challengeMonthNew":212.4}},"sens":[["Strong delivery (plan)",461989],["Coaches at 1 per 60 members",446989],["Coaches at 1 per 200 members",471989],["Refunds on $3.6K rise to 15%",424027],["Plan defaults rise to 25%",448220],["Challenge upgrades fall to 4%",425981],["Close rate without financing (30%)",422606],["Weak delivery: all four problems at once",356762]]};const S=D.S;const K=['20','25','30'];
+const $=id=>document.getElementById(id);
+const m=x=>(x<0?'-':'')+'$'+Math.round(Math.abs(x)).toLocaleString('en-US');
+const n=x=>Math.round(x).toLocaleString('en-US');
+const sh=x=>x>=1e6?(x/1e6).toFixed(1)+'M':x>=1e4?Math.round(x/1e3)+'K':n(x);
+const M=S['25'];
+$('title').textContent=`At 20–30M views, a ${S['20'].heads}–${S['30'].heads} person team backed by AI agents could take home ${m(Math.floor(S['20'].net/1e4)*1e4)}–${m(Math.floor(S['30'].net/1e4)*1e4)} a month`;
+$('lede').innerHTML=`At 25M views the model shows about <b>${n(M.regs)} class sign-ups</b>, <b>${n(M.ht+M.ic)} new inner circle members</b> and <b>${m(M.gross)}</b> in sales a month, leaving <b>${m(M.net)}</b> after the team, tools, refunds, commission and card fees. The $3.6K offer is ${Math.round((M.htR+M.icR)/M.gross*100)}% of sales, so delivering it well is what protects the business.`;
+$('htcash').textContent=m(M.HT);$('spike').textContent=n(M.challengeMonthNew);$('norm').textContent=n(M.ht);
+$('plate').innerHTML=K.map(k=>{const d=S[k];const fees=d.ref+d.comm+d.proc;const seg=[[d.net,'var(--red)'],[d.payroll,'var(--blue)'],[d.tools,'var(--lb)'],[fees,'var(--grey)']];
+ return `<div class="sc ${k==='25'?'mid':''}"><h3>${k}M views a month</h3><div class="tk">${m(d.net)}</div><div class="sub">take-home, from ${m(d.gross)} in sales</div><div class="split">${seg.map(([v,c])=>`<i style="width:${(v/d.gross*100).toFixed(1)}%;background:${c}"></i>`).join('')}</div>
+ <div class="facts"><div>Class sign-ups<b>${n(d.regs)}</b></div><div>New $3.6K members<b>${n(d.ht+d.ic)}</b></div><div>Active members<b>${n(d.active)}</b></div><div>People on team<b>${d.heads}</b></div></div></div>`}).join('');
+const R=[['Views','25M organic',sh(M.views)],['Keyword comments','0.5% of views on DM platforms',n(M.comments)],['Class sign-ups','from DMs and YouTube',n(M.regs)],['Live attendees','30%',n(M.att)],['$397 buyers','10% of attendees',n(M.mid),1],['$3.6K members','calls + challenge',n(M.ht+M.ic),1]];
+$('routeEl').innerHTML=R.map(([a,b,c,mm])=>`<div class="st ${mm?'m':''}"><b>${a}</b><span>${b}</span><strong>${c}</strong></div>`).join('');
+const T=(id,rows)=>{$(id).innerHTML=`<thead><tr><th></th>${K.map(k=>`<th class="num">${k}M views</th>`).join('')}</tr></thead><tbody>${rows.map(r=>r.sec?`<tr class="sec"><td colspan="4">${r.sec}</td></tr>`:`<tr class="${r[2]?'tot':''}"><td>${r[0]}${r[3]?`<small>${r[3]}</small>`:''}</td>${K.map(k=>`<td class="num">${r[1](S[k])}</td>`).join('')}</tr>`).join('')}</tbody>`};
+T('mtab',[{sec:'Funnel'},['Keyword comments',d=>n(d.comments)],['DMs per day',d=>n(d.dmday)],['Class sign-ups',d=>n(d.regs)],['Live attendees',d=>n(d.att)],['$397 buyers',d=>n(d.mid)],['Calls held',d=>n(d.held)],['$3.6K from calls (35% close)',d=>n(d.ht)],['$3.6K from quarterly challenge, monthly average',d=>d.ic.toFixed(1)],['Active inner circle members',d=>n(d.active)],['Pods of 20',d=>n(d.pods)],
+ {sec:'Sales'},['$27 kit + $17 tool',d=>m(d.kitR+d.bumpR)],['$397 offer',d=>m(d.midR)],['$3.6K from calls',d=>m(d.htR),0,'cash after financing fees and missed plan payments'],['$3.6K from challenge',d=>m(d.icR)],['Gross sales',d=>m(d.gross),1],
+ {sec:'Costs'},['Refunds',d=>m(-d.ref),0,'7% on low-ticket, 5% on $3.6K'],['Closer commission (12%)',d=>m(-d.comm)],['Card fees (3%)',d=>m(-d.proc)],['Team payroll',d=>m(-d.payroll)],['Tools and AI',d=>m(-d.tools),0,'see the AI table for what this covers'],['Take-home',d=>m(d.net),1],['Margin',d=>Math.round(d.net/d.gross*100)+'%']]);
+const AI=[['Scripts and hooks','<span class="ai">AI</span>Writes 200+ hook and script variations a week from your winners and comments.','<span class="hu">Human</span>Content lead picks and edits; you approve the angles.'],
+ ['Editing','<span class="ai">AI</span>The editing pipeline cuts silences, picks takes, adds captions and makes unique versions per account.','<span class="hu">Human</span>2 QC reviewers check flagged edits and a random 5–10%.'],
+ ['Posting and analytics','<span class="ai">AI</span>Schedules through official platform APIs, pulls weekly numbers into the account tracker and flags winners.','<span class="hu">Human</span>Account health manager handles warnings, bans and retiring accounts.'],
+ ['DMs and setting','<span class="ai">AI</span>Answers every keyword comment in under a minute, qualifies, books the class and follows up.','<span class="hu">Human</span>Setters take hot leads, send voice notes and review 50 chats a week.'],
+ ['Class and reminders','<span class="ai">AI</span>Runs the daily recorded class, text and email reminders, replay follow-up and the $27/$17 checkout.','<span class="hu">Human</span>You teach one live class a week.'],
+ ['Sales calls','<span class="ai">AI</span>Prepares a brief on each applicant, scores call recordings and runs no-show rebooking and follow-up.','<span class="hu">Human</span>Closers run every $3.6K call. Money and trust stay human.'],
+ ['Payments','<span class="ai">AI</span>Retries failed payments and sends reminders.','<span class="hu">Human</span>Finance handles financing questions, chargebacks and refunds.'],
+ ['Onboarding and support','<span class="ai">AI</span>Sends welcome steps, assigns pods and answers routine support around the clock.','<span class="hu">Human</span>CSM runs a 20-minute welcome call with every new member.'],
+ ['Coaching','<span class="ai">AI</span>The tutor answers course questions and reviews assignments against a checklist.','<span class="hu">Human</span>You run 3 group calls; coaches run pods and approve work.'],
+ ['Retention','<span class="ai">AI</span>Scores member health daily and alerts the CSM to at-risk members.','<span class="hu">Human</span>The CSM calls every at-risk member within 48 hours.']];
+$('aitab').innerHTML=`<thead><tr><th>Area</th><th>AI agent</th><th>People</th></tr></thead><tbody>${AI.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('')}</tbody>`;
+const trig=['—','—','1 per 40 edits a day','1 per 150 accounts','1 per 12,000 DM replies a month','1 per 100 held calls a month','—','1 per 100 active members','1 per 300 active members','—','1 per 1,500 members and buyers','—'];
+$('ttab').innerHTML=`<thead><tr><th>Role</th><th class="num">Monthly each</th>${K.map(k=>`<th class="num">${k}M</th>`).join('')}<th>Hire the next one at</th></tr></thead><tbody>${M.team.map((t,i)=>`<tr><td>${t[0]}</td><td class="num">${t[2]?m(t[2]):'owner'}</td>${K.map(k=>`<td class="num">${S[k].team[i][1]}</td>`).join('')}<td style="text-align:left">${trig[i]}</td></tr>`).join('')}<tr class="tot"><td>People / payroll</td><td></td>${K.map(k=>`<td class="num">${S[k].heads} · ${m(S[k].payroll)}</td>`).join('')}<td></td></tr></tbody>`;
+const ST=[['1. Film','You','2 batch sessions a week, plus recorded calls and classes','100–150 takes a week'],['2. Edit','AI + QC','Pipeline edits, makes a unique version per account, QC checks flagged ones','about 80 new edits a day; under 2% sent back'],['3. Post','AI + account manager','Scheduled through official APIs, 3–5 posts per account a day','hook hold 60%+; 0 account strikes'],['4. Comment to DM','AI setter','Instant DM with the freebie and one question','first reply under 1 minute'],['5. Set','AI + human setters','Qualify and book the class; humans take hot leads within 5 minutes','30% reply; 40% of replies register'],['6. Remind','AI','Text, email and DM at 24 hours, 1 hour and 5 minutes before class','30% attend live'],['7. Class','You (live) + recorded daily','Teach, then make the offer; $27 kit on the thank-you page','10% of attendees buy $397'],['8. Book a call','AI','Application, qualification questions, booked within 48 hours of class','10% of attendees book; 70% show'],['9. Close','Closers','Call with financing and BNPL options ready','35% of held calls; 0 income promises'],['10. Pay','AI + finance','Pay in full, financing, BNPL or a 3-payment plan','plan defaults under 10%; chargebacks under 0.5%'],['11. Onboard','AI + CSM','Welcome steps, pod assigned, 20-minute CSM call','90% onboarded within 72 hours'],['12. First win','Coach + AI tutor','Niche, offer and first 10 posts live','70% reach it by day 14'],['13. Deliver','You + coaches','3 group calls and a weekly pod call','60% attend each week'],['14. Retain','CSM + AI health score','At-risk members called within 48 hours; week-6 check-in','under 15% inactive; refunds under 5%'],['15. Graduate','Coach + CSM','Results review, testimonial, next offer or alumni','success-milestone rate reported monthly'],['16. Challenge','You + community','Quarterly challenge for the whole community','40% join; 8% upgrade']];
+$('steptab').innerHTML=`<thead><tr><th>Step</th><th>Owner</th><th>What happens</th><th>Target</th></tr></thead><tbody>${ST.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join('')}</tbody>`;
+const base=D.sens[0][1];
+$('sens').innerHTML=`<thead><tr><th>Case</th><th class="num">Take-home</th><th class="num">Change</th></tr></thead><tbody>${D.sens.map(([l,v],i)=>`<tr class="${i===D.sens.length-1?'tot':''}"><td>${l}</td><td class="num">${m(v)}</td><td class="num">${i?m(v-base):'—'}</td></tr>`).join('')}</tbody>`;
+const KT=[['Filming (2 batch sessions)',9],['Live class (1 a week, plus Q&A)',2.5],['Inner circle group calls (3 × 75 min)',4],['Content review: approve angles and winners',3],['Team meeting and numbers review',2],['Sales: review 3–5 call recordings',1.5],['Coach and CSM check-in',1.5],['Buffer',1.5]];
+$('karltab').innerHTML=`<thead><tr><th>Task</th><th class="num">Hours</th></tr></thead><tbody>${KT.map(r=>`<tr><td>${r[0]}</td><td class="num">${r[1]}</td></tr>`).join('')}<tr class="tot"><td>Total</td><td class="num">${KT.reduce((s,r)=>s+r[1],0)}</td></tr></tbody>`;
+}
+</script>
+</body>
+</html>
