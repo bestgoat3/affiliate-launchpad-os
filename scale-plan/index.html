@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scale Plan Breakdown</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600;7..72,700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: an operating plan a founder will run a team from
+   IDEA a scientific plate: three specimens (okay, good, great) measured side by side
+   PICTURE three scenario bars splitting sales into costs and take-home
+   COLOUR white, ink #10131a, carmine #c1121f for money kept, prussian #0b4f8a for people and reach; night #0f1217
+   TYPE Literata display + Literata text
+   LAYOUT title and finding across the top, the scenario plate full width beneath, then ruled sections */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1217);--ink:light-dark(#10131a,#e8eaf0);--mute:light-dark(#5a6070,#9aa1b2);--rule:light-dark(#dfe2e8,#272c36);--panel:light-dark(#f6f7f9,#161a22);--red:light-dark(#c1121f,#ff5a66);--blue:light-dark(#0b4f8a,#6fb0f0);--blue2:light-dark(#cfe0f1,#1d3550);--grey:light-dark(#c9cdd6,#3a4150)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Literata,Georgia,serif;overflow-x:clip}
+.band{padding-block:clamp(22px,3.5vw,44px);padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+.rule{border-top:1px solid var(--rule)}
+h1{font-size:clamp(32px,4.2vw,48px);line-height:1.05;letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance;font-weight:700;max-width:30ch}
+h2{font-size:clamp(22px,2.4vw,28px);line-height:1.15;margin:0 0 10px;letter-spacing:-.01em;text-wrap:balance}
+p{margin:0 0 12px;max-width:72ch}
+.lede{font-size:17px;max-width:68ch}
+.small{color:var(--mute);font-size:14px}
+.nav{display:flex;gap:6px 18px;overflow-x:auto;padding:12px 0;font-size:15px;white-space:nowrap}
+.nav a{color:var(--blue);text-decoration:none;flex:none}
+.nav a:hover{text-decoration:underline}
+.plate{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;margin-top:20px}
+.sc{border-top:3px solid var(--ink);padding-top:12px}
+.sc.good{border-color:var(--red)}
+.sc h3{margin:0;font-size:20px}
+.sc .tk{font-size:clamp(34px,4.4vw,52px);line-height:1;font-weight:700;letter-spacing:-.03em;color:var(--red);margin:10px 0 2px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.sc .sub{color:var(--mute);font-size:14px}
+.split{display:flex;height:26px;margin:12px 0 8px;border-radius:4px;overflow:hidden;background:var(--panel)}
+.split i{display:block;height:100%}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px;font-size:14px}
+.facts b{display:block;font-size:18px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;margin-top:14px}
+.key span{display:inline-flex;align-items:center;gap:6px}
+.key em{width:12px;height:12px;border-radius:3px;display:inline-block}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:6px 0 10px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--rule);text-align:right;font-variant-numeric:tabular-nums;vertical-align:top}
+th:first-child,td:first-child{text-align:left}
+td:not(:first-child),th:not(:first-child){white-space:nowrap}
+th{font-weight:600;color:var(--mute);font-size:14px}
+tr.sec td{font-weight:700;color:var(--blue);border-bottom:1px solid var(--ink);padding-top:16px;text-align:left}
+tr.tot td{font-weight:700;border-top:2px solid var(--ink)}
+tr.tot td:not(:first-child){color:var(--red)}
+td small{display:block;color:var(--mute);font-size:13px;white-space:normal}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+ul{margin:0 0 12px;padding-left:20px;max-width:72ch}
+li{margin-bottom:6px}
+.dist{display:grid;gap:10px;margin-top:8px}
+.dr{display:grid;grid-template-columns:7.5em minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:center;font-size:14px}
+.dr .b{height:22px;background:var(--panel);border-radius:3px;position:relative}
+.dr .b i{position:absolute;inset:0 auto 0 0;border-radius:3px}
+.dr .b span{position:absolute;right:6px;top:1px;font-size:13px;color:var(--ink)}
+.dh{display:grid;grid-template-columns:7.5em minmax(0,1fr) minmax(0,1fr);gap:10px;font-size:13px;color:var(--mute)}
+.mt td:first-child{white-space:normal}
+@media(max-width:860px){.plate{grid-template-columns:minmax(0,1fr)}.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.dr,.dh{grid-template-columns:5.5em minmax(0,1fr) minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<div class="band"><div class="wrap">
+  <h1>Organic content pays for this plan; ads roughly break even</h1>
+  <p class="lede" id="lede"></p>
+  <p class="small">Monthly figures at steady state, around month 6. Every rate is an industry rule of thumb, not your data, so replace them as your numbers come in.</p>
+  <div class="plate" id="plate"></div>
+  <div class="key">
+    <span><em style="background:var(--red)"></em>Take-home</span><span><em style="background:var(--blue)"></em>Team and tools</span><span><em style="background:#6f93c4"></em>Ads and boosts</span><span><em style="background:var(--grey)"></em>Refunds, commission, card fees</span>
+  </div>
+  <nav class="nav scroll" aria-label="Sections"><a href="#assumptions">Assumptions</a><a href="#content">Content and viral rate</a><a href="#funnel">Funnel</a><a href="#money">Revenue and costs</a><a href="#ads">Ads</a><a href="#team">Team</a><a href="#metrics">Metrics</a><a href="#risks">Risks and timeline</a></nav>
+</div></div>
+
+<div class="band rule" id="assumptions"><div class="wrap two">
+  <div>
+    <h2>What I assumed where your plan was open</h2>
+    <ul>
+      <li><b>14,400 posts</b> means 2,400 per platform on 6 platforms, about 80 a day each. Each edit goes to all six, so that's about 80 new edits a day, well inside the 280-a-day editing pipeline.</li>
+      <li><b>Five short-form platforms</b> (Instagram, TikTok, Facebook, Threads, X) run comment-keyword DMs. Automation only works well on Instagram, Facebook and, where available, TikTok, so the model counts 85% of short-form views as DM-ready.</li>
+      <li><b>YouTube</b> posts its 2,400 Shorts plus 12–16 long-form videos a month, with the class link in each description.</li>
+      <li><b>Ads:</b> $20K, $35K or $50K a month straight to class sign-ups. Boosts on winning videos come on top: 3 videos at $50 a day, 5 at $75 or 8 at $100.</li>
+    </ul>
+  </div>
+  <div>
+    <h2>How the $3.6K inner circle sells</h2>
+    <ul>
+      <li><b>Calls after the class,</b> as before.</li>
+      <li><b>A quarterly challenge</b> for the whole community, meaning everyone who bought the $397 offer in the last 6 months. 40% take part and 8% of those upgrade. That's about 3% of the community each quarter, shown here as a monthly average.</li>
+      <li>I dropped the $197 upsell placeholder from the calculator, since the inner circle replaces it.</li>
+      <li><b>What changes between scenarios is reach:</b> views per post, comment rate and ad cost. Rates after the DM are the same in all three, but differ by where the lead came from. Paid leads show up and buy less than DM leads.</li>
+    </ul>
+  </div>
+</div></div>
+
+<div class="band rule" id="content"><div class="wrap">
+  <h2>Most posts flop; a few viral ones carry the views</h2>
+  <p>Short-form views follow a steep curve. The typical post gets a few hundred views, and a tiny share of posts brings in a big part of the total. Here "viral" means <b>100K+ views</b>. A realistic target is <b>0.3% of posts</b> once hooks are dialed in, about 36 posts a month out of 12,000.</p>
+  <div class="dh"><span>Views per post</span><span>Share of posts (Okay → Great)</span><span>Share of all views</span></div>
+  <div class="dist" id="dist"></div>
+  <div class="scroll"><table id="ctab"></table></div>
+  <p class="small">Posting 80 a day per platform from one account will get throttled. At 3–5 posts per account per day you need roughly 16–27 accounts per platform, about 100–160 in total, each with its own look and angle. Reach doesn't grow in a straight line with post count, which is why the Okay case assumes a low median.</p>
+</div></div>
+
+<div class="band rule" id="funnel"><div class="wrap">
+  <h2>The funnel by lead source</h2>
+  <p>DM leads are the engine in every scenario. Ads add a steady floor of sign-ups, and YouTube adds fewer but warmer ones.</p>
+  <div class="scroll"><table id="ftab"></table></div>
+  <p class="small">Rates by source. DM leads: 30% attend live, 10% of attendees buy $397, 10% book a call, 30% close. Paid leads: 20%, 6%, 5% and 25%. YouTube: 35%, 12%, 12% and 30%. For every source, 70% of booked calls happen, 8% of registrants buy the $27 kit (5% for paid) and 30% of kit buyers add the $17 tool.</p>
+</div></div>
+
+<div class="band rule" id="money"><div class="wrap">
+  <h2>Revenue, costs and take-home</h2>
+  <p>The $3.6K offer, from calls and the challenge combined, is over half of sales in every scenario. The $27 and $17 offers mostly help pay for ads.</p>
+  <div class="scroll"><table id="mtab"></table></div>
+  <p class="small">$397 is cash expected: 60% pay in full, 40% take 2 × $247 and 12% of those miss the second payment. Closer commission is 12% of high-ticket sales after refunds, refunds are 7% and card fees 3%.</p>
+</div></div>
+
+<div class="band rule" id="ads"><div class="wrap two">
+  <div>
+    <h2>Ads are a volume lever, not the profit engine</h2>
+    <p id="adtext"></p>
+    <div class="scroll"><table id="atab"></table></div>
+  </div>
+  <div>
+    <h2>Rules for boosting winners</h2>
+    <ul>
+      <li><b>Boost only proven posts:</b> at least 2× the account's usual views within 24–48 hours, and a keyword-comment rate above 0.5%.</li>
+      <li><b>Start at $50 a day.</b> Raise to $100 only if cost per class sign-up stays under your target, such as $11.</li>
+      <li><b>Stop a boost after $150</b> if it hasn't produced sign-ups at target cost. Most boosts won't, and that's normal.</li>
+      <li><b>Run the boost as a comment or DM ad,</b> so paid viewers enter the same AI setter flow.</li>
+      <li><b>Refresh class sign-up ads every 1–2 weeks</b> with your newest viral hooks. Your organic winners are your best ad tests.</li>
+    </ul>
+  </div>
+</div></div>
+
+<div class="band rule" id="team"><div class="wrap">
+  <h2>Team and monthly payroll</h2>
+  <p>Headcount follows volume. Human setters handle the leads the AI setter flags as hot. Closers take about 100 held calls a month each, and inner circle coaches look after about 60 active members each.</p>
+  <div class="scroll"><table id="ttab"></table></div>
+  <p class="small">Rates assume mostly offshore or contract staff. Closers also earn the 12% commission shown in the costs table. Hire in this order: content lead, editors and QC, setter, closer, coach, then media buyer once organic is proven.</p>
+</div></div>
+
+<div class="band rule" id="metrics"><div class="wrap">
+  <h2>The metrics that matter, and healthy targets</h2>
+  <p>Check these weekly. When take-home misses, the first metric below its target is where to look.</p>
+  <div class="scroll"><table class="mt" id="xtab"></table></div>
+</div></div>
+
+<div class="band rule" id="risks"><div class="wrap two">
+  <div>
+    <h2>Risks that can break the model</h2>
+    <ul>
+      <li><b>Platform rules.</b> 100+ accounts posting near-identical videos can trigger "unoriginal content" suppression or inauthentic-behavior bans. Give each account its own brand and angle.</li>
+      <li><b>DM limits.</b> Meta only lets you message within 24 hours of the person's last message, and rate-limits high volumes. TikTok DM automation isn't available everywhere.</li>
+      <li><b>Ad review.</b> Meta restricts ads that suggest easy income. Sell the class as learning a skill, not as making money.</li>
+      <li><b>Compliance.</b> FTC earnings-claim rules apply to the setter, class, VSL and calls. Have the AI setter say it's an assistant.</li>
+      <li><b>Delivery.</b> Refunds rise fast if inner circle coaching falls behind. Keep about 60 members per coach.</li>
+    </ul>
+  </div>
+  <div>
+    <h2>Realistic timeline</h2>
+    <ul>
+      <li><b>Months 1–3: expect Okay.</b> Build the editing pipeline and accounts, test hooks and setter scripts, and run ads at the low end until cost per sign-up is known.</li>
+      <li><b>Months 4–6: aim for Good,</b> once hooks, the setter and the class pitch are working. The challenge starts paying off once the community reaches a few thousand members.</li>
+      <li><b>Great is a ceiling,</b> not a forecast. It needs about 90 people and roughly 70M views a month, more like a 12–18 month build.</li>
+    </ul>
+  </div>
+</div></div>
+
+<script>
+{
+const D={"Okay":{"views":5341200,"bviews":562500,"boost":4500,"comments":14633,"dmday":488,"replies":4390,"regtot":3264,"att":855,"kitR":5971,"bumpR":1128,"mid":76,"midR":32231,"apps":73,"held":51,"ht":15,"htR":53781,"community":456,"icR":17517,"gross":110627,"ref":7744,"comm":7957,"proc":3319,"ads":24500,"adsp":20000,"payroll":46700,"tools":2000,"net":18408,"headcount":16,"cpl":15,"viralposts":6,"regs":{"dm":1756,"paid":1333,"yt":175},"ic":4.9,"roas":0.87,"vshare":17,"team":[["Content lead / strategist",1,5000],["Video QC and editing",2,2500],["Account and posting managers",4,1800],["Hook and script writer",1,3000],["YouTube long-form editor",1,3000],["Media buyer",1,5000],["Human setters (AI handles first touch)",1,2500],["Closers (base; commission separate)",1,1000],["Sales manager",0,6000],["Inner circle coaches",1,5000],["Community manager",1,4000],["Customer support",1,2000],["Funnel and automation ops",1,4000]],"buckets":[[0.934,150],[0.06,2000],[0.0055,20000],[0.0005,150000]],"cr":0.003},"Good":{"views":27307200,"bviews":1875000,"boost":11250,"comments":121681,"dmday":4056,"replies":36504,"regtot":18683,"att":5332,"kitR":37779,"bumpR":7136,"mid":514,"midR":217921,"apps":508,"held":355,"ht":105,"htR":379788,"community":3084,"icR":118433,"gross":761057,"ref":53274,"comm":55601,"proc":22832,"ads":46250,"adsp":35000,"payroll":111300,"tools":5000,"net":466800,"headcount":37,"cpl":11,"viralposts":36,"regs":{"dm":14602,"paid":3182,"yt":900},"ic":32.9,"roas":1.18,"vshare":40,"team":[["Content lead / strategist",1,5000],["Video QC and editing",3,2500],["Account and posting managers",6,1800],["Hook and script writer",1,3000],["YouTube long-form editor",1,3000],["Media buyer",1,5000],["Human setters (AI handles first touch)",8,2500],["Closers (base; commission separate)",4,1000],["Sales manager",1,6000],["Inner circle coaches",7,5000],["Community manager",1,4000],["Customer support",2,2000],["Funnel and automation ops",1,4000]],"buckets":[[0.802,300],[0.17,3000],[0.025,25000],[0.003,300000]],"cr":0.005},"Great":{"views":70221600,"bviews":4800000,"boost":24000,"comments":437979,"dmday":14599,"replies":131394,"regtot":62407,"att":18277,"kitR":129738,"bumpR":24506,"mid":1803,"midR":764338,"apps":1790,"held":1253,"ht":374,"htR":1345685,"community":10818,"icR":415393,"gross":2679660,"ref":187576,"comm":196536,"proc":80390,"ads":74000,"adsp":50000,"payroll":279400,"tools":10000,"net":1851757,"headcount":92,"cpl":8,"viralposts":96,"regs":{"dm":52557,"paid":6250,"yt":3600},"ic":115.4,"roas":1.62,"vshare":55,"team":[["Content lead / strategist",1,5000],["Video QC and editing",5,2500],["Account and posting managers",8,1800],["Hook and script writer",2,3000],["YouTube long-form editor",1,3000],["Media buyer",1,7000],["Human setters (AI handles first touch)",27,2500],["Closers (base; commission separate)",13,1000],["Sales manager",1,6000],["Inner circle coaches",25,5000],["Community manager",1,4000],["Customer support",6,2000],["Funnel and automation ops",1,4000]],"buckets":[[0.692,400],[0.25,3500],[0.05,30000],[0.008,400000]],"cr":0.007}};
+const K=['Okay','Good','Great'];
+const $=id=>document.getElementById(id);
+const m=n=>(n<0?'-':'')+'$'+Math.round(Math.abs(n)).toLocaleString('en-US');
+const n=x=>Math.round(x).toLocaleString('en-US');
+const sh=x=>x>=1e6?(x/1e6).toFixed(1)+'M':x>=1e4?Math.round(x/1e3)+'K':n(x);
+const G=D.Good;
+$('lede').innerHTML=`At the Good level, about ${sh(G.views)} views and ${n(G.regtot)} class registrants a month, the model shows about <b>${m(G.gross)}</b> in sales and <b>${m(G.net)}</b> take-home after a ${G.headcount}-person team, ads and commissions. Paid sign-ups bring back about $${G.roas.toFixed(2)} per $1 on the front end, so ads add volume while organic content and the $3.6K offer make the profit.`;
+$('plate').innerHTML=K.map(k=>{const d=D[k],tot=d.gross,fees=d.ref+d.comm+d.proc,team=d.payroll+d.tools;
+ const seg=[[Math.max(d.net,0),'var(--red)'],[team,'var(--blue)'],[d.ads,'#6f93c4'],[fees,'var(--grey)']];
+ return `<div class="sc ${k==='Good'?'good':''}"><h3>${k}</h3><div class="tk">${m(d.net)}</div><div class="sub">take-home a month, from ${m(tot)} in sales</div>
+ <div class="split">${seg.map(([v,c])=>`<i style="width:${(v/tot*100).toFixed(1)}%;background:${c}"></i>`).join('')}</div>
+ <div class="facts"><div>Views<b>${sh(d.views)}</b></div><div>Class sign-ups<b>${n(d.regtot)}</b></div><div>$3.6K sales<b>${n(d.ht+d.ic)}</b></div><div>Team<b>${d.headcount} people</b></div></div></div>`}).join('');
+const labels=['Under 1K','1K–10K','10K–100K','100K+ (viral)'];
+$('dist').innerHTML=labels.map((l,i)=>{const sp=K.map(k=>D[k].buckets[i][0]*100);const vv=K.map(k=>{const b=D[k].buckets;const t=b.reduce((s,x)=>s+x[0]*x[1],0);return b[i][0]*b[i][1]/t*100});
+ const f=x=>x<1?x.toFixed(2)+'%':Math.round(x)+'%';
+ return `<div class="dr"><span>${l}</span><div class="b"><i style="width:${Math.max(sp[1],.6)}%;background:var(--blue)"></i><span>${sp.map(f).join(' · ')}</span></div><div class="b"><i style="width:${Math.max(vv[1],.6)}%;background:var(--red)"></i><span>${vv.map(f).join(' · ')}</span></div></div>`}).join('')+'<p class="small" style="margin:0">Bars show the Good case. Labels list Okay · Good · Great.</p>';
+const T=(id,head,rows)=>{$(id).innerHTML=`<thead><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>r.sec?`<tr class="sec"><td colspan="${head.length}">${r.sec}</td></tr>`:`<tr class="${r.tot?'tot':''}"><td>${r[0]}${r.note?`<small>${r.note}</small>`:''}</td>${K.map(k=>`<td>${r[1](D[k])}</td>`).join('')}</tr>`).join('')}</tbody>`};
+const H=['','Okay','Good','Great'];
+const row=(l,f,o={})=>Object.assign([l,f],o);
+T('ctab',H,[row('Short-form posts on DM platforms',d=>n(12000)),row('Average views per post',d=>n(d.views/12000)),row('Viral posts (100K+)',d=>n(d.viralposts),{note:'share of all posts'}),row('Viral rate',d=>(d.viralposts/120).toFixed(2)+'%'),row('Share of views from viral posts',d=>d.vshare+'%'),row('Organic short-form views',d=>sh(d.views)),row('Extra views from boosts',d=>sh(d.bviews))]);
+T('ftab',H,[{sec:'Reach to DMs'},row('Keyword comment rate',d=>(d.cr*100).toFixed(1)+'%',{note:'lower than one strong main account'}),row('Comments (DMs started)',d=>n(d.comments)),row('DMs per day',d=>n(d.dmday)),row('Replies (30%)',d=>n(d.replies)),
+ {sec:'Class sign-ups'},row('From DMs (40% of replies)',d=>n(d.regs.dm)),row('From ads',d=>n(d.regs.paid),{note:'ad spend ÷ cost per sign-up'}),row('From YouTube long-form',d=>n(d.regs.yt),{note:'views × link clicks × page sign-ups'}),row('Total registrants',d=>n(d.regtot),{tot:1}),
+ {sec:'Class to sales'},row('Attend live',d=>n(d.att)),row('Buy $397',d=>n(d.mid)),row('Book a call',d=>n(d.apps)),row('Calls held',d=>n(d.held)),row('$3.6K sales from calls',d=>n(d.ht)),row('Community (6 months of $397 buyers)',d=>n(d.community)),row('$3.6K sales from challenge, per month',d=>d.ic.toFixed(1))]);
+T('mtab',H,[{sec:'Sales'},row('$27 starter kit',d=>m(d.kitR)),row('$17 prompt tool',d=>m(d.bumpR)),row('$397 offer',d=>m(d.midR)),row('$3.6K from calls',d=>m(d.htR)),row('$3.6K from quarterly challenge',d=>m(d.icR)),row('Gross sales',d=>m(d.gross),{tot:1}),
+ {sec:'Costs'},row('Refunds (7%)',d=>m(-d.ref)),row('Closer commission (12%)',d=>m(-d.comm)),row('Card fees (3%)',d=>m(-d.proc)),row('Ads and boosts',d=>m(-d.ads)),row('Team payroll',d=>m(-d.payroll)),row('Tools and software',d=>m(-d.tools),{note:'ManyChat, webinar, CRM, scheduler, editing compute'}),
+ row('Take-home',d=>m(d.net),{tot:1}),row('Margin',d=>Math.round(d.net/d.gross*100)+'%'),row('Sales per class registrant',d=>m(d.gross/d.regtot)),row('Sales per 1,000 views',d=>m(d.gross/(d.views+d.bviews)*1000))]);
+$('adtext').textContent=`Paid sign-ups attend and buy less than DM leads. Counting only the $27, $17, $397 and call sales they produce, every $1 of ad spend returns about $${D.Okay.roas.toFixed(2)} in the Okay case, $${D.Good.roas.toFixed(2)} in Good and $${D.Great.roas.toFixed(2)} in Great, before any later inner circle upgrades. Treat ads as a way to fill each class, and judge them on cost per live attendee.`;
+T('atab',H,[row('Class sign-up ads',d=>m(d.adsp)),row('Cost per sign-up',d=>m(d.cpl)),row('Paid sign-ups',d=>n(d.regs.paid)),row('Cost per live attendee',d=>m(d.cpl/.2)),row('Boosts on winners',d=>m(d.boost)),row('Return per $1, front end',d=>'$'+d.roas.toFixed(2))]);
+const roles=G.team.map(t=>t[0]);
+$('ttab').innerHTML=`<thead><tr><th>Role</th><th>Monthly each</th>${K.map(k=>`<th>${k}</th>`).join('')}</tr></thead><tbody>${roles.map((r,i)=>`<tr><td>${r}</td><td>${D.Great.team[i][2]!==G.team[i][2]?m(G.team[i][2])+'–'+m(D.Great.team[i][2]).slice(1):m(G.team[i][2])}</td>${K.map(k=>`<td>${D[k].team[i][1]}</td>`).join('')}</tr>`).join('')}<tr class="tot"><td>People / payroll</td><td></td>${K.map(k=>`<td>${D[k].headcount} · ${m(D[k].payroll)}</td>`).join('')}</tr></tbody>`;
+const X=[['Content','Hook hold (still watching after 3 seconds)','60–70%+'],['Content','Average share of video watched (under 60s)','50–70%+'],['Content','Shares per 1,000 views','5+'],['Content','Follows per 1,000 views','3–5+'],['Content','Keyword comments per 1,000 views','5+ (0.5%)'],['Content','Viral rate (100K+ views)','0.3%+ of posts'],
+ ['DMs','First reply time (automated)','under 1 minute'],['DMs','Reply rate to first DM','30%+'],['DMs','Replies that register for class','40%+'],['DMs','Hot lead to human setter','under 5 minutes'],
+ ['Class','Live attendance, DM leads','30%+'],['Class','Live attendance, paid leads','20%+'],['Class','Attendees still there at the pitch','60%+'],['Class','$397 buyers from live attendees','10%+'],['Class','$27 kit take rate','8%+'],
+ ['Sales','Attendees who book a call','10%+'],['Sales','Booked calls that happen','70%+'],['Sales','Close rate on held calls','30%+'],['Sales','Refund rate','under 7%'],
+ ['Ads','Cost per class sign-up','under $11'],['Ads','Cost per live attendee','under $55'],['Ads','Front-end return per $1','$1+'],
+ ['Community','Challenge participation','40%+'],['Community','Challenge members who upgrade','8%+'],['Community','Members per inner circle coach','60 or fewer'],
+ ['Business','Sales per class registrant','$40+'],['Business','Take-home margin','50%+ at Good']];
+$('xtab').innerHTML=`<thead><tr><th>Area</th><th>Metric</th><th>Healthy target</th></tr></thead><tbody>${X.map(r=>`<tr><td>${r[0]}</td><td style="text-align:left;white-space:normal">${r[1]}</td><td>${r[2]}</td></tr>`).join('')}</tbody>`;
+}
+</script>
+</body>
+</html>
