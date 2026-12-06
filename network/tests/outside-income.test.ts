@@ -32,3 +32,31 @@ describe('owner outside income', () => {
     expect((await breakdown(p.id, 'offer', "'2026-11-01'::timestamptz")).length).toBeGreaterThan(0);
   });
 });
+
+describe('owner AdsByMoney house import', () => {
+  it('copies the month to the cent, day by day, and never touches network totals', async () => {
+    const { importHouseMonth, houseMonthSummary } = await import('../lib/outside-income');
+    const p = await makePartner({ cut: 0 });
+    await q(`update partners set is_owner=true where id=$1`, [p.id]);
+    const o = (await one(`select * from offers where slug='high-yield-savings'`)) ?? await offer();
+    await q(`delete from network_daily where day between '2031-03-01' and '2031-03-31'`);
+    await q(`insert into network_daily(day, campaign, offer_id, clicks, earnings_cents, est_conversions) values
+      ('2031-03-02','HYSA',$1,40,32000,2), ('2031-03-02','Mystery',null,5,1234,0), ('2031-03-15','HYSA',$1,9,0,0), ('2031-03-31','HYSA',$1,3,16001,0)`, [o.id]);
+    const before = await one<{ g: number }>(`select coalesce(sum(net_cents),0)::int g from ledger where not is_demo`);
+    const sum = await importHouseMonth({ partnerId: p.id, month: '2031-03', adminId: null, adminEmail: 'x@test' });
+    expect(sum).toMatchObject({ totalCents: 49235, clicks: 57, conversions: 4, noOfferCents: 1234, noOfferClicks: 5 });
+    const led = await one<{ g: number; n: number }>(`select sum(net_cents)::int g, count(*)::int n from ledger where partner_id=$1`, [p.id]);
+    expect(led).toEqual({ g: 49235, n: 4 });
+    const byDay = await q<{ d: string; g: number }>(`select to_char(occurred_at at time zone report_tz(), 'YYYY-MM-DD') d, sum(gross_cents)::int g
+      from conversions where partner_id=$1 group by 1 order by 1`, [p.id]);
+    expect(byDay).toEqual([{ d: '2031-03-02', g: 33234 }, { d: '2031-03-31', g: 16001 }]);
+    const clicks = await one<{ n: number }>(`select count(*)::int n from clicks where partner_id=$1`, [p.id]);
+    expect(clicks!.n).toBe(52); // the 5 clicks with no matching offer can't be stored as clicks
+    const pay = await one<{ a: number; n: number }>(`select sum(amount_cents)::int a, count(*)::int n from payouts where partner_id=$1`, [p.id]);
+    expect(pay).toEqual({ a: 49235, n: 1 });
+    const after = await one<{ g: number }>(`select coalesce(sum(net_cents),0)::int g from ledger where not is_demo`);
+    expect(after!.g).toBe(before!.g);
+    await expect(importHouseMonth({ partnerId: p.id, month: '2031-03', adminId: null, adminEmail: 'x@test' })).rejects.toThrow('dup');
+    expect((await houseMonthSummary('2031-03')).totalCents).toBe(49235);
+  });
+});
