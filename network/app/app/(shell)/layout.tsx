@@ -7,6 +7,7 @@ import ProductTour from '@/components/onboarding/ProductTour';
 import HelpMenu from '@/components/onboarding/HelpMenu';
 import { creatorExperience } from '@/lib/welcome';
 import { completeTour } from '../xp-actions';
+import PresentMode from '@/components/partner/PresentMode';
 
 export const dynamic = 'force-dynamic';
 
@@ -25,6 +26,7 @@ export default async function PartnerLayout({ children }: { children: React.Reac
   const unread = p ? await asPartner(p.id, async (t) => (await t.query(`select count(*)::int n from notifications where read_at is null`))[0].n as number) : 0;
   return (
     <Shell brandName={b.name} home="/app" user={user.email} nav={[['/app', 'Overview'], ['/app/offers', 'Offers'], ['/app/links', 'Links'], ['/app/stats', 'Stats'], ['/app/payouts', 'Payouts'], ...(cx.coaching_enabled ? [['/app/coaching', 'Coaching'] as [string, string]] : []), ...(user.role !== 'partner' ? [['/admin', 'Admin'] as [string, string]] : [])]}>
+      <PresentMode />
       {children}
       {p && <NotificationBell initial={unread} />}
       <HelpMenu coaching={cx.coaching_enabled} />

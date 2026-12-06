@@ -5,7 +5,8 @@ import { useEffect } from 'react';
  * holds on the top for 2s, then glides to the bottom of the page. */
 export default function PresentMode() {
   useEffect(() => {
-    if (new URLSearchParams(location.search).get('present') !== '1') return;
+    const qs = new URLSearchParams(location.search), mode = qs.get('present');
+    if (mode !== '1' && mode !== 'still') return;
     const st = document.createElement('style');
     st.textContent = `body *{pointer-events:none!important} ::-webkit-scrollbar{display:none} html{scrollbar-width:none;scroll-behavior:auto!important}`;
     document.head.appendChild(st);
@@ -16,6 +17,8 @@ export default function PresentMode() {
       if (getComputedStyle(e).position === 'fixed' && e.getBoundingClientRect().top > innerHeight / 2) e.style.display = 'none';
     });
     window.scrollTo(0, 0);
+    // still: jump to ?y= and stay there (for screenshots).
+    if (mode === 'still') { const y = Number(qs.get('y')) || 0; const t = setTimeout(() => window.scrollTo(0, y), 300); return () => { clearTimeout(t); st.remove(); }; }
     let raf = 0;
     const timer = setTimeout(() => {
       const start = performance.now(), from = scrollY, to = document.documentElement.scrollHeight - innerHeight, dur = 2200;

@@ -2,7 +2,6 @@ import { requirePartner } from '@/lib/auth';
 import { asPartner } from '@/lib/db';
 import { fmt } from '@/lib/money';
 import AreaChart from '@/components/partner/AreaChart';
-import PresentMode from '@/components/partner/PresentMode';
 import { Header, Panel, Kpi } from '@/components/partner/Kit';
 import { IconChart, IconEye, IconWallet } from '@/components/partner/Icons';
 
@@ -34,7 +33,6 @@ export default async function MonthStats({ searchParams }: { searchParams: Promi
   const max = Math.max(1, ...data.byOffer.map((r: any) => r.net));
   return (
     <>
-      <PresentMode />
       <Header eyebrow={`Earnings · ${data.label}`} title={data.label} pop="earnings." sub="Every dollar this month, by day and by offer." />
       <section className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <Kpi label={`Net earnings · ${data.label.split(' ')[0]}`} value={fmt(data.tot.net, { cents: true })} hint="All offers combined" icon={<IconWallet size={16} />} tone="ink" />
