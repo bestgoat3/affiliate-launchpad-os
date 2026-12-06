@@ -105,7 +105,7 @@ Also set:
 
 | # | Area | Move | Why it matters |
 |---|---|---|---|
-| 1 | Show rate | **Publish FC1 workflows + fix Zoom capacity** | Nothing else matters if reminders never send or the room caps at 100 |
+| 1 | Show rate | **Publish FC1 workflows** (Zoom capacity verified OK: Webinars 500) | Nothing else matters if reminders never send |
 | 2 | Survey completion | Section 2: 5 taps, no re-asked contact or consent | Removes the biggest drop-off point, right before the $27 offer |
 | 3 | Call bookings | Section 2 routing + Section 3 no-gate page + Section 4 optional essay | One qualification step instead of three |
 | 4 | Registration | Correct date on first paint + link previews (`paste/01`, `paste/02`, `paste/10`; SEO titles in `01-pages-audit.md` §5.2) | Cold traffic sees "Nov 18 / YouTube" for 2–4 seconds today |
