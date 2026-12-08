@@ -127,7 +127,7 @@ export default function OffersExplorer({ offers }: { offers: ExplorerOffer[] }) 
                 {i === 0 && <span aria-hidden className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-uv/40 blur-3xl" />}
                 <div className="relative flex items-center justify-between"><span className={`text-[11px] font-semibold uppercase tracking-[0.18em] ${i === 0 ? 'text-iris' : 'text-muted'}`}>{i === 0 ? 'Top pick' : o.vertical}</span><LogoStack companies={o.companies} size={28} /></div>
                 <div className="relative mt-4 text-lg font-semibold leading-tight">{o.name}</div>
-                <div className="relative mt-3 flex items-baseline gap-1"><span className={`text-xs ${i === 0 ? 'text-pearl/70' : 'text-muted'}`}>Up to</span><span className="num text-[30px] font-semibold tracking-[-0.03em]">{o.upToLabel}</span></div>
+                {o.upToCents > 0 && <div className="relative mt-3 flex items-baseline gap-1"><span className={`text-xs ${i === 0 ? 'text-pearl/70' : 'text-muted'}`}>Up to</span><span className="num text-[30px] font-semibold tracking-[-0.03em]">{o.upToLabel}</span></div>}
                 <div className={`relative mt-1 text-xs ${i === 0 ? 'text-pearl/70' : 'text-muted'}`}>{o.linkReady ? (o.per1k ? `Est. ${o.per1k} per 1,000 clicks` : 'Per approved action') : 'Link being upgraded'}</div>
               </button>
             ))}
@@ -173,7 +173,7 @@ export default function OffersExplorer({ offers }: { offers: ExplorerOffer[] }) 
                 </div>
                 <div className="mt-3 flex items-end justify-between gap-3">
                   <h2 className="min-w-0 text-[17px] font-semibold leading-snug [overflow-wrap:anywhere]">{o.name}</h2>
-                  <div className="shrink-0 text-right"><div className="text-[11px] text-muted">Up to</div><div className="num text-[22px] font-semibold leading-none tracking-[-0.02em]">{o.upToLabel}</div></div>
+                  {o.upToCents > 0 && <div className="shrink-0 text-right"><div className="text-[11px] text-muted">Up to</div><div className="num text-[22px] font-semibold leading-none tracking-[-0.02em]">{o.upToLabel}</div></div>}
                 </div>
                 <div className="mt-3 flex items-center justify-between gap-3 border-t border-line/[.07] pt-3">
                   <span className="min-w-0 text-xs text-muted">{o.per1k ? <>Est. <b className="num text-fg">{o.per1k}</b> / 1K clicks</> : `${o.companies.length} compan${o.companies.length === 1 ? 'y' : 'ies'}`}<span className="ml-1 opacity-70">· {payLabel(o.payoutType)}</span></span>

@@ -75,7 +75,7 @@ export default async function Onboarding({ searchParams }: { searchParams: Promi
         {offers.map((of: any) => (
           <label key={of.id} className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border border-line/10 bg-card/60 p-3 text-sm has-[:checked]:border-uv has-[:checked]:bg-iris/20">
             <span className="flex items-center gap-3"><input type="checkbox" name="offers" value={of.id} className="accent-[#5B2EFF]" />{of.name}</span>
-            <span className="num text-muted">{fmt(of.net_payout_cents)}{of.payout_is_estimate ? ' est.' : ''}</span>
+            {Number(of.net_payout_cents) > 0 && <span className="num text-muted">{fmt(of.net_payout_cents)}{of.payout_is_estimate ? ' est.' : ''}</span>}
           </label>
         ))}
       </div>
