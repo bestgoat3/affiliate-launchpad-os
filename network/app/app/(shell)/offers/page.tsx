@@ -34,7 +34,7 @@ export default async function Offers() {
     return {
       id: o.id, name: o.name, vertical: o.vertical, payoutType: o.payout_type, featured: !!o.featured,
       upToCents: upTo, upToLabel: fmt(upTo), estimate: !!o.payout_is_estimate,
-      per1k: k ? `${fmt(k.lowCents)}–${fmt(k.highCents)}` : null, per1kHigh: k?.highCents ?? 0, per1kBasis: k?.basis ?? null,
+      per1k: k && upTo > 0 ? `${fmt(k.lowCents)}–${fmt(k.highCents)}` : null, per1kHigh: upTo > 0 ? (k?.highCents ?? 0) : 0, per1kBasis: k?.basis ?? null,
       event: o.conversion_event ?? '', points: o.key_points ?? [], hooks: o.hooks ?? [], best: o.best_traffic ?? [], banned: o.banned_traffic ?? [],
       rules: o.rules ?? '', disclosure: o.disclosure ?? '',
       companies: est.map((e) => ({ company: e.company, domain: e.domain, actions: e.actions, label: e.label, highCents: e.highCents })),
