@@ -1,0 +1,44 @@
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  .c-section:has(.al){padding:0!important}.c-section:has(.al)>.inner{max-width:100%!important;width:100%!important}
+.c-row:has(.al),.c-column:has(.al){padding:0!important}
+.al *{box-sizing:border-box;margin:0;padding:0}
+.al .bar{display:flex;align-items:center;gap:12px;position:relative}.al .bar .lg{flex:none;border-radius:10px;box-shadow:0 0 0 1px rgba(255,184,119,.25)}.al .wm{display:flex;flex-direction:column;line-height:1;font-family:"Space Grotesk",Arial,sans-serif}.al .wm b{font-size:20px;font-weight:700;letter-spacing:-0.5px;color:#FFF6EE}.al .wm i{font-style:normal;font-size:10px;font-weight:500;letter-spacing:4px;color:#FFB877;margin-top:5px}.al .wrap>.bar{margin-bottom:32px}
+.al{-webkit-font-smoothing:antialiased;font-family:Inter,Arial,sans-serif;color:#2A0F4A;background:#2A0F4A;min-height:100vh;line-height:1.5}
+.al h1{font-family:'Space Grotesk',Arial,sans-serif;letter-spacing:-0.02em;line-height:1.1;color:#FFF6EE;font-size:40px;margin-bottom:12px}
+.al h1 span{color:#FFB877}
+.al .wrap{max-width:760px;margin:0 auto;padding:28px 20px 56px}
+.al .prog{height:10px;border-radius:99px;background:#3B1466;margin-bottom:10px;overflow:hidden}
+.al .prog div{height:100%;width:80%;background:#FFB877;border-radius:99px}
+.al .step{font-size:13px;font-weight:700;letter-spacing:.12em;color:#FFB877;margin-bottom:22px}
+.al .sub{font-size:18px;color:#E2D3F4;margin-bottom:24px}
+.al .card{background:#FFFFFF;border-radius:20px;padding:18px 14px;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+.al .card{position:relative}
+.al .card iframe{position:relative;z-index:1;width:100%;border:none;min-height:520px;opacity:0;transition:opacity .3s}
+.al .card.ready iframe{opacity:1}
+.al .svsk{position:absolute;left:14px;right:14px;padding:16px 10px;transition:opacity .25s}
+.al .card.ready .svsk{opacity:0;pointer-events:none}
+.al .svsk .q{height:12px;width:34%;border-radius:6px;margin:6px 0 14px;background:#F6E3CF}
+.al .svsk .h{height:24px;width:82%;border-radius:8px;margin-bottom:22px;background:#EFE4F7}
+.al .svsk .o{height:56px;border-radius:14px;margin-bottom:12px;border:1.5px solid #F0E2D4;background:linear-gradient(90deg,#FFFDFA,#FBF3EA,#FFFDFA);background-size:200% 100%;animation:alsk 1.2s linear infinite}
+@keyframes alsk{to{background-position:-200% 0}}
+.al .note{color:#CDB8E8;font-size:14px;margin-top:18px;text-align:center}
+@media(max-width:640px){.al h1{font-size:30px}.al .sub{font-size:16px}}
+</style>
+<div class="al">
+<div class="wrap">
+<div class="bar"><svg class="lg" width="40" height="40" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="24" fill="#4B1C7A"/><path d="M50 16 L73 50 H59 V74 H41 V50 H27 Z" fill="#FFB877"/><path d="M34 84 H66" stroke="#FFB877" stroke-width="6" stroke-linecap="round"/></svg><span class="wm"><b>Affiliate Launchpad</b><i>ACADEMY</i></span></div>
+<div class="prog"><div></div></div>
+<div class="step">STEP 2 OF 2 &middot; ALMOST DONE</div>
+<h1>Your seat is saved. <span>Now let's personalize your class.</span></h1>
+<p class="sub">Answer 5 quick taps (about 30 seconds) so I can tailor Wednesday's class to where you are right now, and unlock the free bonus that matches your goals.</p>
+<div class="card">
+<div class="svsk" aria-hidden="true"><div class="q"></div><div class="h"></div><div class="o"></div><div class="o"></div><div class="o"></div><div class="o"></div></div>
+<iframe src="https://api.leadconnectorhq.com/widget/survey/JWiNQOWyz1Uskp0LSwpV" scrolling="no" id="JWiNQOWyz1Uskp0LSwpV" title="Seat Setup Survey" loading="eager" fetchpriority="high" onload="var c=this.closest('.card');setTimeout(function(){c.classList.add('ready')},150)"></iframe>
+</div>
+<script>setTimeout(function(){var c=document.querySelector('.al .card');if(c)c.classList.add('ready');},5000);</script>
+<p class="note">Your answers are private and only used to customize your experience.</p>
+</div>
+</div>
+<script src="https://link.msgsndr.com/js/form_embed.js" async></script>
+

@@ -1,0 +1,83 @@
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+.c-section:has(.al){padding:0!important}.c-section:has(.al)>.inner{max-width:100%!important;width:100%!important}
+.al .logo{display:flex;align-items:center;gap:12px}.al .logo svg{width:46px;height:46px;flex-shrink:0;border-radius:12px;box-shadow:0 0 0 1px rgba(255,184,119,.25)}.al .logo b{display:block;font-family:"Space Grotesk",Arial,sans-serif;font-weight:700;font-size:21px;letter-spacing:-.02em;color:#FFF6EE;line-height:1}.al .logo small{display:block;font-family:"Space Grotesk",Arial,sans-serif;font-weight:500;font-size:10px;letter-spacing:.42em;color:#FFB877;margin-top:6px}
+.c-row:has(.al),.c-column:has(.al){padding:0!important}
+.al *{box-sizing:border-box;margin:0;padding:0}
+.al .bar{display:flex;align-items:center;gap:12px;position:relative}.al .bar .lg{flex:none;border-radius:10px;box-shadow:0 0 0 1px rgba(255,184,119,.25)}.al .wm{display:flex;flex-direction:column;line-height:1;font-family:"Space Grotesk",Arial,sans-serif}.al .wm b{font-size:20px;font-weight:700;letter-spacing:-0.5px;color:#FFF6EE}.al .wm i{font-style:normal;font-size:10px;font-weight:500;letter-spacing:4px;color:#FFB877;margin-top:5px;text-align:left}.al .cbar{justify-content:center}.al .hero .bar{margin-bottom:32px}
+.al{-webkit-font-smoothing:antialiased;font-family:Inter,Arial,sans-serif;color:#2A0F4A;background:#FFF6EE;line-height:1.5}
+.al h1,.al h2,.al h3{font-family:'Space Grotesk',Arial,sans-serif;letter-spacing:-0.02em;line-height:1.1}
+.al .wrap{max-width:860px;margin:0 auto;padding:0 20px}
+.al .hero{background:#2A0F4A;color:#FFF6EE;padding:30px 0 54px;text-align:center}
+.al .ok{display:inline-block;background:#FFB877;color:#2A0F4A;font-weight:700;font-size:13px;letter-spacing:.12em;padding:8px 14px;border-radius:99px;margin-bottom:18px}
+.al .hero h1{font-size:46px;margin-bottom:14px}
+.al .hero h1 span{color:#FFB877}
+.al .hero p{font-size:19px;color:#E2D3F4;max-width:620px;margin:0 auto 24px}
+.al .cardcal{background:#FFFFFF;border-radius:20px;padding:12px;box-shadow:0 20px 50px rgba(0,0,0,.25);margin-top:26px;min-height:200px}
+.al .cardcal{position:relative;overflow:hidden}
+.al .cardcal iframe{display:block;width:100%;border:none;min-height:640px;height:900px;opacity:0;transition:opacity .35s}
+.al .cardcal.ready iframe{opacity:1}
+.al .sk{position:absolute;inset:12px;padding:22px 18px;text-align:left;transition:opacity .3s}
+.al .cardcal.ready .sk{opacity:0;pointer-events:none}
+.al .sk b{display:block;font:700 18px 'Space Grotesk',sans-serif;color:#2A0F4A;margin-bottom:4px}
+.al .sk small{display:block;font-size:13.5px;color:#6B5A80;margin-bottom:18px}
+.al .sk .row{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-bottom:10px}
+.al .sk .row i{display:block;aspect-ratio:1;border-radius:50%;background:linear-gradient(90deg,#F4ECF9,#FBF6FD,#F4ECF9);background-size:200% 100%;animation:alsk 1.2s linear infinite}
+.al .sk .row i:nth-child(3n){background:linear-gradient(90deg,#EADCF5,#F6EEFB,#EADCF5);background-size:200% 100%}
+@keyframes alsk{to{background-position:-200% 0}}
+.al .ticks{display:flex;justify-content:center;flex-wrap:wrap;gap:8px 18px;margin:0 auto;font:600 13.5px Inter,sans-serif;color:#FFF6EE}
+.al .ticks span{display:inline-flex;align-items:center;gap:7px}.al .ticks svg{width:16px;height:16px;flex:none}
+.al .how{margin:26px auto 0;font:600 13px Inter,sans-serif;letter-spacing:.02em;color:#CDB8E8}.al .how b{color:#FFB877;font-weight:700}
+.al .ph{padding:50px 20px;text-align:center;color:#5A4870;font-size:16px}
+.al .ph b{display:block;font-family:'Space Grotesk',sans-serif;font-size:22px;color:#2A0F4A;margin-bottom:8px}
+.al .who{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:34px 0}
+.al .who div{background:#FFFFFF;border:1px solid #F0E2D4;border-radius:16px;padding:20px}
+.al .who b{display:block;font-family:'Space Grotesk',sans-serif;font-size:19px;margin-bottom:6px}
+.al .who p{color:#5A4870;font-size:15px}
+.al .tip{background:#2A0F4A;color:#E2D3F4;border-radius:16px;padding:20px 22px;font-size:15px;margin-bottom:40px}
+.al .tip b{color:#FFB877}
+.al .fl{display:flex;justify-content:center;margin-bottom:16px}.al .fl .logo svg{width:36px;height:36px}.al .fl .logo b{font-size:17px}
+.al footer{background:#1E0A36;color:#9C88B8;font-size:13px;padding:24px 0;text-align:center}
+@media(max-width:640px){.al .hero{padding-bottom:40px}.al .hero h1{font-size:31px;margin-bottom:12px}.al .hero p{font-size:16.5px;margin-bottom:18px}.al .ok{font-size:11px!important;letter-spacing:.1em!important;padding:8px 13px!important;white-space:nowrap}.al .who{grid-template-columns:1fr}.al .cardcal{padding:6px;border-radius:18px;margin-top:20px}.al .sk{inset:6px}}
+</style>
+<div class="al">
+<div class="hero"><div class="wrap">
+<div class="bar cbar"><svg class="lg" width="40" height="40" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="24" fill="#4B1C7A"/><path d="M50 16 L73 50 H59 V74 H41 V50 H27 Z" fill="#FFB877"/><path d="M34 84 H66" stroke="#FFB877" stroke-width="6" stroke-linecap="round"/></svg><span class="wm"><b>Affiliate Launchpad</b><i>ACADEMY</i></span></div>
+<div class="ok">&#10003; SEAT SAVED &middot; 1-ON-1 CALL UNLOCKED</div>
+<h1 id="al-h1">You qualify for a free <span>1-on-1 launch plan</span> call.</h1>
+<p>In 30 minutes, my team maps out the exact offer to run, where your first leads come from and what your first 30 days look like. Free, no pressure, and the plan is yours to keep.</p>
+<div class="ticks"><span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#FFB877"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#2A0F4A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>30 minutes</span><span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#FFB877"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#2A0F4A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>100% free</span><span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#FFB877"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#2A0F4A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Video call</span></div>
+<div class="how" id="al-how"><b>Pick a day</b> &rarr; <b>pick a time</b> &rarr; <b>confirm</b></div>
+<div class="cardcal" id="al-cal"><div class="sk" aria-hidden="true"><b>Pick your time</b><small>Loading open times&hellip;</small><div class="row"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="row"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="row"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="row"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div><noscript><a href="https://calendly.com/goatecommgmt/affiliate-launchpad-strategy-call?hide_event_type_details=1&amp;hide_landing_page_details=1">Tap here to pick a time</a></noscript></div></div>
+<div class="wrap">
+<div class="who">
+<div><b>Your offer plan</b><p>We pick the pay-per-lead offers that fit your budget and goals.</p></div>
+<div><b>Your traffic plan</b><p>Organic, paid or both, and exactly how to start this week.</p></div>
+<div><b>Your 30-day roadmap</b><p>Clear next steps, whether or not you decide to work with us.</p></div>
+</div>
+<div class="tip"><b>Heads up:</b> spots are limited each week. If you don't see a time that works, pick the closest one and reply to our text to adjust. You're still registered for Wednesday's free class either way. <a href="/youre-in" style="color:#B5541C;font-weight:700">Get your class join link and calendar invite &rarr;</a></div>
+</div>
+<footer><div class="wrap"><div class="fl"><div class="logo"><svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="24" fill="#4B1C7A"/><path d="M50 16 L73 50 H59 V74 H41 V50 H27 Z" fill="#FFB877"/><path d="M34 84 H66" stroke="#FFB877" stroke-width="6" stroke-linecap="round"/></svg><div><b>Affiliate Launchpad</b><small>ACADEMY</small></div></div></div>Results vary and are not typical. We don't guarantee any income. &copy; 2026 Affiliate Launchpad LLC</div></footer>
+</div>
+
+<script>(function(){/* Survey already qualified this lead ($2,000+), so no second gate: calendar loads at once, prefilled */
+var U='https://calendly.com/goatecommgmt/affiliate-launchpad-strategy-call';var c=document.getElementById('al-cal');if(!c||c.getAttribute('data-cal'))return;c.setAttribute('data-cal','1');
+var pv=/\/preview\//.test(location.pathname),CONF=pv?'/preview/TZcoWgfYyJySqdCnTE9i':'/call-confirmed',q=new URLSearchParams(location.search);
+var ct=(window.AL_CONTACT&&window.AL_CONTACT())||{};
+function cap(x){return String(x||'').trim().toLowerCase().replace(/(^|[\s'-])([a-z])/g,function(m,a,b){return a+b.toUpperCase();});}
+var nm=q.get('name')||[q.get('first_name'),q.get('last_name')].filter(Boolean).join(' ')||ct.full_name||'';nm=cap(nm);
+var em=q.get('email')||ct.email||'',ph=String(q.get('phone')||ct.phone||'').replace(/[^\d+]/g,'');
+if(ph&&ph[0]!=='+'){ph=ph.length===10?'+1'+ph:(ph.length===11&&ph[0]==='1'?'+'+ph:'+'+ph);}
+/* hide_event_type_details + hide_landing_page_details remove the account logo (ScoreUp) and the duplicate title, so only our page header shows */
+var p=['hide_event_type_details=1','hide_landing_page_details=1','hide_gdpr_banner=1','background_color=ffffff','text_color=2a0f4a','primary_color=4b1c7a'];
+if(nm)p.push('name='+encodeURIComponent(nm));if(em)p.push('email='+encodeURIComponent(em));if(ph)p.push('a1='+encodeURIComponent(ph));
+['utm_source','utm_medium','utm_campaign','utm_content','utm_term'].forEach(function(k){if(q.get(k))p.push(k+'='+encodeURIComponent(q.get(k)));});
+var first=nm.split(' ')[0];if(first&&first.length<20){var h=document.getElementById('al-h1');if(h){h.textContent=first+', you qualify for a free ';var sp=document.createElement('span');sp.textContent='1-on-1 launch plan';h.appendChild(sp);h.appendChild(document.createTextNode(' call.'));}}
+if(nm&&em){var hw=document.getElementById('al-how');if(hw)hw.innerHTML='<b>Pick a day</b> &rarr; <b>pick a time</b> &rarr; <b>confirm</b> &middot; your details are already filled in';}
+/* direct iframe: skips loading Calendly's widget script first, so times show sooner */
+var f=document.createElement('iframe');f.src=U+'?'+p.join('&')+'&embed_domain='+encodeURIComponent(location.hostname)+'&embed_type=Inline';f.title='Pick a time for your strategy call';f.setAttribute('loading','eager');f.setAttribute('allow','payment');f.setAttribute('fetchpriority','high');
+function ready(){c.classList.add('ready');}f.addEventListener('load',function(){setTimeout(ready,250);});setTimeout(ready,6000);c.appendChild(f);
+window.addEventListener('message',function(e){if(!e.origin||!/(^|\.)calendly\.com$/.test(e.origin.replace(/^https?:\/\//,''))||!e.data||!e.data.event)return;var ev=e.data.event;
+ if(ev==='calendly.page_height'&&e.data.payload&&e.data.payload.height){var hh=parseInt(e.data.payload.height,10);if(hh>300)f.style.height=hh+'px';}
+ if(ev==='calendly.event_type_viewed'||ev==='calendly.date_and_time_selected')ready();
+ if(ev==='calendly.event_scheduled'){setTimeout(function(){if(!/TZcoWgfYyJySqdCnTE9i|call-confirmed/.test(location.href))location.href=CONF;},2500);}});})();</script>
